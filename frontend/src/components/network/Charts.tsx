@@ -1,0 +1,464 @@
+import { motion } from 'framer-motion'
+import { clsx } from 'clsx'
+import { twMerge } from 'tailwind-merge'
+import { BarChart3, TrendingUp, TrendingDown, Activity, RotateCcw } from 'lucide-react'
+import { Card } from '@/components/ui/Card'
+import { ChartContainer, RealTimeChart, AreaChartComponent } from '@/components/ui/Charts'
+import { Button } from '@/components/ui/Button'
+import { Select } from '@/components/ui/Input'
+import { Tabs } from '@/components/ui/Sidebar'
+import { useNetworkData } from '@/hooks'
+import type { NetworkConnection } from '@/types'
+
+interface BandwidthChartProps {
+  connections: NetworkConnection[]
+  timeRange?: '1m' | '5m' | '15m' | '1h' | '6h' | '24h'
+  className?: string
+}
+
+export function BandwidthChart({ connections, timeRange = '5m', className }: BandwidthChartProps) {
+  const { getBandwidthHistory } = useNetworkData()
+  const history = getBandwidthHistory(getTimeRangeMs(timeRange))
+
+  const chartData = history.map((point, index) => ({
+    time: formatTime(point.time),
+    timestamp: point.time,
+    upload: point.up,
+    download: point.down,
+    total: point.up + point.down,
+  }))
+
+  const currentUpload = chartData[chartData.length - 1]?.upload || 0
+  const currentDownload = chartData[chartData.length - 1]?.download || 0
+  const peakUpload = Math.max(...chartData.map(d => d.upload))
+  const peakDownload = Math.max(...chartData.map(d => d.download))
+  const avgUpload = chartData.reduce((sum, d) => sum + d.upload, 0) / chartData.length
+  const avgDownload = chartData.reduce((sum, d) => sum + d.download, 0) / chartData.length
+
+  return (
+    <ChartContainer
+      title="Bandwidth Usage"
+      subtitle="Real-time network throughput"
+      height={350}
+      className={className}
+      action={
+        <div className="flex items-center gap-2">
+          <Select
+            placeholder="Time Range"
+            options={[
+              { value: '1m', label: '1 Minute' },
+              { value: '5m', label: '5 Minutes' },
+              { value: '15m', label: '15 Minutes' },
+              { value: '1h', label: '1 Hour' },
+              { value: '6h', label: '6 Hours' },
+              { value: '24h', label: '24 Hours' },
+            ]}
+            value={timeRange}
+            onChange={(e) => window.location.reload()} // In real app, use state
+            className="w-36"
+          />
+        </div>
+      }
+    >
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+        <StatItem
+          label="Current Upload"
+          value={formatSpeed(currentUpload)}
+          icon={<TrendingUp className="w-5 h-5 text-shield-green-400" />}
+        />
+        <StatItem
+          label="Current Download"
+          value={formatSpeed(currentDownload)}
+          icon={<TrendingDown className="w-5 h-5 text-shield-blue-400" />}
+        />
+        <StatItem
+          label="Peak Upload"
+          value={formatSpeed(peakUpload)}
+          icon={<Activity className="w-5 h-5 text-shield-green-400" />}
+        />
+        <StatItem
+          label="Peak Download"
+          value={formatSpeed(peakDownload)}
+          icon={<Activity className="w-5 h-5 text-shield-blue-400" />}
+        />
+      </div>
+
+      <AreaChartComponent
+        data={chartData}
+        xKey="time"
+        areas={[
+          { key: 'download', label: 'Download', color: '#3b82f6', opacity: 0.4 },
+          { key: 'upload', label: 'Upload', color: '#22c55e', opacity: 0.4 },
+        ]}
+        height={250}
+        stacked={false}
+        animated={true}
+      />
+
+      <div className="mt-4 flex items-center justify-between text-xs text-gray-400">
+        <span>Average: ↑ {formatSpeed(avgUpload)} ↓ {formatSpeed(avgDownload)}</span>
+        <span>Updated: {new Date().toLocaleTimeString()}</span>
+      </div>
+    </ChartContainer>
+  )
+}
+
+function StatItem({ label, value, icon }: { label: string; value: string; icon: React.ReactNode }) {
+  return (
+    <motion.div
+      className="glass rounded-xl p-3"
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 0.1 }}
+    >
+      <div className="flex items-center justify-between">
+        <span className="text-xs text-gray-400">{label}</span>
+        {icon}
+      </div>
+      <div className="mt-1 font-mono text-lg font-semibold text-white">{value}</div>
+    </motion.div>
+  )
+}
+
+interface ProtocolDistributionProps {
+  connections: NetworkConnection[]
+  className?: string
+}
+
+export function ProtocolDistribution({ connections, className }: ProtocolDistributionProps) {
+  const protocolCounts = connections.reduce((acc, conn) => {
+    acc[conn.protocol] = (acc[conn.protocol] || 0) + 1
+    return acc
+  }, {} as Record<string, number>)
+
+  const protocolData = Object.entries(protocolCounts)
+    .map(([name, value]) => ({
+      name,
+      value,
+      color: getProtocolColor(name),
+    }))
+    .sort((a, b) => b.value - a.value)
+
+  const total = connections.length
+
+  return (
+    <ChartContainer
+      title="Protocol Distribution"
+      subtitle={`${total} active connections`}
+      height={350}
+      className={className}
+    >
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+        {protocolData.slice(0, 4).map((proto, index) => (
+          <motion.div
+            key={proto.name}
+            className="glass rounded-xl p-3"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: index * 0.05 }}
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-gray-400">{proto.name}</span>
+              <span className="font-mono text-lg font-semibold text-white">{proto.value}</span>
+            </div>
+            <div className="mt-2 h-2 bg-gray-700 rounded-full overflow-hidden">
+              <motion.div
+                className="h-full rounded-full"
+                style={{ backgroundColor: proto.color, width: '0%' }}
+                initial={{ width: '0%' }}
+                animate={{ width: `${(proto.value / total) * 100}%` }}
+                transition={{ duration: 800, delay: index * 0.1, ease: 'easeOut' }}
+              />
+            </div>
+            <div className="mt-1 text-xs text-gray-500">{((proto.value / total) * 100).toFixed(1)}%</div>
+          </motion.div>
+        ))}
+      </div>
+
+      <PieChartComponent
+        data={protocolData}
+        height={250}
+        innerRadius={60}
+        outerRadius={100}
+        animated={true}
+      />
+
+      <div className="mt-4 flex flex-wrap gap-2 justify-center">
+        {protocolData.map((proto) => (
+          <span key={proto.name} className="flex items-center gap-1 text-xs text-gray-400">
+            <span className="w-3 h-3 rounded" style={{ backgroundColor: proto.color }} />
+            {proto.name}
+          </span>
+        ))}
+      </div>
+    </ChartContainer>
+  )
+}
+
+function getProtocolColor(protocol: string): string {
+  switch (protocol) {
+    case 'TCP': return '#3b82f6'
+    case 'UDP': return '#22c55e'
+    case 'TCP6': return '#f59e0b'
+    case 'UDP6': return '#f59e0b'
+    default: return '#8b5cf6'
+  }
+}
+
+interface TopProcessesProps {
+  connections: NetworkConnection[]
+  limit?: number
+  className?: string
+}
+
+export function TopProcesses({ connections, limit = 10, className }: TopProcessesProps) {
+  const { getTopProcesses } = useNetworkData()
+  const processes = getTopProcesses(limit)
+
+  return (
+    <ChartContainer
+      title="Top Processes"
+      subtitle="By connection count"
+      height={350}
+      className={className}
+    >
+      <BarChartComponent
+        data={processes.map((p, i) => ({ ...p, index: i }))}
+        xKey="name"
+        bars={[
+          { key: 'connections', label: 'Connections', color: '#3b82f6' },
+          { key: 'bandwidthUp', label: 'Upload (MB)', color: '#22c55e' },
+          { key: 'bandwidthDown', label: 'Download (MB)', color: '#f59e0b' },
+        ]}
+        height={280}
+        horizontal={true}
+        animated={true}
+      />
+
+      <div className="mt-4 space-y-2">
+        {processes.slice(0, 5).map((process, index) => (
+          <motion.div
+            key={`${process.pid}-${process.name}`}
+            className="flex items-center gap-3 p-3 glass rounded-xl"
+            initial={{ opacity: 0, x: -20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: index * 0.05 }}
+          >
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-shield-blue-500 to-shield-blue-700 flex items-center justify-center text-white font-bold text-sm">
+              {index + 1}
+            </div>
+            <div className="flex-1 min-w-0">
+              <div className="font-medium text-white truncate">{process.name}</div>
+              <div className="text-xs text-gray-400 truncate">{process.path}</div>
+            </div>
+            <div className="text-right">
+              <div className="font-mono text-shield-blue-400">{process.connections} connections</div>
+              <div className="text-xs text-gray-400">↑ {formatBytes(process.bandwidthUp)} ↓ {formatBytes(process.bandwidthDown)}</div>
+            </div>
+          </motion.div>
+        ))}
+      </div>
+    </ChartContainer>
+  )
+}
+
+interface GeoMapProps {
+  connections: NetworkConnection[]
+  className?: string
+}
+
+export function GeoMap({ connections, className }: GeoMapProps) {
+  const countryCounts = connections.reduce((acc, conn) => {
+    if (conn.country) {
+      acc[conn.country] = (acc[conn.country] || 0) + 1
+    }
+    return acc
+  }, {} as Record<string, number>)
+
+  const topCountries = Object.entries(countryCounts)
+    .sort(([, a], [, b]) => b - a)
+    .slice(0, 10)
+
+  return (
+    <ChartContainer
+      title="Geographic Distribution"
+      subtitle="Connections by country"
+      height={350}
+      className={className}
+    >
+      <div className="relative h-[250px] bg-gradient-to-br from-background-card to-background-darker rounded-xl flex items-center justify-center">
+        <div className="text-center text-gray-500">
+          <Globe className="w-16 h-16 mx-auto mb-4 opacity-20" />
+          <p>World Map Visualization</p>
+          <p className="text-sm mt-2">({topCountries.length} countries)</p>
+        </div>
+        <div className="absolute bottom-4 left-4 right-4">
+          <div className="glass rounded-xl p-3 max-h-40 overflow-y-auto">
+            {topCountries.map(([country, count], index) => (
+              <motion.div
+                key={country}
+                className="flex items-center justify-between py-1"
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: index * 0.03 }}
+              >
+                <span className="text-sm text-white">{country}</span>
+                <span className="font-mono text-shield-blue-400">{count}</span>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </ChartContainer>
+  )
+}
+
+interface PortScannerProps {
+  connections: NetworkConnection[]
+  className?: string
+}
+
+export function PortScanner({ connections, className }: PortScannerProps) {
+  const portCounts = connections.reduce((acc, conn) => {
+    const port = conn.remotePort
+    acc[port] = (acc[port] || 0) + 1
+    return acc
+  }, {} as Record<number, number>)
+
+  const topPorts = Object.entries(portCounts)
+    .sort(([, a], [, b]) => b - a)
+    .slice(0, 20)
+    .map(([port, count]) => ({ port: parseInt(port), count }))
+
+  const commonPorts: Record<number, string> = {
+    22: 'SSH', 80: 'HTTP', 443: 'HTTPS', 53: 'DNS', 21: 'FTP',
+    25: 'SMTP', 110: 'POP3', 143: 'IMAP', 993: 'IMAPS', 995: 'POP3S',
+    3389: 'RDP', 5432: 'PostgreSQL', 3306: 'MySQL', 27017: 'MongoDB',
+    6379: 'Redis', 8080: 'HTTP Proxy', 8443: 'HTTPS Alt',
+  }
+
+  return (
+    <ChartContainer
+      title="Port Scanner"
+      subtitle="Top destination ports"
+      height={350}
+      className={className}
+    >
+      <BarChartComponent
+        data={topPorts.map(p => ({ port: p.port.toString(), count: p.count }))}
+        xKey="port"
+        bars={[{ key: 'count', label: 'Connections', color: '#3b82f6' }]}
+        height={280}
+        horizontal={true}
+        animated={true}
+      />
+
+      <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-2">
+        {topPorts.slice(0, 8).map(({ port, count }) => (
+          <motion.div
+            key={port}
+            className="glass rounded-xl p-3 text-center"
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ delay: 0.1 }}
+          >
+            <div className="font-mono text-xl font-bold text-shield-blue-400">{port}</div>
+            <div className="text-xs text-gray-400">{commonPorts[port] || 'Unknown'}</div>
+            <div className="text-xs text-gray-500">{count} connections</div>
+          </motion.div>
+        ))}
+      </div>
+    </ChartContainer>
+  )
+}
+
+interface DNSResolverProps {
+  connections: NetworkConnection[]
+  className?: string
+}
+
+export function DNSResolver({ connections, className }: DNSResolverProps) {
+  const dnsCache = connections
+    .filter(c => c.remotePort === 53)
+    .reduce((acc, conn) => {
+      const domain = conn.remoteAddress
+      acc[domain] = (acc[domain] || 0) + 1
+      return acc
+    }, {} as Record<string, number>)
+
+  const topDomains = Object.entries(dnsCache)
+    .sort(([, a], [, b]) => b - a)
+    .slice(0, 15)
+
+  return (
+    <ChartContainer
+      title="DNS Resolver Cache"
+      subtitle="Recent DNS queries"
+      height={350}
+      className={className}
+    >
+      <div className="space-y-2">
+        {topDomains.length > 0 ? (
+          topDomains.map(([domain, count], index) => (
+            <motion.div
+              key={domain}
+              className="flex items-center justify-between p-3 glass rounded-xl"
+              initial={{ opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: index * 0.03 }}
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-lg bg-shield-blue-500/20 flex items-center justify-center">
+                  <Globe className="w-4 h-4 text-shield-blue-400" />
+                </div>
+                <div>
+                  <div className="font-mono text-sm text-white truncate max-w-[300px]">{domain}</div>
+                  <div className="text-xs text-gray-400">{count} queries</div>
+                </div>
+              </div>
+              <div className="font-mono text-shield-blue-400">{count}</div>
+            </motion.div>
+          ))
+        ) : (
+          <div className="text-center py-12 text-gray-500">
+            <Globe className="w-12 h-12 mx-auto mb-4 opacity-20" />
+            <p>No DNS queries captured</p>
+          </div>
+        )}
+      </div>
+    </ChartContainer>
+  )
+}
+
+function formatSpeed(bytesPerSec: number): string {
+  if (bytesPerSec >= 1e9) return `${(bytesPerSec / 1e9).toFixed(2)} GB/s`
+  if (bytesPerSec >= 1e6) return `${(bytesPerSec / 1e6).toFixed(2)} MB/s`
+  if (bytesPerSec >= 1e3) return `${(bytesPerSec / 1e3).toFixed(2)} KB/s`
+  return `${bytesPerSec.toFixed(0)} B/s`
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(2)} GB`
+  if (bytes >= 1e6) return `${(bytes / 1e6).toFixed(2)} MB`
+  if (bytes >= 1e3) return `${(bytes / 1e3).toFixed(2)} KB`
+  return `${bytes} B`
+}
+
+function formatTime(timestamp: number): string {
+  return new Date(timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+}
+
+function getTimeRangeMs(range: string): number {
+  switch (range) {
+    case '1m': return 60 * 1000
+    case '5m': return 5 * 60 * 1000
+    case '15m': return 15 * 60 * 1000
+    case '1h': return 60 * 60 * 1000
+    case '6h': return 6 * 60 * 60 * 1000
+    case '24h': return 24 * 60 * 60 * 1000
+    default: return 5 * 60 * 1000
+  }
+}
+
+import { Globe } from 'lucide-react'
+import { BarChartComponent, PieChartComponent } from '@/components/ui/Charts'

@@ -1,0 +1,252 @@
+import { motion, AnimatePresence } from 'framer-motion'
+import { clsx } from 'clsx'
+import { twMerge } from 'tailwind-merge'
+import {
+  Wifi, WifiOff, Server, Cpu, Globe, Shield, AlertTriangle,
+  Upload, Download, ExternalLink, MapPin, Clock, Info, ChevronDown, ChevronUp
+} from 'lucide-react'
+import { formatDistanceToNow, format } from 'date-fns'
+import { Card } from '@/components/ui/Card'
+import { Badge, StatusBadge } from '@/components/ui/Badge'
+import { Button } from '@/components/ui/Button'
+import { Tooltip } from '@/components/ui/Modal'
+import type { NetworkConnection } from '@/types'
+
+interface ConnectionCardProps {
+  connection: NetworkConnection
+  onClick?: () => void
+  showDetails?: boolean
+  compact?: boolean
+}
+
+const protocolColors = {
+  TCP: 'text-shield-blue-400 bg-shield-blue-500/10 border-shield-blue-500/20',
+  UDP: 'text-shield-green-400 bg-shield-green-500/10 border-shield-green-500/20',
+  TCP6: 'text-shield-amber-400 bg-shield-amber-500/10 border-shield-amber-500/20',
+  UDP6: 'text-shield-amber-400 bg-shield-amber-500/10 border-shield-amber-500/20',
+}
+
+const stateColors = {
+  ESTABLISHED: 'text-shield-green-400',
+  LISTENING: 'text-shield-blue-400',
+  SYN_SENT: 'text-shield-amber-400',
+  SYN_RECV: 'text-shield-amber-400',
+  FIN_WAIT: 'text-gray-400',
+  TIME_WAIT: 'text-gray-400',
+  CLOSE_WAIT: 'text-shield-red-400',
+  CLOSED: 'text-gray-500',
+  UNKNOWN: 'text-gray-500',
+}
+
+const threatColors = {
+  safe: 'text-shield-green-400',
+  suspicious: 'text-shield-amber-400',
+  malicious: 'text-shield-red-400',
+  unknown: 'text-gray-400',
+}
+
+export function ConnectionCard({
+  connection,
+  onClick,
+  showDetails = true,
+  compact = false,
+}: ConnectionCardProps) {
+  const [isExpanded, setIsExpanded] = useState(false)
+  const protocolColor = protocolColors[connection.protocol] || protocolColors.TCP
+  const stateColor = stateColors[connection.state] || stateColors.UNKNOWN
+  const threatColor = threatColors[connection.threatLevel]
+
+  const formatBytes = (bytes: number) => {
+    if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(2)} GB`
+    if (bytes >= 1e6) return `${(bytes / 1e6).toFixed(2)} MB`
+    if (bytes >= 1e3) return `${(bytes / 1e3).toFixed(2)} KB`
+    return `${bytes} B`
+  }
+
+  const formatRate = (bytes: number, seconds: number) => {
+    const rate = seconds > 0 ? bytes / seconds : 0
+    return formatBytes(rate) + '/s'
+  }
+
+  const duration = connection.lastActivity.getTime() - connection.startTime.getTime()
+  const upRate = formatRate(connection.bytesSent, duration / 1000)
+  const downRate = formatRate(connection.bytesReceived, duration / 1000)
+
+  if (compact) {
+    return (
+      <motion.div
+        className={clsx('flex items-center gap-3 p-3 glass rounded-xl transition-all', onClick && 'cursor-pointer hover:bg-white/5')}
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        onClick={onClick}
+      >
+        <div className={clsx('w-10 h-10 rounded-xl flex items-center justify-center', protocolColor.replace('text-', 'bg-').replace('border-', ''))}>
+          {connection.direction === 'inbound' ? <Wifi className="w-5 h-5" /> : <ExternalLink className="w-5 h-5" />}
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2">
+            <span className="font-medium text-white truncate">{connection.processName}</span>
+            <Badge variant="neutral" size="sm">{connection.protocol}</Badge>
+            <StatusBadge status={connection.state === 'ESTABLISHED' ? 'online' : connection.state === 'CLOSED' ? 'offline' : 'connecting'} />
+          </div>
+          <div className="flex items-center gap-3 text-xs text-gray-400">
+            <span className="truncate">{connection.localAddress}:{connection.localPort}</span>
+            <span className="text-shield-blue-400">{connection.direction === 'inbound' ? '←' : '→'}</span>
+            <span className="truncate">{connection.remoteAddress}:{connection.remotePort}</span>
+          </div>
+        </div>
+        <div className="text-right">
+          <div className="text-xs text-shield-green-400">↑ {upRate}</div>
+          <div className="text-xs text-shield-blue-400">↓ {downRate}</div>
+        </div>
+      </motion.div>
+    )
+  }
+
+  return (
+    <Card
+      className={clsx('relative overflow-hidden', onClick && 'cursor-pointer hover:shadow-glow-blue')}
+      onClick={onClick}
+    >
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex items-center gap-3 flex-1 min-w-0">
+          <motion.div
+            className={clsx('w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0', protocolColor.replace('text-', 'bg-').replace('border-', ''))}
+            initial={{ scale: 0, rotate: -180 }}
+            animate={{ scale: 1, rotate: 0 }}
+            transition={{ type: 'spring', stiffness: 260, damping: 20 }}
+          >
+            {connection.direction === 'inbound' ? (
+              <Wifi className="w-6 h-6" />
+            ) : (
+              <ExternalLink className="w-6 h-6" />
+            )}
+          </motion.div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <motion.span
+                className="font-semibold text-white truncate"
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+              >
+                {connection.processName}
+              </motion.span>
+              <Badge variant="neutral" className={protocolColor} size="sm">
+                {connection.protocol}
+              </Badge>
+              <StatusBadge
+                status={
+                  connection.state === 'ESTABLISHED' ? 'online' :
+                  connection.state === 'CLOSED' ? 'offline' : 'connecting'
+                }
+                label={connection.state}
+              />
+              <Badge variant={connection.threatLevel === 'safe' ? 'success' : connection.threatLevel === 'suspicious' ? 'warning' : connection.threatLevel === 'malicious' ? 'danger' : 'neutral'} size="sm">
+                {connection.threatLevel.charAt(0).toUpperCase() + connection.threatLevel.slice(1)}
+              </Badge>
+            </div>
+            <div className="flex items-center gap-3 text-sm text-gray-400 mt-1 flex-wrap">
+              <span className="font-mono truncate max-w-[300px]">
+                {connection.localAddress}:{connection.localPort}
+              </span>
+              <span className={clsx('text-lg', connection.direction === 'inbound' ? 'text-shield-green-400' : 'text-shield-blue-400')}>
+                {connection.direction === 'inbound' ? '←' : '→'}
+              </span>
+              <span className="font-mono truncate max-w-[300px]">
+                {connection.remoteAddress}:{connection.remotePort}
+              </span>
+              {connection.country && (
+                <Tooltip content={`${connection.city || ''}, ${connection.country}`}>
+                  <span className="flex items-center gap-1">
+                    <MapPin className="w-3 h-3" />
+                    {connection.country}
+                  </span>
+                </Tooltip>
+              )}
+              {connection.isp && (
+                <Tooltip content={connection.isp}>
+                  <span className="flex items-center gap-1">
+                    <Server className="w-3 h-3" />
+                    {connection.isp.length > 20 ? connection.isp.slice(0, 20) + '...' : connection.isp}
+                  </span>
+                </Tooltip>
+              )}
+            </div>
+          </div>
+        </div>
+        <div className="flex flex-col items-end gap-2 flex-shrink-0">
+          <div className="text-right">
+            <div className="text-xs text-gray-400">Upload</div>
+            <div className="font-mono text-shield-green-400">{formatBytes(connection.bytesSent)}</div>
+            <div className="text-xs text-gray-500">{upRate}</div>
+          </div>
+          <div className="text-right">
+            <div className="text-xs text-gray-400">Download</div>
+            <div className="font-mono text-shield-blue-400">{formatBytes(connection.bytesReceived)}</div>
+            <div className="text-xs text-gray-500">{downRate}</div>
+          </div>
+          <div className="text-right">
+            <div className="text-xs text-gray-400">Duration</div>
+            <div className="font-mono text-white">{formatDistanceToNow(connection.startTime, { addSuffix: true })}</div>
+          </div>
+        </div>
+      </div>
+
+      {showDetails && (
+        <AnimatePresence>
+          {isExpanded && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="mt-4 pt-4 border-t border-border-dark/50"
+            >
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <DetailItem label="PID" value={connection.pid} icon={<Cpu className="w-4 h-4" />} />
+                <DetailItem label="Process Path" value={connection.processPath} icon={<Server className="w-4 h-4" />} />
+                <DetailItem label="State" value={connection.state} icon={<Info className="w-4 h-4" />} color={stateColor} />
+                <DetailItem label="Threat Level" value={connection.threatLevel} icon={<Shield className="w-4 h-4" />} color={threatColor} />
+                <DetailItem label="Packets Sent" value={connection.packetsSent.toLocaleString()} icon={<Upload className="w-4 h-4" />} />
+                <DetailItem label="Packets Received" value={connection.packetsReceived.toLocaleString()} icon={<Download className="w-4 h-4" />} />
+                <DetailItem label="Started" value={format(connection.startTime, 'PPpp')} icon={<Clock className="w-4 h-4" />} />
+                <DetailItem label="Last Activity" value={formatDistanceToNow(connection.lastActivity, { addSuffix: true })} icon={<Clock className="w-4 h-4" />} />
+              </div>
+              {connection.tags.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {connection.tags.map((tag) => (
+                    <Badge key={tag} variant="info" size="sm">{tag}</Badge>
+                  ))}
+                </div>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      )}
+
+      <div className="absolute top-4 right-4 flex items-center gap-1">
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={(e) => { e.stopPropagation(); setIsExpanded(!isExpanded) }}
+          aria-label={isExpanded ? 'Collapse details' : 'Expand details'}
+        >
+          {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+        </Button>
+      </div>
+    </Card>
+  )
+}
+
+function DetailItem({ label, value, icon, color }: { label: string; value: string | number; icon: React.ReactNode; color?: string }) {
+  return (
+    <div className="flex items-start gap-2">
+      <span className={clsx('text-gray-400 mt-0.5', color)}>{icon}</span>
+      <div>
+        <div className="text-xs text-gray-500">{label}</div>
+        <div className="text-sm font-mono text-white truncate">{value}</div>
+      </div>
+    </div>
+  )
+}
+
+import { useState } from 'react'

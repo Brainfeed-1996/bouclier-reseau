@@ -1,0 +1,339 @@
+import { motion, AnimatePresence } from 'framer-motion'
+import { clsx } from 'clsx'
+import { twMerge } from 'tailwind-merge'
+import {
+  Shield, ShieldCheck, ShieldAlert, ShieldOff, ChevronUp, ChevronDown,
+  MoreHorizontal, Edit, Trash2, Eye, Copy, Plus, Filter, Search,
+  ArrowUp, ArrowDown, AlertTriangle, CheckCircle, XCircle
+} from 'lucide-react'
+import { Card } from '@/components/ui/Card'
+import { Button } from '@/components/ui/Button'
+import { Badge } from '@/components/ui/Badge'
+import { Input } from '@/components/ui/Input'
+import { Select } from '@/components/ui/Input'
+import { Switch } from '@/components/ui/Switch'
+import { Table, Column } from '@/components/ui/Table'
+import { Modal } from '@/components/ui/Modal'
+import { RuleForm } from './RuleForm'
+import { RuleConflictResolver } from './RuleConflictResolver'
+import { useFirewall } from '@/hooks/useFirewall'
+import type { FirewallRule } from '@/types'
+
+interface RuleListProps {
+  rules: FirewallRule[]
+  onEdit?: (rule: FirewallRule) => void
+  onDelete?: (rule: FirewallRule) => void
+  onToggle?: (rule: FirewallRule) => void
+  onViewConflicts?: (rule: FirewallRule) => void
+  loading?: boolean
+}
+
+export function RuleList({
+  rules,
+  onEdit,
+  onDelete,
+  onToggle,
+  onViewConflicts,
+  loading = false,
+}: RuleListProps) {
+  const { checkConflicts } = useFirewall()
+  const [search, setSearch] = useState('')
+  const [actionFilter, setActionFilter] = useState<string[]>([])
+  const [directionFilter, setDirectionFilter] = useState<string[]>([])
+  const [protocolFilter, setProtocolFilter] = useState<string[]>([])
+  const [enabledFilter, setEnabledFilter] = useState<'all' | 'enabled' | 'disabled'>('all')
+  const [showConflicts, setShowConflicts] = useState<Record<string, boolean>>({})
+  const [editingRule, setEditingRule] = useState<FirewallRule | null>(null)
+  const [deletingRule, setDeletingRule] = useState<FirewallRule | null>(null)
+
+  const filteredRules = rules.filter(rule => {
+    if (search) {
+      const lowerSearch = search.toLowerCase()
+      if (!rule.name.toLowerCase().includes(lowerSearch) &&
+          !rule.description.toLowerCase().includes(lowerSearch) &&
+          !rule.localAddress?.includes(lowerSearch) &&
+          !rule.remoteAddress?.includes(lowerSearch) &&
+          !rule.processPath?.toLowerCase().includes(lowerSearch)) {
+        return false
+      }
+    }
+    if (actionFilter.length && !actionFilter.includes(rule.action)) return false
+    if (directionFilter.length && !directionFilter.includes(rule.direction)) return false
+    if (protocolFilter.length && !protocolFilter.includes(rule.protocol)) return false
+    if (enabledFilter === 'enabled' && !rule.enabled) return false
+    if (enabledFilter === 'disabled' && rule.enabled) return false
+    return true
+  })
+
+  const sortedRules = [...filteredRules].sort((a, b) => a.priority - b.priority)
+
+  const columns: Column<FirewallRule>[] = [
+    {
+      key: 'priority',
+      header: '#',
+      accessor: (row, index) => (
+        <span className="font-mono text-sm text-gray-400">{index + 1}</span>
+      ),
+      width: '50px',
+    },
+    {
+      key: 'enabled',
+      header: 'Status',
+      accessor: (row) => (
+        <Switch
+          checked={row.enabled}
+          onChange={() => onToggle?.(row)}
+          size="sm"
+          aria-label={row.enabled ? 'Disable rule' : 'Enable rule'}
+        />
+      ),
+      width: '60px',
+    },
+    {
+      key: 'name',
+      header: 'Name',
+      accessor: (row) => (
+        <div>
+          <div className="font-medium text-white">{row.name}</div>
+          {row.description && <div className="text-xs text-gray-400 truncate max-w-[300px]">{row.description}</div>}
+        </div>
+      ),
+      sortable: true,
+    },
+    {
+      key: 'action',
+      header: 'Action',
+      accessor: (row) => (
+        <Badge
+          variant={
+            row.action === 'allow' ? 'success' :
+            row.action === 'block' ? 'danger' : 'warning'
+          }
+          size="sm"
+        >
+          {row.action.charAt(0).toUpperCase() + row.action.slice(1)}
+        </Badge>
+      ),
+      sortable: true,
+      filterable: true,
+    },
+    {
+      key: 'direction',
+      header: 'Direction',
+      accessor: (row) => (
+        <Badge variant="info" size="sm">
+          {row.direction.charAt(0).toUpperCase() + row.direction.slice(1)}
+        </Badge>
+      ),
+      sortable: true,
+      filterable: true,
+    },
+    {
+      key: 'protocol',
+      header: 'Protocol',
+      accessor: (row) => (
+        <Badge variant="neutral" size="sm" className={
+          row.protocol === 'TCP' ? 'text-shield-blue-400 bg-shield-blue-500/10 border-shield-blue-500/20' :
+          row.protocol === 'UDP' ? 'text-shield-green-400 bg-shield-green-500/10 border-shield-green-500/20' :
+          row.protocol === 'ICMP' ? 'text-shield-amber-400 bg-shield-amber-500/10 border-shield-amber-500/20' :
+          'text-gray-400 bg-gray-700/50 border-gray-600/50'
+        }>
+          {row.protocol}
+        </Badge>
+      ),
+      sortable: true,
+      filterable: true,
+    },
+    {
+      key: 'endpoints',
+      header: 'Endpoints',
+      accessor: (row) => (
+        <div className="font-mono text-xs space-y-1">
+          <div className="flex items-center gap-1 text-gray-300">
+            <span>Local: </span>
+            <span>{row.localAddress || 'any'}:{row.localPort || 'any'}</span>
+          </div>
+          <div className="flex items-center gap-1 text-gray-300">
+            <span>Remote: </span>
+            <span>{row.remoteAddress || 'any'}:{row.remotePort || 'any'}</span>
+          </div>
+          {row.processPath && (
+            <div className="flex items-center gap-1 text-gray-400">
+              <span>Process: </span>
+              <span className="truncate max-w-[200px]">{row.processPath}</span>
+            </div>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'stats',
+      header: 'Statistics',
+      accessor: (row) => (
+        <div className="text-right space-y-1">
+          <div className="font-mono text-sm text-shield-blue-400">{row.hitCount.toLocaleString()} hits</div>
+          {row.lastHit && (
+            <div className="text-xs text-gray-400">Last: {formatDistanceToNow(row.lastHit, { addSuffix: true })}</div>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'conflicts',
+      header: 'Conflicts',
+      accessor: (row) => {
+        const conflicts = checkConflicts(row)
+        if (conflicts.length === 0) {
+          return <Badge variant="success" size="sm"><CheckCircle className="w-3 h-3 mr-1" /> None</Badge>
+        }
+        return (
+          <div className="flex items-center gap-2">
+            <Badge variant="danger" size="sm">
+              <AlertTriangle className="w-3 h-3 mr-1" />
+              {conflicts.length}
+            </Badge>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => { setShowConflicts(prev => ({ ...prev, [row.id]: !prev[row.id] })) }}
+              aria-label="View conflicts"
+            >
+              <Eye className="w-4 h-4" />
+            </Button>
+          </div>
+        )
+      },
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      accessor: (row) => (
+        <div className="flex items-center gap-1">
+          <Button variant="ghost" size="icon" onClick={() => onEdit?.(row)} aria-label="Edit rule">
+            <Edit className="w-4 h-4" />
+          </Button>
+          <Button variant="ghost" size="icon" onClick={() => onViewConflicts?.(row)} aria-label="View conflicts">
+            <AlertTriangle className="w-4 h-4" />
+          </Button>
+          <Button variant="ghost" size="icon" onClick={() => setDeletingRule(row)} aria-label="Delete rule" className="text-shield-red-400 hover:text-shield-red-300">
+            <Trash2 className="w-4 h-4" />
+          </Button>
+        </div>
+      ),
+      width: '120px',
+    },
+  ]
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+        <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+          <div className="relative w-full sm:w-64">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+            <Input
+              placeholder="Search rules..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-10"
+            />
+          </div>
+          <Select
+            placeholder="Action"
+            options={['allow', 'block', 'monitor'].map(a => ({ value: a, label: a.charAt(0).toUpperCase() + a.slice(1) }))}
+            value={actionFilter.join(',')}
+            onChange={(e) => setActionFilter(e.target.value ? e.target.value.split(',') : [])}
+            className="w-36"
+          />
+          <Select
+            placeholder="Direction"
+            options={['inbound', 'outbound', 'both'].map(d => ({ value: d, label: d.charAt(0).toUpperCase() + d.slice(1) }))}
+            value={directionFilter.join(',')}
+            onChange={(e) => setDirectionFilter(e.target.value ? e.target.value.split(',') : [])}
+            className="w-36"
+          />
+          <Select
+            placeholder="Protocol"
+            options={['TCP', 'UDP', 'ICMP', 'ANY'].map(p => ({ value: p, label: p }))}
+            value={protocolFilter.join(',')}
+            onChange={(e) => setProtocolFilter(e.target.value ? e.target.value.split(',') : [])}
+            className="w-36"
+          />
+          <Select
+            placeholder="Status"
+            options={[{ value: 'all', label: 'All' }, { value: 'enabled', label: 'Enabled' }, { value: 'disabled', label: 'Disabled' }]}
+            value={enabledFilter}
+            onChange={(e) => setEnabledFilter(e.target.value as 'all' | 'enabled' | 'disabled')}
+            className="w-36"
+          />
+        </div>
+        <Button onClick={() => setEditingRule(null)} leftIcon={<Plus className="w-4 h-4" />}>
+          Add Rule
+        </Button>
+      </div>
+
+      <Table
+        data={sortedRules}
+        columns={columns}
+        keyAccessor={(row) => row.id}
+        loading={loading}
+        emptyMessage="No firewall rules match the current filters"
+        rowClassName={(row) => !row.enabled ? 'opacity-50' : ''}
+      />
+
+      <AnimatePresence>
+        {editingRule && (
+          <Modal
+            isOpen={true}
+            onClose={() => setEditingRule(null)}
+            title="Edit Firewall Rule"
+            size="lg"
+          >
+            <RuleForm
+              rule={editingRule}
+              onSubmit={(data) => {
+                onEdit?.({ ...editingRule, ...data })
+                setEditingRule(null)
+              }}
+              onCancel={() => setEditingRule(null)}
+            />
+          </Modal>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {deletingRule && (
+          <Modal
+            isOpen={true}
+            onClose={() => setDeletingRule(null)}
+            title="Delete Firewall Rule"
+            size="sm"
+          >
+            <p className="text-gray-300 mb-6">Are you sure you want to delete the rule "<strong>{deletingRule.name}</strong>"? This action cannot be undone.</p>
+            <div className="flex justify-end gap-3">
+              <Button variant="secondary" onClick={() => setDeletingRule(null)}>Cancel</Button>
+              <Button variant="danger" onClick={() => { onDelete?.(deletingRule); setDeletingRule(null) }}>
+                Delete
+              </Button>
+            </div>
+          </Modal>
+        )}
+      </AnimatePresence>
+
+      {Object.entries(showConflicts).filter(([, show]) => show).map(([ruleId]) => {
+        const rule = rules.find(r => r.id === ruleId)
+        if (!rule) return null
+        return (
+          <RuleConflictResolver
+            key={ruleId}
+            rule={rule}
+            conflicts={checkConflicts(rule)}
+            onClose={() => setShowConflicts(prev => ({ ...prev, [ruleId]: false }))}
+          />
+        )
+      })}
+    </div>
+  )
+}
+
+import { useState } from 'react'
+import { formatDistanceToNow } from 'date-fns'
