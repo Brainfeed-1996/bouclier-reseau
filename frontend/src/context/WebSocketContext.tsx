@@ -1,113 +1,220 @@
 import React, { createContext, useContext, useEffect, useRef, useCallback, useState } from 'react'
-import { io, Socket } from 'socket.io-client'
-import type { WebSocketMessage, NetworkConnection, Alert, NetworkStats, FirewallRule, QuarantineItem, AppConfig } from '@/types'
+import type { 
+  WebSocketMessage, 
+  NetworkConnection, 
+  Alert, 
+  NetworkStats, 
+  FirewallRule, 
+  QuarantineItem, 
+  AppConfig,
+  BackendNetworkConnection,
+  BackendAlert,
+  BackendFirewallRule,
+  BackendQuarantineItem,
+  BackendSystemStats
+} from '@/types'
 import { useApp } from './AppContext'
 import { useConfig } from './AppContext'
 
 interface WebSocketContextType {
   isConnected: boolean
-  lastMessage: WebSocketMessage | null
+  lastMessage: { type: string; [key: string]: unknown } | null
   sendMessage: (type: string, payload: unknown) => void
 }
 
 const WebSocketContext = createContext<WebSocketContextType | null>(null)
 
+function convertBackendConnection(b: BackendNetworkConnection): NetworkConnection {
+  return {
+    id: `${b.pid ?? 0}-${b.protocol}-${b.local_port}-${b.remote_port}`,
+    pid: b.pid ?? 0,
+    processName: b.process_name ?? 'Unknown',
+    processPath: '',
+    localAddress: b.local_addr,
+    localPort: b.local_port,
+    remoteAddress: b.remote_addr,
+    remotePort: b.remote_port,
+    protocol: b.protocol as NetworkConnection['protocol'],
+    state: b.state as NetworkConnection['state'],
+    direction: b.direction as NetworkConnection['direction'],
+    bytesSent: 0,
+    bytesReceived: 0,
+    packetsSent: 0,
+    packetsReceived: 0,
+    startTime: new Date(b.timestamp),
+    lastActivity: new Date(b.timestamp),
+    threatLevel: 'unknown',
+    tags: [],
+  }
+}
+
+function convertBackendAlert(b: BackendAlert): Alert {
+  return {
+    id: b.id,
+    type: b.type as Alert['type'],
+    severity: b.severity as Alert['severity'],
+    title: b.message,
+    message: b.message,
+    source: b.process_name ?? 'system',
+    timestamp: new Date(b.timestamp),
+    acknowledged: b.acknowledged,
+    dismissed: false,
+    metadata: {},
+    actions: [],
+  }
+}
+
+function convertBackendSystemStats(b: BackendSystemStats): NetworkStats {
+  return {
+    totalConnections: b.connections,
+    activeConnections: b.connections,
+    blockedConnections: 0,
+    totalBandwidthUp: b.bytes_sent,
+    totalBandwidthDown: b.bytes_recv,
+    connectionsByProtocol: {},
+    connectionsByCountry: {},
+    topProcesses: [],
+    suspiciousActivity: 0,
+    threatsDetected: 0,
+  }
+}
+
+function convertBackendFirewallRule(b: BackendFirewallRule): FirewallRule {
+  return {
+    id: b.id,
+    name: b.name,
+    description: '',
+    enabled: b.enabled,
+    action: b.action as FirewallRule['action'],
+    direction: b.direction as FirewallRule['direction'],
+    protocol: b.protocol as FirewallRule['protocol'] ?? 'ANY',
+    priority: 0,
+    createdAt: new Date(b.created_at),
+    updatedAt: new Date(b.created_at),
+    hitCount: 0,
+    tags: [],
+    conflicts: [],
+  }
+}
+
+function convertBackendQuarantineItem(b: BackendQuarantineItem): QuarantineItem {
+  return {
+    id: b.id,
+    fileName: b.original_path.split('\\').pop() ?? b.original_path,
+    filePath: b.original_path,
+    fileSize: b.size_bytes,
+    fileHash: '',
+    threatName: b.reason ?? 'Unknown',
+    threatType: 'suspicious',
+    severity: 'medium',
+    detectedAt: new Date(b.timestamp),
+    quarantinedAt: new Date(b.timestamp),
+    originalLocation: b.original_path,
+    signature: b.reason ?? '',
+    engineVersion: '',
+    canRestore: !b.restored,
+    isFalsePositive: false,
+    scanResults: [],
+  }
+}
+
 export function WebSocketProvider({ children }: { children: React.ReactNode }) {
   const [isConnected, setIsConnected] = useState(false)
-  const [lastMessage, setLastMessage] = useState<WebSocketMessage | null>(null)
-  const socketRef = useRef<Socket | null>(null)
+  const [lastMessage, setLastMessage] = useState<{ type: string; [key: string]: unknown } | null>(null)
+  const socketRef = useRef<WebSocket | null>(null)
   const reconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const { dispatch } = useApp()
   const { config } = useConfig()
 
+  // Use refs for config values to avoid recreating callbacks
+  const voiceEnabledRef = useRef(config?.voice?.enabled ?? true)
+  const voiceAnnounceRef = useRef(config?.voice?.announceThreats ?? true)
+  const voiceRateRef = useRef(config?.voice?.rate ?? 1)
+  const voicePitchRef = useRef(config?.voice?.pitch ?? 1)
+  const voiceVolumeRef = useRef(config?.voice?.volume ?? 1)
+  const voiceLanguageRef = useRef(config?.voice?.language ?? 'en-US')
+
+  useEffect(() => {
+    voiceEnabledRef.current = config?.voice?.enabled ?? true
+    voiceAnnounceRef.current = config?.voice?.announceThreats ?? true
+    voiceRateRef.current = config?.voice?.rate ?? 1
+    voicePitchRef.current = config?.voice?.pitch ?? 1
+    voiceVolumeRef.current = config?.voice?.volume ?? 1
+    voiceLanguageRef.current = config?.voice?.language ?? 'en-US'
+  }, [config])
+
   const connect = useCallback(() => {
-    if (socketRef.current?.connected) return
+    if (socketRef.current?.readyState === WebSocket.OPEN) return
 
-    const wsUrl = import.meta.env.VITE_WS_URL || 'ws://localhost:8000'
-    socketRef.current = io(wsUrl, {
-      transports: ['websocket', 'polling'],
-      reconnection: true,
-      reconnectionAttempts: 10,
-      reconnectionDelay: 1000,
-      reconnectionDelayMax: 5000,
-      timeout: 10000,
-    })
+    const wsUrl = import.meta.env.VITE_WS_URL || 'ws://localhost:8000/api/ws'
+    console.log('WebSocket: connecting to', wsUrl)
+    socketRef.current = new WebSocket(wsUrl)
 
-    socketRef.current.on('connect', () => {
+    socketRef.current.onopen = () => {
       setIsConnected(true)
-      console.log('WebSocket connected')
-    })
+      console.log('WebSocket: connected successfully')
+    }
 
-    socketRef.current.on('disconnect', (reason) => {
+    socketRef.current.onclose = (event) => {
       setIsConnected(false)
-      console.log('WebSocket disconnected:', reason)
-    })
+      console.log('WebSocket: disconnected:', event.code, event.reason, event.wasClean ? '(clean)' : '(abnormal)')
+      // Reconnect after delay
+      reconnectTimeoutRef.current = setTimeout(() => {
+        connect()
+      }, 2000)
+    }
 
-    socketRef.current.on('connect_error', (error) => {
-      console.error('WebSocket connection error:', error)
+    socketRef.current.onerror = (error) => {
+      console.error('WebSocket: error event:', error)
       setIsConnected(false)
-    })
+    }
 
-    socketRef.current.on('message', (message: WebSocketMessage) => {
-      setLastMessage(message)
-      handleMessage(message)
-    })
-
-    socketRef.current.on('connection:new', (connection: NetworkConnection) => {
-      dispatch({ type: 'ADD_CONNECTION', payload: connection })
-    })
-
-    socketRef.current.on('connection:update', (connection: NetworkConnection) => {
-      dispatch({ type: 'UPDATE_CONNECTION', payload: connection })
-    })
-
-    socketRef.current.on('connection:close', (id: string) => {
-      dispatch({ type: 'REMOVE_CONNECTION', payload: id })
-    })
-
-    socketRef.current.on('stats:update', (stats: NetworkStats) => {
-      dispatch({ type: 'SET_STATS', payload: stats })
-    })
-
-    socketRef.current.on('alert:new', (alert: Alert) => {
-      dispatch({ type: 'ADD_ALERT', payload: alert })
-      if (config?.voice.enabled && config.voice.announceThreats && alert.severity === 'critical') {
-        speakAlert(alert)
+    socketRef.current.onmessage = (event) => {
+      try {
+        const message = JSON.parse(event.data) as { type: string; [key: string]: unknown }
+        console.log('WebSocket: received message type:', message.type)
+        setLastMessage(message)
+        handleMessage(message)
+      } catch (err) {
+        console.error('WebSocket: failed to parse message:', err)
       }
-    })
+    }
+  }, [dispatch])
 
-    socketRef.current.on('firewall:update', (rule: FirewallRule) => {
-      dispatch({ type: 'UPDATE_FIREWALL_RULE', payload: rule })
-    })
-
-    socketRef.current.on('firewall:new', (rule: FirewallRule) => {
-      dispatch({ type: 'ADD_FIREWALL_RULE', payload: rule })
-    })
-
-    socketRef.current.on('firewall:delete', (id: string) => {
-      dispatch({ type: 'REMOVE_FIREWALL_RULE', payload: id })
-    })
-
-    socketRef.current.on('quarantine:new', (item: QuarantineItem) => {
-      dispatch({ type: 'ADD_QUARANTINE_ITEM', payload: item })
-    })
-
-    socketRef.current.on('quarantine:update', (item: QuarantineItem) => {
-      dispatch({ type: 'UPDATE_QUARANTINE_ITEM', payload: item })
-    })
-
-    socketRef.current.on('quarantine:delete', (id: string) => {
-      dispatch({ type: 'REMOVE_QUARANTINE_ITEM', payload: id })
-    })
-  }, [dispatch, config?.voice.enabled, config?.voice.announceThreats])
-
-  const handleMessage = (message: WebSocketMessage) => {
+  const handleMessage = (message: { type: string; [key: string]: unknown }) => {
     switch (message.type) {
+      case 'snapshot':
+        if (message.connections) {
+          const converted = (message.connections as BackendNetworkConnection[]).map(convertBackendConnection)
+          dispatch({ type: 'SET_CONNECTIONS', payload: converted })
+        }
+        break
+      case 'update':
+        if (message.connections) {
+          const converted = (message.connections as BackendNetworkConnection[]).map(convertBackendConnection)
+          dispatch({ type: 'SET_CONNECTIONS', payload: converted })
+        }
+        if (message.stats) {
+          const convertedStats = convertBackendSystemStats(message.stats as BackendSystemStats)
+          dispatch({ type: 'SET_STATS', payload: convertedStats })
+        }
+        break
+      case 'alert':
+        if (message.alert) {
+          const convertedAlert = convertBackendAlert(message.alert as BackendAlert)
+          dispatch({ type: 'ADD_ALERT', payload: convertedAlert })
+          if (voiceEnabledRef.current && voiceAnnounceRef.current && convertedAlert.severity === 'critical') {
+            speakAlert(convertedAlert)
+          }
+        }
+        break
       case 'ping':
         sendMessage('pong', { timestamp: new Date() })
         break
       case 'config':
-        dispatch({ type: 'UPDATE_CONFIG', payload: message.payload as Partial<AppConfig> })
+        if (message.payload) {
+          dispatch({ type: 'UPDATE_CONFIG', payload: message.payload as Partial<AppConfig> })
+        }
         break
       default:
         break
@@ -115,18 +222,18 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
   }
 
   const sendMessage = useCallback((type: string, payload: unknown) => {
-    if (socketRef.current?.connected) {
-      socketRef.current.emit('message', { type, payload, timestamp: new Date() })
+    if (socketRef.current?.readyState === WebSocket.OPEN) {
+      socketRef.current.send(JSON.stringify({ type, payload, timestamp: new Date() }))
     }
   }, [])
 
   const speakAlert = (alert: Alert) => {
     if ('speechSynthesis' in window) {
       const utterance = new SpeechSynthesisUtterance(`${alert.title}. ${alert.message}`)
-      utterance.rate = config?.voice.rate || 1
-      utterance.pitch = config?.voice.pitch || 1
-      utterance.volume = config?.voice.volume || 1
-      utterance.lang = config?.voice.language || 'en-US'
+      utterance.rate = voiceRateRef.current
+      utterance.pitch = voicePitchRef.current
+      utterance.volume = voiceVolumeRef.current
+      utterance.lang = voiceLanguageRef.current
       speechSynthesis.speak(utterance)
     }
   }
@@ -138,7 +245,7 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
       if (reconnectTimeoutRef.current) {
         clearTimeout(reconnectTimeoutRef.current)
       }
-      socketRef.current?.disconnect()
+      socketRef.current?.close()
     }
   }, [connect])
 
