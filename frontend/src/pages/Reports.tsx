@@ -20,6 +20,7 @@ import {
   FileJson,
   FileSpreadsheet,
   FileText,
+  HelpCircle,
   LayoutTemplate,
   ListChecks,
   Plus,
@@ -1378,7 +1379,12 @@ function ReportBuilder({
       </div>
 
       <div>
-        <label className="label">{t('reports.builder.typeLabel')}</label>
+        <div className="flex items-center gap-1.5">
+          <label className="label">{t('reports.builder.typeLabel')}</label>
+          <Tooltip title="Type de rapport" description="Choisissez la catégorie de données à analyser : réseau, sécurité, pare-feu, quarantaine ou santé du système. Ce choix détermine les sections et graphiques disponibles.">
+            <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+          </Tooltip>
+        </div>
         <Tabs
           tabs={REPORT_TYPES.map((rt) => ({ label: t(rt.labelKey), value: rt.value, icon: rt.icon }))}
           activeTab={config.type}
@@ -1388,27 +1394,38 @@ function ReportBuilder({
       </div>
 
       <div>
-        <label className="label">{t('reports.builder.templateLabel')}</label>
+        <div className="flex items-center gap-1.5">
+          <label className="label">{t('reports.builder.templateLabel')}</label>
+          <Tooltip title="Modèle de rapport" description="Applique une sélection de sections prédéfinie : synthétique (dirigeant), technique (toutes les sections), conformité (tableaux + sévérité) ou personnalisé (vous choisissez).">
+            <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+          </Tooltip>
+        </div>
         <div className="grid grid-cols-2 gap-2">
           {TEMPLATES.map((tpl) => (
-            <motion.button
+            <Tooltip
               key={tpl.value}
-              type="button"
-              whileTap={{ scale: 0.98 }}
-              onClick={() => setTemplate(tpl.value)}
-              className={cn(
-                'text-left p-3 rounded-xl border transition-all',
-                config.template === tpl.value
-                  ? 'bg-shield-blue-500/15 border-shield-blue-500/50 shadow-glow-blue'
-                  : 'bg-white/5 border-white/10 hover:border-shield-blue-500/30',
-              )}
+              title={t(tpl.labelKey)}
+              description={t(tpl.descriptionKey)}
+              position="top"
             >
-              <div className="flex items-center gap-2 text-white text-sm font-medium">
-                <span className={config.template === tpl.value ? 'text-shield-blue-400' : 'text-gray-400'}>{tpl.icon}</span>
-                {t(tpl.labelKey)}
-              </div>
-              <p className="text-[11px] text-gray-400 mt-1">{t(tpl.descriptionKey)}</p>
-            </motion.button>
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.98 }}
+                onClick={() => setTemplate(tpl.value)}
+                className={cn(
+                  'text-left p-3 rounded-xl border transition-all',
+                  config.template === tpl.value
+                    ? 'bg-shield-blue-500/15 border-shield-blue-500/50 shadow-glow-blue'
+                    : 'bg-white/5 border-white/10 hover:border-shield-blue-500/30',
+                )}
+              >
+                <div className="flex items-center gap-2 text-white text-sm font-medium">
+                  <span className={config.template === tpl.value ? 'text-shield-blue-400' : 'text-gray-400'}>{tpl.icon}</span>
+                  {t(tpl.labelKey)}
+                </div>
+                <p className="text-[11px] text-gray-400 mt-1">{t(tpl.descriptionKey)}</p>
+              </motion.button>
+            </Tooltip>
           ))}
         </div>
       </div>
@@ -1421,7 +1438,12 @@ function ReportBuilder({
       />
 
       <div>
-        <label className="label">{t('reports.builder.dateRange')}</label>
+        <div className="flex items-center gap-1.5">
+          <label className="label">{t('reports.builder.dateRange')}</label>
+          <Tooltip title="Plage de dates" description="Limite les données analysées à la période choisie (date de début et de fin). Les connexions, alertes et fichiers en quarantaine hors de cette plage sont exclus du rapport.">
+            <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+          </Tooltip>
+        </div>
         <div className="grid grid-cols-2 gap-2">
           <Input
             type="date"
@@ -1441,17 +1463,33 @@ function ReportBuilder({
             { label: t('reports.builder.datePresets.30d'), days: 30 },
             { label: t('reports.builder.datePresets.all'), days: 'all' as const },
           ].map((p) => (
-            <Button key={p.label} variant="ghost" size="sm" onClick={() => setPreset(p.days)}>
-              <Calendar className="w-3 h-3" />
-              {p.label}
-            </Button>
+            <Tooltip
+              key={p.label}
+              title="Raccourci de plage"
+              description={
+                p.days === 'all'
+                  ? "Affiche toutes les données disponibles, quelle que soit leur date."
+                  : `Règle la plage de dates sur les ${p.days} dernier(s) jour(s) jusqu'à aujourd'hui.`
+              }
+              position="top"
+            >
+              <Button variant="ghost" size="sm" onClick={() => setPreset(p.days)}>
+                <Calendar className="w-3 h-3" />
+                {p.label}
+              </Button>
+            </Tooltip>
           ))}
         </div>
       </div>
 
       <div>
         <div className="flex items-center justify-between">
-          <label className="label mb-0">{t('reports.builder.sections')}</label>
+          <div className="flex items-center gap-1.5">
+            <label className="label mb-0">{t('reports.builder.sections')}</label>
+            <Tooltip title="Sections du rapport" description="Cochez les blocs (graphiques et tableaux) à inclure. Le nombre de sections actives conditionne le contenu et la taille du rapport généré.">
+              <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+            </Tooltip>
+          </div>
           <span className="text-[11px] text-gray-500">{t('reports.builder.sectionsEnabled', { count: config.sections.length })}</span>
         </div>
         <div className="mt-2 space-y-1.5">
@@ -1486,7 +1524,12 @@ function ReportBuilder({
       </div>
 
       <div>
-        <label className="label">{t('reports.builder.format')}</label>
+        <div className="flex items-center gap-1.5">
+          <label className="label">{t('reports.builder.format')}</label>
+          <Tooltip title="Format d'export" description="Choisit le type de fichier généré : PDF (impression), HTML (page web), JSON (données brutes) ou CSV (tableur). Le format détermine aussi le bouton d'export de l'aperçu.">
+            <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+          </Tooltip>
+        </div>
         <div className="grid grid-cols-4 gap-2">
           {FORMATS.map((f) => (
             <motion.button
@@ -1509,13 +1552,19 @@ function ReportBuilder({
       </div>
 
       <div className="rounded-xl border border-white/10 bg-white/5 p-3 space-y-3">
-        <Switch
-          checked={config.schedule.enabled}
-          onChange={(e) => onChange({ ...config, schedule: { ...config.schedule, enabled: e.target.checked } })}
-          label={t('reports.builder.schedule')}
-          description={t('reports.builder.scheduleDesc')}
-          size="sm"
-        />
+        <Tooltip
+          title="Planifier le rapport"
+          description="Active la génération automatique et périodique du rapport. Définissez ensuite la fréquence (quotidienne, hebdomadaire, mensuelle) et l'heure d'exécution."
+          position="top"
+        >
+          <Switch
+            checked={config.schedule.enabled}
+            onChange={(e) => onChange({ ...config, schedule: { ...config.schedule, enabled: e.target.checked } })}
+            label={t('reports.builder.schedule')}
+            description={t('reports.builder.scheduleDesc')}
+            size="sm"
+          />
+        </Tooltip>
         <AnimatePresence>
           {config.schedule.enabled && (
             <motion.div
@@ -1620,17 +1669,29 @@ function GeneratedReports({
                   </p>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
-                  <Tooltip content={t('reports.generated.preview')}>
+                  <Tooltip
+                    content={t('reports.generated.preview')}
+                    title="Aperçu du rapport"
+                    description="Ouvre une fenêtre d'aperçu détaillée du rapport enregistré, avec tous ses graphiques et tableaux, sans le télécharger."
+                  >
                     <Button variant="ghost" size="icon" aria-label={t('reports.generated.preview')} onClick={() => onPreview(report)}>
                       <Eye className="w-4 h-4 text-gray-400" />
                     </Button>
                   </Tooltip>
-                  <Tooltip content={t('reports.generated.download')}>
+                  <Tooltip
+                    content={t('reports.generated.download')}
+                    title="Télécharger"
+                    description="Exporte ce rapport dans son format d'origine (PDF, HTML, JSON ou CSV) vers votre dossier de téléchargements."
+                  >
                     <Button variant="ghost" size="icon" aria-label={t('reports.generated.download')} onClick={() => onDownload(report)}>
                       <Download className="w-4 h-4 text-gray-400" />
                     </Button>
                   </Tooltip>
-                  <Tooltip content={t('reports.generated.delete')}>
+                  <Tooltip
+                    content={t('reports.generated.delete')}
+                    title="Supprimer"
+                    description="Retire définitivement ce rapport de la liste des rapports générés. Cette action est irréversible."
+                  >
                     <Button variant="ghost" size="icon" aria-label={t('reports.generated.delete')} onClick={() => onDelete(report)}>
                       <Trash2 className="w-4 h-4 text-gray-500 hover:text-shield-red-400" />
                     </Button>
@@ -1678,9 +1739,15 @@ function SchedulesList({
                 {t(`reports.builder.frequencyOptions.${s.frequency}`)} • {s.time || '—'} • {s.format.toUpperCase()}
               </p>
             </div>
-            <Button variant="ghost" size="icon" aria-label={t('reports.schedules.delete')} onClick={() => onDelete(s)}>
-              <Trash2 className="w-4 h-4 text-gray-500 hover:text-shield-red-400" />
-            </Button>
+            <Tooltip
+              title="Supprimer la planification"
+              description="Annule la génération automatique planifiée de ce rapport. Les rapports déjà générés restent dans la liste."
+              position="left"
+            >
+              <Button variant="ghost" size="icon" aria-label={t('reports.schedules.delete')} onClick={() => onDelete(s)}>
+                <Trash2 className="w-4 h-4 text-gray-500 hover:text-shield-red-400" />
+              </Button>
+            </Tooltip>
           </div>
         ))}
       </div>
@@ -1851,19 +1918,23 @@ export default function Reports() {
           <p className="text-gray-400">{t('reports.header.subtitle')}</p>
         </div>
         <div className="flex items-center gap-2">
-          <Badge variant={isDark ? 'info' : 'warning'} size="sm" dot>
-            {t(isDark ? 'reports.header.darkTheme' : 'reports.header.lightTheme')}
-          </Badge>
-          <Button
-            variant="secondary"
-            leftIcon={<RefreshCw className="w-4 h-4" />}
-            onClick={() => {
-              setConfig((c) => ({ ...c }))
-              toast.info(t('reports.toasts.previewRefreshed'))
-            }}
-          >
-            {t('reports.header.refresh')}
-          </Button>
+          <Tooltip title="Thème actuel" description="Indique si l'interface utilise actuellement le thème sombre ou clair. Changez-le dans les paramètres d'apparence.">
+            <Badge variant={isDark ? 'info' : 'warning'} size="sm" dot>
+              {t(isDark ? 'reports.header.darkTheme' : 'reports.header.lightTheme')}
+            </Badge>
+          </Tooltip>
+          <Tooltip title="Rafraîchir l'aperçu" description="Recalcule l'aperçu du rapport à partir des données réseau actuelles sans générer de fichier. Utile pour vérifier les dernières connexions.">
+            <Button
+              variant="secondary"
+              leftIcon={<RefreshCw className="w-4 h-4" />}
+              onClick={() => {
+                setConfig((c) => ({ ...c }))
+                toast.info(t('reports.toasts.previewRefreshed'))
+              }}
+            >
+              {t('reports.header.refresh')}
+            </Button>
+          </Tooltip>
         </div>
       </div>
 
@@ -1889,9 +1960,11 @@ export default function Reports() {
                   <p className="text-xs text-gray-400">{t('reports.preview.subtitle')}</p>
                 </div>
               </div>
-              <Badge variant="success" size="sm" dot pulse>
-                {t('reports.preview.live')}
-              </Badge>
+              <Tooltip title="Aperçu en direct" description="Cet aperçu se met à jour automatiquement à chaque modification de la configuration du rapport, avant même sa génération.">
+                <Badge variant="success" size="sm" dot pulse>
+                  {t('reports.preview.live')}
+                </Badge>
+              </Tooltip>
             </div>
 
             <div className="rounded-2xl border border-white/10 bg-background-dark/60 p-4 max-h-[70vh] overflow-y-auto">
@@ -1899,21 +1972,33 @@ export default function Reports() {
             </div>
 
             <div className="flex flex-wrap gap-2 mt-4">
-              <Button
-                variant="primary"
-                leftIcon={<Printer className="w-4 h-4" />}
-                onClick={() => handleExport(liveSnapshot)}
+              <Tooltip
+                title="Exporter l'aperçu"
+                description="Télécharge ou imprime l'aperçu actuel dans le format sélectionné (PDF, HTML, JSON ou CSV) sans l'enregistrer dans la liste des rapports."
+                position="top"
               >
-                {t('reports.preview.export', { format: t(FORMATS.find((f) => f.value === config.format)?.labelKey ?? 'reports.builder.format') })}
-              </Button>
-              <Button
-                variant="secondary"
-                leftIcon={<Plus className="w-4 h-4" />}
-                onClick={handleGenerate}
-                loading={generating}
+                <Button
+                  variant="primary"
+                  leftIcon={<Printer className="w-4 h-4" />}
+                  onClick={() => handleExport(liveSnapshot)}
+                >
+                  {t('reports.preview.export', { format: t(FORMATS.find((f) => f.value === config.format)?.labelKey ?? 'reports.builder.format') })}
+                </Button>
+              </Tooltip>
+              <Tooltip
+                title="Enregistrer le rapport"
+                description="Génère le rapport, l'ajoute à la liste des rapports générés et déclenche l'export. À utiliser quand le résultat vous convient."
+                position="top"
               >
-                {t('reports.preview.save')}
-              </Button>
+                <Button
+                  variant="secondary"
+                  leftIcon={<Plus className="w-4 h-4" />}
+                  onClick={handleGenerate}
+                  loading={generating}
+                >
+                  {t('reports.preview.save')}
+                </Button>
+              </Tooltip>
             </div>
           </Card>
         </div>
