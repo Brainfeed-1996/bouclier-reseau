@@ -264,8 +264,8 @@ export function RuleList({
             <Select
               placeholder={t('firewall.filters.action')}
               options={['allow', 'block', 'monitor'].map(a => ({ value: a, label: t(`firewall.filters.actionOptions.${a}`) }))}
-              value={actionFilter.join(',')}
-              onChange={(e) => setActionFilter(e.target.value ? e.target.value.split(',') : [])}
+              value={actionFilter[0] ?? ''}
+              onChange={(e) => setActionFilter(e.target.value ? [e.target.value] : [])}
               className="w-36"
             />
           </Tooltip>
@@ -273,8 +273,8 @@ export function RuleList({
             <Select
               placeholder={t('firewall.filters.direction')}
               options={['inbound', 'outbound', 'both'].map(d => ({ value: d, label: t(`firewall.stats.${d}`) }))}
-              value={directionFilter.join(',')}
-              onChange={(e) => setDirectionFilter(e.target.value ? e.target.value.split(',') : [])}
+              value={directionFilter[0] ?? ''}
+              onChange={(e) => setDirectionFilter(e.target.value ? [e.target.value] : [])}
               className="w-36"
             />
           </Tooltip>
@@ -282,8 +282,8 @@ export function RuleList({
             <Select
               placeholder={t('firewall.ruleList.protocolPlaceholder')}
               options={['TCP', 'UDP', 'ICMP', 'ANY'].map(p => ({ value: p, label: p }))}
-              value={protocolFilter.join(',')}
-              onChange={(e) => setProtocolFilter(e.target.value ? e.target.value.split(',') : [])}
+              value={protocolFilter[0] ?? ''}
+              onChange={(e) => setProtocolFilter(e.target.value ? [e.target.value] : [])}
               className="w-36"
             />
           </Tooltip>
