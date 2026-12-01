@@ -910,6 +910,7 @@ function ReportPreview({
   const { t } = useTranslation()
   const typeLabel = t(REPORT_TYPES.find((rt) => rt.value === snapshot.type)?.labelKey ?? 'reports.header.title')
   const templateLabel = t(TEMPLATES.find((tpl) => tpl.value === snapshot.template)?.labelKey ?? 'reports.builder.templateLabel')
+  const formatLabel = t(FORMATS.find((f) => f.value === snapshot.format)?.labelKey ?? 'reports.builder.format')
   const chartHeight = compact ? 130 : 210
 
   const text = light ? 'text-slate-900' : 'text-white'
@@ -1296,6 +1297,9 @@ function ReportPreview({
             </Badge>
             <Badge variant="neutral" size="sm">
               {templateLabel}
+            </Badge>
+            <Badge variant="success" size="sm">
+              {formatLabel}
             </Badge>
           </div>
         </div>
@@ -1802,7 +1806,17 @@ export default function Reports() {
 
   const liveSnapshot = useMemo(
     () => buildSnapshot(config, data, config.sections, t),
-    [config, data, t],
+    [
+      config.type,
+      config.template,
+      config.format,
+      config.title,
+      config.dateRange.from,
+      config.dateRange.to,
+      config.sections,
+      data,
+      t,
+    ],
   )
 
   useEffect(() => {
