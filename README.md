@@ -1,7 +1,7 @@
 # Bouclier Réseau
 
 Application de surveillance et de protection réseau en temps réel.  
-**Brainfeed_1996** — tous droits réservés.
+**Olivier Robert-Duboille** — tous droits réservés.
 
 ## Description
 
@@ -69,5 +69,5 @@ npm run dev
 
 ## Licence
 
-Propriétaire — Copyright © 2026 Brainfeed-1996. Tous droits réservés.  
+Propriétaire — Copyright © 2026 Olivier Robert-Duboille. Tous droits réservés.  
 Voir le fichier [LICENSE](LICENSE).
