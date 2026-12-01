@@ -372,7 +372,7 @@
 }
 
 .animate-float-slow {
-  animation: floatSlow 15s ease-in-out infinite;
+  animation: floatSlow 15s ease-in-out 3;
 }
 
 .animate-shake {
@@ -436,7 +436,7 @@
 }
 
 .animate-particle-float {
-  animation: particleFloat 20s ease-in-out infinite;
+  animation: particleFloat 20s ease-in-out 3;
 }
 
 .stagger-1 { animation-delay: 50ms; }
@@ -490,6 +490,7 @@
   *,
   *::before,
   *::after {
+    animation: none !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
@@ -543,7 +544,7 @@
 
 .chart-tooltip {
   @apply glass-strong p-3 rounded-xl shadow-lg border border-border-light/50;
-  backdrop-filter: blur(20px);
+  backdrop-filter: blur(8px);
 }
 
 .loading-skeleton {
