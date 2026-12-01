@@ -42,7 +42,7 @@ const DEFAULT_ACCENT: [number, number, number] = [168, 85, 247]
  * - Mouse interaction uses a smoothed pointer and only draws within range.
  */
 export function ParticleNetwork({
-  enabled = true,
+  enabled = false,
   className,
   color = DEFAULT_COLOR,
   accentColor = DEFAULT_ACCENT,
@@ -98,8 +98,8 @@ export function ParticleNetwork({
 
     const seedParticles = () => {
       const area = width * height
-      const base = Math.round((area / 90000) * 55 * density)
-      const count = Math.max(24, Math.min(120, base))
+       const base = Math.round((area / 140000) * 55 * density)
+       const count = Math.max(24, Math.min(70, base))
       particles = Array.from({ length: count }, () => ({
         x: Math.random() * width,
         y: Math.random() * height,
@@ -116,7 +116,7 @@ export function ParticleNetwork({
       const rect = parent?.getBoundingClientRect()
       width = rect?.width ?? window.innerWidth
       height = rect?.height ?? window.innerHeight
-      dpr = Math.min(window.devicePixelRatio || 1, 2)
+       dpr = Math.min(window.devicePixelRatio || 1, 1.5)
       canvas.width = Math.floor(width * dpr)
       canvas.height = Math.floor(height * dpr)
       canvas.style.width = `${width}px`
@@ -214,8 +214,8 @@ export function ParticleNetwork({
         }
       }
 
-      // Pointer links.
-      if (pointer.x > -1000) {
+       // Pointer links.
+       if (!prefersReduced && pointer.x > -1000) {
         const prSq = 180 * 180
         for (const p of particles) {
           const dx = p.x - pointer.x
