@@ -1,0 +1,1416 @@
+{
+  "common": {
+    "loading": "Loading...",
+    "error": "An error occurred",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "confirm": "Confirm",
+    "search": "Search",
+    "noData": "No data",
+    "close": "Close",
+    "back": "Back",
+    "next": "Next",
+    "previous": "Previous",
+    "refresh": "Refresh",
+    "export": "Export",
+    "import": "Import",
+    "copy": "Copy",
+    "copied": "Copied",
+    "viewDetails": "View Details",
+    "moreActions": "More actions",
+    "selectAll": "Select all",
+    "clear": "Clear",
+    "apply": "Apply",
+    "reset": "Reset",
+    "test": "Test",
+    "browse": "Browse",
+    "yes": "Yes",
+    "no": "No",
+    "of": "of",
+    "page": "Page",
+    "results": "results",
+    "actions": "Actions",
+    "status": "Status",
+    "name": "Name",
+    "description": "Description",
+    "type": "Type",
+    "severity": "Severity",
+    "date": "Date",
+    "size": "Size",
+    "process": "Process",
+    "protocol": "Protocol",
+    "direction": "Direction",
+    "state": "State",
+    "duration": "Duration",
+    "traffic": "Traffic",
+    "threat": "Threat",
+    "online": "Online",
+    "offline": "Offline",
+    "connecting": "Connecting...",
+    "live": "Live",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "unknown": "Unknown",
+    "safe": "Safe",
+    "suspicious": "Suspicious",
+    "malicious": "Malicious",
+    "critical": "Critical",
+    "high": "High",
+    "medium": "Medium",
+    "low": "Low",
+    "info": "Info",
+    "warning": "Warning",
+    "success": "Success",
+    "failed": "Failed",
+    "retry": "Retry",
+    "dismiss": "Dismiss",
+    "acknowledge": "Acknowledge",
+    "restore": "Restore",
+    "remove": "Remove",
+    "add": "Add",
+    "create": "Create",
+    "update": "Update",
+    "open": "Open",
+    "download": "Download",
+    "upload": "Upload",
+    "generated": "Generated",
+    "total": "Total",
+    "active": "active",
+    "items": "items",
+    "item": "item",
+    "rules": "rules",
+    "rule": "rule",
+    "connections": "connections",
+    "connection": "connection",
+    "alerts": "alerts",
+    "alert": "alert",
+    "files": "files",
+    "file": "file",
+    "selected": "selected",
+    "showing": "Showing",
+    "to": "to",
+    "noResults": "No results",
+    "noDataAvailable": "No data available",
+    "emptyMessage": "No data available",
+    "selectPlaceholder": "Select...",
+    "filterPlaceholder": "Filter...",
+    "optional": "optional",
+    "required": "required",
+    "language": "Language",
+    "theme": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System",
+    "appearance": "Appearance"
+  },
+  "navigation": {
+    "dashboard": "Dashboard",
+    "network": "Network Monitor",
+    "firewall": "Firewall",
+    "quarantine": "Quarantine",
+    "alerts": "Alerts",
+    "reports": "Reports",
+    "settings": "Settings",
+    "brand": "Bouclier",
+    "expandSidebar": "Expand sidebar",
+    "collapseSidebar": "Collapse sidebar",
+    "breadcrumb": "Breadcrumb",
+    "route": {
+      "dashboard": "Security overview",
+      "network": "Live connections",
+      "firewall": "Rule management",
+      "quarantine": "Isolated threats",
+      "alerts": "Security events",
+      "reports": "Aggregated activity",
+      "settings": "Preferences"
+    }
+  },
+  "dashboard": {
+    "status": {
+      "online": "Online",
+      "offline": "Offline",
+      "systemStatus": "System Status"
+    },
+    "flow": {
+      "shieldCore": "Shield Core",
+      "ingress": "Ingress",
+      "egress": "Egress",
+      "filter": "Filter",
+      "gateway": "Gateway"
+    },
+    "stats": {
+      "totalConnections": "Total Connections",
+      "bandwidthInOut": "Bandwidth In / Out",
+      "activeAlerts": "Active Alerts",
+      "quarantinedItems": "Quarantined Items",
+      "active": "active",
+      "blocked": "blocked",
+      "critical": "critical",
+      "warnings": "warnings",
+      "locked": "locked",
+      "threatsIsolated": "Threats isolated"
+    },
+    "bandwidth": {
+      "title": "Bandwidth Usage",
+      "subtitle": "Real-time throughput — last 60 minutes",
+      "peakDownload": "Peak Download",
+      "peakUpload": "Peak Upload",
+      "updated": "Updated"
+    },
+    "protocol": {
+      "title": "Protocol Distribution",
+      "subtitle": "{{count}} active connections by protocol",
+      "live": "Live",
+      "empty": "No connections recorded yet"
+    },
+    "topProcesses": {
+      "title": "Top Processes by Bandwidth",
+      "empty": "No process data available"
+    },
+    "activityFeed": {
+      "title": "Recent Activity",
+      "liveFeed": "Live Feed",
+      "empty": "No recent activity"
+    },
+    "quickActions": {
+      "scanNow": "Scan Now",
+      "openFirewall": "Open Firewall",
+      "viewQuarantine": "View Quarantine",
+      "settings": "Settings"
+    },
+    "themeToggle": {
+      "lightMode": "Light mode",
+      "darkMode": "Dark mode",
+      "toggle": "Toggle theme"
+    },
+    "loading": {
+      "title": "Network Shield",
+      "subtitle": "Real-time protection across all monitored interfaces"
+    },
+    "hero": {
+      "title": "Network Shield",
+      "subtitle": "Real-time protection across all monitored network interfaces. {{count}} connections tracked."
+    },
+    "trends": {
+      "blocked": "blocked",
+      "warnings": "warnings",
+      "threatsIsolated": "Threats isolated"
+    },
+    "toast": {
+      "scanInitiated": "Network scan initiated"
+    },
+    "theme": {
+      "lightMode": "Light mode",
+      "darkMode": "Dark mode"
+    },
+    "charts": {
+      "bandwidthUsage": "Bandwidth Usage",
+      "protocolDistribution": "Protocol Distribution",
+      "topProcessesByBandwidth": "Top Processes by Bandwidth",
+      "recentActivity": "Recent Activity",
+      "liveFeed": "Live Feed"
+    },
+    "activity": {
+      "threatConnectionDetected": "Threat connection detected",
+      "noRecentActivity": "No recent activity"
+    }
+  },
+  "network": {
+    "header": {
+      "title": "Network Monitor",
+      "live": "{{count}} live",
+      "summary": "{{filtered}} filtered • {{established}} established • {{suspicious}} suspicious"
+    },
+    "search": {
+      "placeholder": "Search process, IP, port...",
+      "shortcuts": "Keyboard shortcuts",
+      "export": "Export data",
+      "refresh": "Refresh"
+    },
+    "autoRefresh": {
+      "label": "Auto-refresh",
+      "off": "Off",
+      "1s": "1s",
+      "2s": "2s",
+      "5s": "5s",
+      "10s": "10s",
+      "30s": "30s"
+    },
+    "tabs": {
+      "connections": "Connections",
+      "bandwidth": "Bandwidth",
+      "processes": "Processes",
+      "ports": "Ports",
+      "geography": "Geography",
+      "dns": "DNS"
+    },
+    "bandwidth": {
+      "title": "Bandwidth Usage",
+      "protocolDistribution": "Protocol Distribution",
+      "topProcesses": "Top Processes",
+      "interfaces": "Network Interfaces",
+      "timeRange": "Time Range",
+      "range": {
+        "1m": "1 Minute",
+        "5m": "5 Minutes",
+        "15m": "15 Minutes",
+        "1h": "1 Hour",
+        "6h": "6 Hours",
+        "24h": "24 Hours"
+      },
+      "upload": "↑ {{speed}}/s",
+      "download": "↓ {{speed}}/s",
+      "usage": "{{used}} / {{total}}"
+    },
+    "processes": {
+      "title": "Top Processes by Bandwidth",
+      "detailTitle": "Process Connection Details",
+      "connectionCount": "{{count}} connections",
+      "traffic": "↑ {{sent}} ↓ {{received}}"
+    },
+    "ports": {
+      "title": "Port Scanner",
+      "detailTitle": "Detailed Port Analysis",
+      "headers": {
+        "port": "Port",
+        "service": "Service",
+        "connections": "Connections",
+        "status": "Status",
+        "processes": "Processes"
+      },
+      "suspiciousPort": "Suspicious Port",
+      "knownService": "Known Service",
+      "suspicious": "Suspicious",
+      "known": "Known"
+    },
+    "geography": {
+      "title": "Geographic Distribution",
+      "topCountries": "Top Countries",
+      "mapTitle": "Connection Map Visualization",
+      "interactiveMap": "Interactive World Map",
+      "mapHint": "Click countries for connection details",
+      "threatIntel": "Threat Intelligence",
+      "maliciousBlocked": "Malicious IPs Blocked",
+      "suspiciousConnections": "Suspicious Connections",
+      "unknownThreat": "Unknown Threat Level",
+      "safeConnections": "Safe Connections",
+      "uniqueCountries": "Unique Countries",
+      "highRiskPorts": "High-Risk Ports"
+    },
+    "dns": {
+      "title": "DNS Resolver Cache",
+      "analysis": "DNS Query Analysis",
+      "recentQueries": "Recent DNS Queries (Port 53)",
+      "statistics": "DNS Statistics",
+      "totalQueries": "Total DNS Queries",
+      "uniqueDomains": "Unique Domains",
+      "serversUsed": "DNS Servers Used",
+      "processes": "Processes Making DNS",
+      "empty": "No DNS queries captured for this process"
+    },
+    "processModal": {
+      "tabs": {
+        "info": "Process Info",
+        "activity": "Network Activity",
+        "dns": "DNS Resolutions",
+        "firewall": "Firewall Rules"
+      },
+      "basicInfo": {
+        "title": "Basic Information",
+        "processName": "Process Name",
+        "processPath": "Process Path",
+        "pid": "PID",
+        "protocol": "Protocol",
+        "state": "State",
+        "direction": "Direction",
+        "threatLevel": "Threat Level",
+        "country": "Country",
+        "city": "City",
+        "isp": "ISP"
+      },
+      "endpoints": {
+        "title": "Network Endpoints",
+        "localAddress": "Local Address",
+        "remoteAddress": "Remote Address",
+        "service": "Service",
+        "remotePortStatus": "Remote Port Status",
+        "bytesSent": "Bytes Sent",
+        "bytesReceived": "Bytes Received",
+        "packetsSent": "Packets Sent",
+        "packetsReceived": "Packets Received",
+        "uploadRate": "Upload Rate",
+        "downloadRate": "Download Rate"
+      },
+      "timestamps": {
+        "connectionStarted": "Connection Started",
+        "lastActivity": "Last Activity",
+        "duration": "Duration",
+        "tags": "Tags"
+      },
+      "actions": {
+        "block": "Block Connection",
+        "allow": "Allow Connection",
+        "quarantine": "Quarantine Process",
+        "copyPath": "Copy Path",
+        "openLocation": "Open File Location"
+      },
+      "activityTable": {
+        "protocol": "Protocol",
+        "local": "Local",
+        "remote": "Remote",
+        "state": "State",
+        "direction": "Direction",
+        "traffic": "Traffic",
+        "duration": "Duration"
+      },
+      "dnsResolutions": {
+        "title": "DNS Resolutions for Remote IPs",
+        "empty": "No DNS queries captured for this process"
+      },
+      "firewallRules": {
+        "title": "Firewall Rules for {{processName}}",
+        "empty": "No firewall rules linked to this quarantine item"
+      }
+    },
+    "exportModal": {
+      "title": "Export Data",
+      "format": "Format: CSV/JSON",
+      "recordCount": "Record count: {{count}}",
+      "export": "Export"
+    },
+    "shortcutsModal": {
+      "title": "Keyboard Shortcuts",
+      "nextAlert": "Next alert",
+      "previousAlert": "Previous alert",
+      "acknowledgeSelected": "Acknowledge selected",
+      "dismissSelected": "Dismiss selected",
+      "expandCollapse": "Expand/collapse selected",
+      "focusSearch": "Focus search",
+      "closeModal": "Close modal / clear selection",
+      "acknowledgeAllVisible": "Acknowledge all visible",
+      "exportFiltered": "Export filtered alerts",
+      "commandPalette": "Open command palette"
+    },
+    "connectionTable": {
+      "headers": {
+        "process": "Process",
+        "protocol": "Protocol",
+        "state": "State",
+        "direction": "Direction",
+        "connection": "Connection",
+        "traffic": "Traffic",
+        "threat": "Threat",
+        "duration": "Duration",
+        "actions": "Actions"
+      },
+      "searchPlaceholder": "Search connections...",
+      "filterPlaceholder": {
+        "protocol": "Protocol",
+        "state": "State",
+        "direction": "Direction",
+        "threat": "Threat"
+      },
+      "threatLevel": {
+        "safe": "Safe",
+        "suspicious": "Suspicious",
+        "malicious": "Malicious",
+        "unknown": "Unknown"
+      },
+      "direction": {
+        "inbound": "Inbound",
+        "outbound": "Outbound"
+      },
+      "menu": {
+        "viewDetails": "View Details",
+        "block": "Block Connection",
+        "quarantine": "Quarantine Process",
+        "copyRemote": "Copy Remote Address"
+      },
+      "empty": "No connections match the current filters",
+      "stats": "{{filtered}} / {{total}} connections"
+    },
+    "connectionCard": {
+      "compact": {
+        "upload": "Upload",
+        "download": "Download",
+        "duration": "Duration"
+      },
+      "detail": {
+        "pid": "PID",
+        "processPath": "Process Path",
+        "state": "State",
+        "threatLevel": "Threat Level",
+        "packetsSent": "Packets Sent",
+        "packetsReceived": "Packets Received",
+        "started": "Started",
+        "lastActivity": "Last Activity"
+      }
+    },
+    "charts": {
+      "bandwidth": {
+        "title": "Bandwidth Usage",
+        "subtitle": "Real-time network throughput",
+        "timeRange": "Time Range",
+        "currentUpload": "Current Upload",
+        "currentDownload": "Current Download",
+        "peakUpload": "Peak Upload",
+        "peakDownload": "Peak Download",
+        "average": "Average: ↑ {{sent}} ↓ {{received}}",
+        "updated": "Updated: {{time}}"
+      },
+      "protocol": {
+        "title": "Protocol Distribution",
+        "subtitle": "{{count}} active connections"
+      },
+      "topProcesses": {
+        "title": "Top Processes",
+        "subtitle": "By connection count",
+        "connectionCount": "{{count}} connections",
+        "traffic": "↑ {{sent}} ↓ {{received}}"
+      },
+      "geo": {
+        "title": "Geographic Distribution",
+        "subtitle": "Connections by country",
+        "mapTitle": "World Map Visualization",
+        "countries": "({{count}} countries)",
+        "empty": "No DNS queries captured"
+      },
+      "ports": {
+        "title": "Port Scanner",
+        "subtitle": "Top destination ports",
+        "portConnections": "{{port}} connections"
+      },
+      "dns": {
+        "title": "DNS Resolver Cache",
+        "subtitle": "Recent DNS queries",
+        "queryCount": "{{count}} queries",
+        "empty": "No DNS queries captured"
+      }
+    }
+  },
+  "firewall": {
+    "header": {
+      "title": "Firewall Manager",
+      "subtitle": "Manage inbound/outbound rules, program access, profiles, and rule conflicts.",
+      "live": "Live",
+      "offline": "Offline",
+      "refresh": "Refresh",
+      "newRule": "New rule"
+    },
+    "stats": {
+      "title": "Firewall statistics",
+      "totalRules": "Total rules",
+      "allowEnabled": "Allow (enabled)",
+      "blockEnabled": "Block (enabled)",
+      "enabled": "Enabled",
+      "byDirection": "By direction",
+      "inbound": "Inbound",
+      "outbound": "Outbound",
+      "both": "Both",
+      "byProfile": "By profile",
+      "all": "All",
+      "domain": "Domain",
+      "private": "Private",
+      "public": "Public",
+      "recentlyModified": "Recently modified"
+    },
+    "filters": {
+      "programPlaceholder": "Program name...",
+      "portPlaceholder": "Port...",
+      "action": "Action",
+      "actionOptions": {
+        "all": "All",
+        "allow": "Allow",
+        "block": "Block",
+        "monitor": "Monitor"
+      },
+      "direction": "Direction",
+      "directionOptions": {
+        "all": "All",
+        "inbound": "Inbound",
+        "outbound": "Outbound",
+        "both": "Both"
+      },
+      "onlyBouclier": "Show only Bouclier_* rules",
+      "exportCsv": "CSV",
+      "exportJson": "JSON",
+      "import": "Import rules"
+    },
+    "bulk": {
+      "selected": "{{count}} rule(s) selected",
+      "enable": "Enable selected",
+      "disable": "Disable selected",
+      "delete": "Delete selected",
+      "clear": "Clear"
+    },
+    "templates": {
+      "title": "Rule templates — quick apply",
+      "subtitle": "Quick apply a predefined rule",
+      "use": "Use template",
+      "conflicts": "Conflicts",
+      "items": {
+        "webBrowser": {
+          "name": "Web Browser",
+          "description": "Allow browsers to access HTTP/HTTPS"
+        },
+        "emailClient": {
+          "name": "Email Client",
+          "description": "Allow SMTP/IMAP/POP3 outbound"
+        },
+        "onlineGaming": {
+          "name": "Online Gaming",
+          "description": "Allow game clients and voice chat"
+        },
+        "remoteDesktop": {
+          "name": "Remote Desktop",
+          "description": "Block inbound RDP"
+        },
+        "fileSharing": {
+          "name": "File Sharing (SMB)",
+          "description": "Block inbound SMB"
+        },
+        "dnsClient": {
+          "name": "DNS Client",
+          "description": "Allow DNS resolution outbound"
+        }
+      }
+    },
+    "quickActions": {
+      "title": "Quick actions",
+      "createRule": "Create rule",
+      "exportAllJson": "Export all (JSON)",
+      "exportAllCsv": "Export all (CSV)"
+    },
+    "table": {
+      "columns": {
+        "name": "Name",
+        "action": "Action",
+        "direction": "Direction",
+        "program": "Program / Path",
+        "protocol": "Protocol",
+        "port": "Port",
+        "profile": "Profile",
+        "enabled": "Enabled",
+        "created": "Created",
+        "actions": "Actions"
+      }
+    },
+    "wizard": {
+      "step1": {
+        "title": "Program",
+        "ruleName": "Rule name",
+        "description": "Description",
+        "programPath": "Program path",
+        "programName": "Program name (derived)",
+        "runningProcesses": "Running processes"
+      },
+      "step2": {
+        "title": "Action",
+        "allow": "Allow",
+        "block": "Block",
+        "description": "Allow or block network traffic for the selected program."
+      },
+      "step3": {
+        "title": "Direction",
+        "inbound": "Inbound",
+        "outbound": "Outbound",
+        "both": "Both",
+        "description": "Inbound controls incoming connections, outbound controls outgoing connections."
+      },
+      "step4": {
+        "title": "Protocol & Port",
+        "any": "ANY",
+        "tcp": "TCP",
+        "udp": "UDP",
+        "port": "Port(s)",
+        "portPlaceholder": "e.g. 80, 443, 8000-9000",
+        "description": "Port ranges and comma-separated lists are supported."
+      },
+      "step5": {
+        "title": "Profile",
+        "all": "All",
+        "domain": "Domain",
+        "private": "Private",
+        "public": "Public",
+        "description": "Network location profile the rule applies to."
+      },
+      "step6": {
+        "title": "Review & Create",
+        "program": "Program",
+        "name": "Name",
+        "action": "Action",
+        "direction": "Direction",
+        "protocol": "Protocol",
+        "port": "Port",
+        "profile": "Profile",
+        "enabled": "Enabled",
+        "back": "Back",
+        "create": "Create rule",
+        "update": "Update rule"
+      }
+    },
+    "modals": {
+      "editTitle": "Edit firewall rule",
+      "createTitle": "Create firewall rule",
+      "deleteTitle": "Delete Firewall Rule",
+      "deleteConfirm": "Are you sure you want to delete the rule \"{{name}}\"? This action cannot be undone.",
+      "cancel": "Cancel",
+      "delete": "Delete"
+    },
+    "toasts": {
+      "updated": "Rule \"{{name}}\" updated",
+      "created": "Rule \"{{name}}\" created",
+      "saveFailed": "Failed to save rule",
+      "toggleFailed": "Failed to toggle rule",
+      "deleted": "Rule deleted",
+      "deleteFailed": "Failed to delete rule",
+      "bulkCompleted": "Bulk {{action}} completed for {{count}} rule(s)",
+      "bulkFailed": "Bulk {{action}} completed with {{count}} failure(s)",
+      "imported": "Imported {{count}} rule(s){{failed}} from {{filename}}",
+      "importFailed": "Failed to parse import file",
+      "exported": "Exported {{count}} rule(s) as {{format}}"
+    }
+  },
+  "quarantine": {
+    "header": {
+      "title": "Quarantine Vault",
+      "subtitle": "Isolated threats and blocked files. {{count}} item(s) in vault.",
+      "searchPlaceholder": "Search file, path, process, reason, hash…",
+      "allSeverity": "All severity",
+      "severity": {
+        "critical": "Critical",
+        "high": "High",
+        "medium": "Medium",
+        "low": "Low"
+      },
+      "allTypes": "All types",
+      "types": {
+        "virus": "Virus",
+        "trojan": "Trojan",
+        "worm": "Worm",
+        "ransomware": "Ransomware",
+        "spyware": "Spyware",
+        "adware": "Adware",
+        "rootkit": "Rootkit",
+        "keylogger": "Keylogger",
+        "exploit": "Exploit",
+        "suspicious": "Suspicious"
+      },
+      "refresh": "Refresh",
+      "settings": "Quarantine settings"
+    },
+    "bulk": {
+      "selected": "{{count}} selected",
+      "clear": "Clear",
+      "restore": "Restore selected",
+      "delete": "Delete selected",
+      "secureWipe": "Secure wipe"
+    },
+    "stats": {
+      "totalItems": "Total items",
+      "totalSize": "Total size",
+      "thisWeek": "This week",
+      "thisMonth": "This month",
+      "critical": "Critical",
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low",
+      "restorable": "Restorable",
+      "breakdown": "Critical: {{critical}}, High: {{high}}, Medium: {{medium}}, Low: {{low}}"
+    },
+    "table": {
+      "selectFile": "Select {{filename}}",
+      "originalLocation": "Original Location",
+      "filePath": "File Path",
+      "quarantined": "Quarantined",
+      "processName": "Process Name",
+      "pid": "PID {{pid}}",
+      "reason": "Reason",
+      "threatDetected": "Threat detected",
+      "size": "Size",
+      "sha256": "SHA256",
+      "actions": {
+        "restore": "Restore to original location",
+        "delete": "Permanent delete",
+        "viewDetails": "View details",
+        "more": "More actions"
+      }
+    },
+    "actionMenu": {
+      "restore": "Restore to original location",
+      "alreadyRestored": "Already restored",
+      "restoreCustom": "Restore to custom location",
+      "delete": "Permanent delete",
+      "secureDelete": "Secure delete (wipe)",
+      "submitAnalysis": "Submit for analysis",
+      "viewExplorer": "View in Explorer",
+      "copySha": "Copy SHA256",
+      "copyPath": "Copy path"
+    },
+    "empty": {
+      "title": "Quarantine is empty",
+      "description": "No threats have been isolated yet. Drag files here or import them manually to place them in the vault.",
+      "import": "Import file to quarantine",
+      "dropHint": "Drag & drop or click to browse"
+    },
+    "dropBanner": {
+      "text": "Drop files to quarantine them"
+    },
+    "detail": {
+      "metadata": {
+        "title": "File metadata",
+        "fullPath": "Full path",
+        "originalLocation": "Original location",
+        "size": "Size",
+        "sha256": "SHA256",
+        "detectedAt": "Detected at",
+        "quarantinedAt": "Quarantined at",
+        "threat": "Threat",
+        "process": "Process",
+        "engine": "Engine",
+        "restorable": "Restorable",
+        "falsePositive": "False positive",
+        "signature": "Signature"
+      },
+      "process": {
+        "title": "Process info",
+        "name": "Process name",
+        "id": "Process ID",
+        "triggered": "Triggered quarantine",
+        "severity": "Severity"
+      },
+      "network": {
+        "title": "Network activity at quarantine",
+        "local": "Local",
+        "remote": "Remote",
+        "state": "State",
+        "bytes": "Bytes",
+        "empty": "No network activity recorded at time of quarantine."
+      },
+      "firewall": {
+        "title": "Firewall rules created",
+        "empty": "No firewall rules linked to this quarantine item."
+      },
+      "footer": {
+        "restore": "Restore",
+        "customLocation": "Custom location",
+        "delete": "Delete",
+        "secureWipe": "Secure wipe",
+        "virusTotal": "VirusTotal"
+      },
+      "customLocation": {
+        "title": "Restore to custom location",
+        "placeholder": "e.g. C:\\Users\\Public\\Recovered",
+        "cancel": "Cancel",
+        "restore": "Restore"
+      }
+    },
+    "settings": {
+      "title": "Quarantine Settings",
+      "autoQuarantine": "Auto-quarantine threats",
+      "autoQuarantineDesc": "Automatically isolate detected threats",
+      "maxSize": "Max quarantine size (GB)",
+      "maxAge": "Max quarantine age (days)",
+      "secureDeleteMethod": "Secure delete method",
+      "method": {
+        "single": "Single pass (zeros)",
+        "dod": "DoD 5220.22-M (3 passes)",
+        "gutmann": "Gutmann (35 passes)"
+      },
+      "methodDesc": "Overwrite method used for permanent deletion.",
+      "notifications": "Quarantine notifications",
+      "notificationsDesc": "Notify when items are quarantined or restored",
+      "cancel": "Cancel",
+      "save": "Save settings"
+    },
+    "restoreModal": {
+      "title": "Restore item",
+      "confirm": "Restore this item to its original location? This action requires administrator privileges.",
+      "restore": "Restore",
+      "cancel": "Cancel",
+      "customTitle": "Restore to a custom location",
+      "targetPath": "Target path",
+      "placeholder": "e.g. C:\\Users\\Public\\Recovered"
+    },
+    "toasts": {
+      "quarantined": "{{count}} new item(s) quarantined",
+      "queued": "{{count}} file(s) queued for quarantine (server upload pending)",
+      "restored": "Item restored",
+      "restoreFailed": "Failed to restore item",
+      "deleted": "Item deleted permanently",
+      "deleteFailed": "Failed to delete item",
+      "wiped": "Item securely wiped",
+      "wipeFailed": "Secure delete failed",
+      "shaCopied": "SHA256 copied",
+      "pathCopied": "Path copied",
+      "pathCopiedManual": "Path copied to clipboard — open in Explorer manually",
+      "settingsSaved": "Quarantine settings saved"
+    }
+  },
+  "alerts": {
+    "filters": {
+      "searchPlaceholder": "Search alerts... (message, process, IP)",
+      "soundNotifications": "Sound notifications",
+      "desktopNotifications": "Desktop notifications",
+      "websocketConnected": "WebSocket connected",
+      "websocketDisconnected": "WebSocket disconnected",
+      "severity": {
+        "critical": "Critical",
+        "high": "High",
+        "info": "Info"
+      },
+      "type": "Type",
+      "typeOptions": {
+        "all": "All Types",
+        "network": "Network",
+        "firewall": "Firewall",
+        "quarantine": "Quarantine",
+        "system": "System",
+        "traffic": "Traffic",
+        "threat": "Threat"
+      },
+      "date": "Date",
+      "dateOptions": {
+        "hour": "Last hour",
+        "6hours": "Last 6 hours",
+        "24hours": "Last 24 hours",
+        "7days": "Last 7 days",
+        "30days": "Last 30 days",
+        "all": "All time"
+      },
+      "unacknowledgedOnly": "Unacknowledged only",
+      "view": "View",
+      "viewModes": {
+        "compact": "Compact",
+        "list": "List",
+        "comfortable": "Comfortable"
+      },
+      "shown": "{{filtered}} of {{total}} alerts shown",
+      "unacknowledged": "{{count}} unacknowledged"
+    },
+    "row": {
+      "acknowledged": "Acknowledged",
+      "new": "New",
+      "acknowledgeTooltip": "Acknowledge (A)",
+      "dismissTooltip": "Dismiss (D)",
+      "expandTooltip": "Expand (E)",
+      "collapseTooltip": "Collapse"
+    },
+    "expanded": {
+      "metadata": "Metadata",
+      "actions": {
+        "acknowledge": "Acknowledge",
+        "blockProcess": "Block Process",
+        "allowProcess": "Allow Process",
+        "viewNetwork": "View Network",
+        "viewQuarantine": "View Quarantine"
+      }
+    },
+    "stats": {
+      "title": "Statistics Dashboard",
+      "subtitle": "Alert analytics and trends",
+      "range": {
+        "hour": "Last Hour",
+        "6hours": "Last 6 Hours",
+        "24hours": "Last 24 Hours",
+        "7days": "Last 7 Days"
+      },
+      "cards": {
+        "total": "Total Alerts",
+        "critical": "Critical",
+        "high": "High",
+        "info": "Info"
+      },
+      "charts": {
+        "overTime": "Alerts Over Time",
+        "typesDistribution": "Alert Types Distribution",
+        "topProcesses": "Top Alerting Processes",
+        "severityTrend": "Alerts by Severity Trend",
+        "volumeBySeverity": "Alert volume by severity",
+        "breakdownByCategory": "Breakdown by alert category",
+        "processesMostAlerts": "Processes generating the most alerts",
+        "severityOverTime": "Severity distribution over time"
+      }
+    },
+    "detailModal": {
+      "title": "Alert Detail",
+      "subtitle": "{{severity}} • {{type}} • {{time}}",
+      "message": "Message",
+      "metadata": "Metadata",
+      "actions": {
+        "acknowledge": "Acknowledge",
+        "blockProcess": "Block Process"
+      },
+      "close": "Close",
+      "acknowledge": "Acknowledge"
+    },
+    "bulkModal": {
+      "title": "Bulk Actions",
+      "subtitle": "{{count}} alerts selected • {{unacknowledged}} unacknowledged",
+      "acknowledgeBySeverity": "Acknowledge by Severity",
+      "severity": {
+        "critical": "Critical ({{count}})",
+        "high": "High ({{count}})",
+        "info": "Info ({{count}})"
+      },
+      "acknowledgeAllVisible": "Acknowledge All Visible",
+      "acknowledgeAll": "Acknowledge All ({{count}})",
+      "exportFiltered": "Export Filtered Alerts",
+      "exportFilteredDesc": "Download the current filtered alert list ({{count}} alerts).",
+      "exportJson": "Export JSON",
+      "exportCsv": "Export CSV"
+    },
+    "rulesModal": {
+      "title": "Alert Rules Configuration",
+      "subtitle": "Define custom alert rules and manage built-in alerts",
+      "customRules": "Custom Alert Rules",
+      "createRule": "Create Rule",
+      "form": {
+        "ruleName": "Rule Name",
+        "alertType": "Alert Type",
+        "condition": "Condition",
+        "threshold": "Threshold",
+        "severity": "Severity",
+        "actions": "Actions",
+        "conditionOptions": {
+          "connectionsPerSec": "Connections/sec >",
+          "bandwidthMbps": "Bandwidth (Mbps) >",
+          "portInList": "Port in list",
+          "threatDetected": "Threat detected",
+          "blockedConnections": "Blocked connections >",
+          "cpuUsage": "CPU usage >",
+          "memoryUsage": "Memory usage >"
+        },
+        "actionOptions": {
+          "alert": "Alert",
+          "block": "Block",
+          "quarantine": "Quarantine",
+          "notify": "Notify"
+        },
+        "cancel": "Cancel",
+        "create": "Create Rule"
+      },
+      "existingRule": "{{name}} • {{type}} • {{condition}} {{threshold}} • {{severity}}",
+      "notificationPreferences": "Notification Preferences"
+    },
+    "shortcutsModal": {
+      "title": "Keyboard Shortcuts",
+      "nextAlert": "Next alert",
+      "previousAlert": "Previous alert",
+      "acknowledgeSelected": "Acknowledge selected",
+      "dismissSelected": "Dismiss selected",
+      "expandCollapse": "Expand/collapse selected",
+      "focusSearch": "Focus search",
+      "closeModal": "Close modal / clear selection",
+      "acknowledgeAllVisible": "Acknowledge all visible",
+      "exportFiltered": "Export filtered alerts",
+      "commandPalette": "Open command palette"
+    },
+    "page": {
+      "title": "Alerts Center",
+      "subtitle": "Real-time security event monitoring and management.",
+      "tabs": {
+        "feed": "Feed",
+        "stats": "Stats",
+        "rules": "Rules"
+      },
+      "refresh": "Refresh",
+      "loading": "Loading..."
+    }
+  },
+  "reports": {
+    "header": {
+      "title": "Reports",
+      "subtitle": "Build, preview and export aggregated activity across the shield.",
+      "darkTheme": "Dark theme",
+      "lightTheme": "Light theme",
+      "refresh": "Refresh"
+    },
+    "builder": {
+      "title": "Report Builder",
+      "typeTabs": {
+        "network": "Network Activity",
+        "security": "Security",
+        "firewall": "Firewall",
+        "quarantine": "Quarantine",
+        "systemHealth": "System Health"
+      },
+      "typeDescriptions": {
+        "network": "Connections, protocols and processes",
+        "security": "Alerts, threats and timelines",
+        "firewall": "Rules, actions and hit counts",
+        "quarantine": "Isolated files and detections",
+        "systemHealth": "CPU, memory, disk and interfaces"
+      },
+      "templates": {
+        "executive": {
+          "name": "Executive",
+          "description": "High-level charts, minimal detail"
+        },
+        "technical": {
+          "name": "Technical",
+          "description": "Full detail with data tables"
+        },
+        "compliance": {
+          "name": "Compliance",
+          "description": "Audit tables and severity"
+        },
+        "custom": {
+          "name": "Custom",
+          "description": "Pick your own sections"
+        }
+      },
+      "titleInput": "Report Title",
+      "titlePlaceholder": "e.g., Weekly Security Overview",
+      "dateRange": "Date Range",
+      "datePresets": {
+        "24h": "24h",
+        "7d": "7d",
+        "30d": "30d",
+        "all": "All"
+      },
+      "sections": "Sections",
+      "format": "Format",
+      "formats": {
+        "pdf": "PDF",
+        "html": "HTML",
+        "json": "JSON",
+        "csv": "CSV"
+      },
+      "schedule": "Schedule recurring report",
+      "scheduleDesc": "Repeats automatically on the selected cadence",
+      "frequency": "Frequency",
+      "frequencyOptions": {
+        "daily": "Daily",
+        "weekly": "Weekly",
+        "monthly": "Monthly"
+      },
+      "time": "Time",
+      "generate": "Generate Report"
+    },
+    "preview": {
+      "title": "Live Preview",
+      "subtitle": "Updates in real time as you edit",
+      "live": "Live",
+      "export": "Export {{format}}",
+      "save": "Save to list"
+    },
+    "generated": {
+      "title": "Generated Reports",
+      "subtitle": "{{count}} saved locally",
+      "empty": "No reports yet. Build one above to get started.",
+      "preview": "Preview",
+      "download": "Download",
+      "delete": "Delete",
+      "meta": "{{type}} • {{format}}",
+      "dateSize": "{{date}} • {{size}}"
+    },
+    "schedules": {
+      "title": "Active Schedules",
+      "subtitle": "{{count}} recurring",
+      "scheduleMeta": "{{title}} • {{frequency}} at {{time}} • {{format}}",
+      "delete": "Delete schedule"
+    },
+    "previewModal": {
+      "title": "Report Preview",
+      "subtitle": "{{type}} • {{date}}",
+      "close": "Close",
+      "download": "Download"
+    },
+    "deleteModal": {
+      "title": "Delete Report",
+      "confirm": "Permanently delete \"{{title}}\"? This cannot be undone.",
+      "delete": "Delete"
+    },
+    "toasts": {
+      "previewRefreshed": "Preview refreshed",
+      "titleRequired": "Please provide a report title",
+      "sectionRequired": "Select at least one section",
+      "generatedWithSchedule": "Report generated and schedule saved",
+      "generated": "Report generated",
+      "downloaded": "Downloaded {{format}} report",
+      "printDialog": "Opening print dialog — choose \"Save as PDF\"",
+      "deleted": "Report deleted",
+      "scheduleRemoved": "Schedule removed"
+    }
+  },
+  "settings": {
+    "tabs": {
+      "general": "General",
+      "network": "Network",
+      "firewall": "Firewall",
+      "quarantine": "Quarantine",
+      "voice": "Voice",
+      "appearance": "Appearance",
+      "advanced": "Advanced",
+      "about": "About"
+    },
+    "general": {
+      "autoStart": "Auto-start monitoring",
+      "autoStartDesc": "Start monitoring on login",
+      "startMinimized": "Start minimized to tray",
+      "startMinimizedDesc": "Minimize to system tray on start",
+      "checkUpdates": "Check for updates",
+      "checkUpdatesDesc": "Automatically check for updates",
+      "scanInterval": "Scan interval (min)",
+      "trafficThreshold": "Traffic alert threshold (MB)",
+      "language": "Language",
+      "languages": {
+        "en": "en",
+        "fr": "fr",
+        "es": "es",
+        "de": "de",
+        "it": "it",
+        "pt": "pt",
+        "ja": "ja",
+        "zh": "zh"
+      }
+    },
+    "network": {
+      "monitorUdp": "Monitor UDP",
+      "monitorUdpDesc": "Monitor UDP traffic",
+      "dnsResolution": "DNS resolution",
+      "dnsResolutionDesc": "Resolve hostnames",
+      "dnsCacheTtl": "DNS cache TTL (s)",
+      "knownPorts": "Known ports",
+      "bandwidthRetention": "Bandwidth history retention (days)"
+    },
+    "firewall": {
+      "defaultAction": "Default action for unknown",
+      "defaultActionOptions": {
+        "allow": "Allow",
+        "block": "Block",
+        "ask": "Ask"
+      },
+      "applyTo": "Apply rules to",
+      "applyToOptions": {
+        "inbound": "Inbound",
+        "outbound": "Outbound",
+        "both": "Both"
+      },
+      "autoClean": "Auto-clean conflicting rules",
+      "autoCleanDesc": "Remove conflicting rules automatically",
+      "namingPrefix": "Rule naming prefix",
+      "showSystem": "Show system rules",
+      "showSystemDesc": "Display OS-level rules"
+    },
+    "quarantine": {
+      "autoQuarantine": "Auto-quarantine on block",
+      "autoQuarantineDesc": "Quarantine blocked files automatically",
+      "folderLocation": "Quarantine folder location",
+      "maxSize": "Max quarantine size (GB)",
+      "maxAge": "Max item age (days)",
+      "secureDelete": "Secure delete method",
+      "secureDeleteOptions": {
+        "standard": "Standard",
+        "dod": "DoD",
+        "gutmann": "Gutmann"
+      },
+      "notify": "Notify on quarantine",
+      "notifyDesc": "Notify when item quarantined"
+    },
+    "voice": {
+      "enable": "Enable voice alerts",
+      "enableDesc": "Spoken announcements",
+      "voice": "Voice",
+      "voiceOptions": {
+        "system": "System default",
+        "female": "Female",
+        "male": "Male"
+      },
+      "volume": "Volume ({{percent}}%)",
+      "rate": "Rate ({{rate}})",
+      "urgentBoost": "Urgent mode volume boost",
+      "urgentBoostDesc": "Boost volume for urgent alerts",
+      "test": "Test voice",
+      "announceTypes": "Alert types to announce",
+      "announceTypesOptions": {
+        "threats": "Threats",
+        "connections": "Connections",
+        "blocked": "Blocked",
+        "quarantine": "Quarantine"
+      }
+    },
+    "appearance": {
+      "theme": "Theme",
+      "themeOptions": {
+        "light": "light",
+        "dark": "dark",
+        "system": "system"
+      },
+      "accentColor": "Accent color",
+      "animationIntensity": "Animation intensity",
+      "animationOptions": {
+        "none": "None",
+        "reduced": "Reduced",
+        "full": "Full"
+      },
+      "particleEffects": "Particle effects",
+      "particleEffectsDesc": "Enable particle effects",
+      "compactMode": "Compact mode",
+      "compactModeDesc": "Denser layout",
+      "highContrast": "High contrast",
+      "highContrastDesc": "High contrast mode"
+    },
+    "advanced": {
+      "logLevel": "Log level",
+      "logLevelOptions": {
+        "debug": "Debug",
+        "info": "Info",
+        "warn": "Warn",
+        "error": "Error"
+      },
+      "logRetention": "Log retention (days)",
+      "exportConfig": "Export config",
+      "importConfig": "Import config",
+      "debugMode": "Debug mode",
+      "debugModeDesc": "Enable debug logging",
+      "developerTools": "Developer tools",
+      "developerToolsDesc": "Enable developer tools",
+      "resetDefaults": "Reset to defaults"
+    },
+    "about": {
+      "version": "Version: 1.0.0",
+      "license": "License: MIT",
+      "credits": "Credits: Bouclier Réseau team",
+      "systemInfo": "System info",
+      "checkUpdates": "Check for updates"
+    },
+    "bottomBar": {
+      "save": "Save",
+      "unsavedChanges": "Unsaved changes"
+    }
+  },
+  "components": {
+    "button": {
+      "loading": "Loading..."
+    },
+    "badge": {
+      "status": {
+        "online": "Online",
+        "offline": "Offline",
+        "connecting": "Connecting...",
+        "error": "Error"
+      }
+    },
+    "modal": {
+      "confirm": "Confirm",
+      "cancel": "Cancel",
+      "closeDrawer": "Close drawer"
+    },
+    "input": {
+      "hidePassword": "Hide password",
+      "showPassword": "Show password"
+    },
+    "switch": {
+      "label": "Switch",
+      "value": "Value"
+    },
+    "table": {
+      "emptyMessage": "No data available",
+      "selectAllRows": "Select all rows",
+      "filterPlaceholder": "Filter...",
+      "previousPage": "Previous page",
+      "nextPage": "Next page",
+      "pageInfo": "Page {{current}} of {{total}}",
+      "showingInfo": "Showing {{start}} to {{end}} of {{total}} results"
+    },
+    "sidebar": {
+      "expand": "Expand sidebar",
+      "collapse": "Collapse sidebar",
+      "appearance": "Appearance",
+      "light": "light",
+      "dark": "dark",
+      "system": "system"
+    },
+    "charts": {
+      "loading": "Loading chart...",
+      "error": "Failed to load chart"
+    },
+    "dropdownMenu": {
+      "viewDetails": "View Details",
+      "block": "Block Connection",
+      "quarantine": "Quarantine Process",
+      "copyRemote": "Copy Remote Address"
+    },
+    "ruleList": {
+      "columns": {
+        "index": "#",
+        "status": "Status",
+        "name": "Name",
+        "action": "Action",
+        "direction": "Direction",
+        "protocol": "Protocol",
+        "endpoints": "Endpoints",
+        "statistics": "Statistics",
+        "conflicts": "Conflicts",
+        "actions": "Actions"
+      },
+      "searchPlaceholder": "Search rules...",
+      "filters": {
+        "action": "Action",
+        "direction": "Direction",
+        "protocol": "Protocol",
+        "status": "Status"
+      },
+      "actions": {
+        "addRule": "Add Rule",
+        "edit": "Edit rule",
+        "viewConflicts": "View conflicts",
+        "delete": "Delete rule"
+      },
+      "conflicts": {
+        "none": "None",
+        "count": "{{count}}"
+      },
+      "deleteModal": {
+        "title": "Delete Firewall Rule",
+        "confirm": "Are you sure you want to delete the rule \"{{name}}\"? This action cannot be undone.",
+        "cancel": "Cancel",
+        "delete": "Delete"
+      }
+    }
+  },
+  "hooks": {
+    "voice": {
+      "prefix": {
+        "critical": "Critical alert: ",
+        "warning": "Warning: ",
+        "info": "Info: "
+      },
+      "connection": {
+        "inbound": " established incoming connection to ",
+        "outbound": " established outgoing connection to "
+      },
+      "blocked": " blocked by rule when connecting to ",
+      "threat": {
+        "critical": "critical threat detected: in ",
+        "high": "high severity threat detected: in ",
+        "default": "threat detected: in "
+      },
+      "test": "Bouclier Réseau voice test. Text to speech is working correctly."
+    }
+  },
+  "formatters": {
+    "units": {
+      "bytes": "B",
+      "kb": "KB",
+      "mb": "MB",
+      "gb": "GB",
+      "tb": "TB",
+      "pb": "PB"
+    },
+    "rateSuffix": "/s",
+    "invalidDate": "—",
+    "durationFallback": "0s",
+    "duration": {
+      "hours": "h",
+      "minutes": "m",
+      "seconds": "s"
+    },
+    "percent": "%",
+    "ellipsis": "…"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "common": {
+    "loading": "Chargement...",
+    "error": "Une erreur est survenue",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "delete": "Supprimer",
+    "edit": "Modifier",
+    "confirm": "Confirmer",
+    "search": "Rechercher",
+    "noData": "Aucune donnée"
+  },
+  "navigation": {
+    "dashboard": "Tableau de bord",
+    "network": "Réseau",
+    "firewall": "Pare-feu",
+    "quarantine": "Quarantaine",
+    "alerts": "Alertes",
+    "reports": "Rapports",
+    "settings": "Paramètres"
+  },
+  "dashboard": {},
+  "network": {},
+  "firewall": {},
+  "quarantine": {},
+  "alerts": {},
+  "reports": {},
+  "settings": {},
+  "components": {}
+}
