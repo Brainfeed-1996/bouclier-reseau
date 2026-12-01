@@ -75,7 +75,7 @@ function isSuspiciousPort(port: number): boolean {
 export default function Network() {
   const { connections, setSelectedConnection } = useConnections()
   const { rules: firewallRules } = useFirewallRules()
-  const { state, dispatch } = useApp()
+  const { state, dispatch, fetchData } = useApp()
   const { theme } = useTheme()
   const { getBandwidthHistory, getTopProcesses } = useNetworkData({ autoRefresh: true, refreshInterval: 5000 })
   const { filters, setFilters, applyFilters } = useConnectionFilters()
@@ -149,8 +149,8 @@ export default function Network() {
       case 'bytesReceived': return connection.bytesReceived
       case 'packetsSent': return connection.packetsSent
       case 'packetsReceived': return connection.packetsReceived
-      case 'lastActivity': return connection.lastActivity.getTime()
-      case 'startTime': return connection.startTime.getTime()
+      case 'lastActivity': return new Date(connection.lastActivity).getTime()
+      case 'startTime': return new Date(connection.startTime).getTime()
       default: return ''
     }
   }
@@ -421,7 +421,7 @@ export default function Network() {
             <Button variant="ghost" size="icon" onClick={() => setShowExportModal(true)} aria-label="Export data">
               <Save className="w-5 h-5" />
             </Button>
-            <Button variant="outline" size="sm" onClick={() => { fetch('/api/connections').then(r => r.json()).then(data => dispatch({ type: 'SET_CONNECTIONS', payload: data })) }} aria-label="Refresh">
+            <Button variant="outline" size="sm" onClick={() => fetchData()} aria-label="Refresh">
               <RotateCcw className="w-4 h-4 mr-1" /> Refresh
             </Button>
             <Select
@@ -502,7 +502,7 @@ export default function Network() {
                     className="w-36"
                   />
                 </div>
-                {state.systemStats?.networkInterfaces.map((iface, index) => (
+                {state.systemStats?.networkInterfaces?.map((iface, index) => (
                   <motion.div key={iface.name} className="glass rounded-xl p-4" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.05 }}>
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
@@ -885,7 +885,7 @@ function ProcessDetailModal({ connection, onClose, onBlock, onAllow, onQuarantin
                 <DetailRow label="Connection Started" value={format(connection.startTime, 'PPpp')} />
                 <DetailRow label="Last Activity" value={formatDistanceToNow(connection.lastActivity, { addSuffix: true })} />
                 <DetailRow label="Duration" value={formatDistanceToNow(connection.startTime, { addSuffix: true })} />
-                <DetailRow label="Tags" value={connection.tags.length > 0 ? connection.tags.map(t => <Badge key={t} variant="info" size="sm">{t}</Badge>) : 'None'} />
+                <DetailRow label="Tags" value={(connection.tags ?? []).length > 0 ? (connection.tags ?? []).map(t => <Badge key={t} variant="info" size="sm">{t}</Badge>) : 'None'} />
               </div>
             </Card>
             <Card variant="glass" className="md:col-span-2">
@@ -1113,7 +1113,7 @@ function ProcessDetailDrawer({ connection, onClose, onBlock, onAllow, onQuaranti
                 <DetailRow label="Connection Started" value={format(connection.startTime, 'PPpp')} />
                 <DetailRow label="Last Activity" value={formatDistanceToNow(connection.lastActivity, { addSuffix: true })} />
                 <DetailRow label="Duration" value={formatDistanceToNow(connection.startTime, { addSuffix: true })} />
-                <DetailRow label="Tags" value={connection.tags.length > 0 ? connection.tags.map(t => <Badge key={t} variant="info" size="sm">{t}</Badge>) : 'None'} />
+                <DetailRow label="Tags" value={(connection.tags ?? []).length > 0 ? (connection.tags ?? []).map(t => <Badge key={t} variant="info" size="sm">{t}</Badge>) : 'None'} />
               </div>
             </Card>
             <Card variant="glass">
