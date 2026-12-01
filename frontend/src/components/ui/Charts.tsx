@@ -144,9 +144,7 @@ export function LineChartComponent({
             strokeWidth={line.strokeWidth || 2}
             dot={showDots || line.dot}
             activeDot={{ r: 6, strokeWidth: 2 }}
-            isAnimationActive={shouldAnimate}
-            animationBegin={index * 140}
-            animationDuration={800}
+            isAnimationActive={false}
             animationEasing="ease-out"
             onClick={onClick}
           />
@@ -193,9 +191,7 @@ export function AreaChartComponent({
             stroke={area.color}
             fill={area.color}
             fillOpacity={area.opacity || 0.3}
-            isAnimationActive={shouldAnimate}
-            animationBegin={index * 160}
-            animationDuration={1000}
+            isAnimationActive={false}
             animationEasing="ease-out"
           />
         ))}
@@ -242,9 +238,7 @@ export function BarChartComponent({
               stackId={stacked ? 'stack' : undefined}
               fill={bar.color}
               radius={[4, 4, 0, 0]}
-              isAnimationActive={shouldAnimate}
-              animationBegin={index * 140}
-              animationDuration={800}
+              isAnimationActive={false}
               animationEasing="ease-out"
             />
           ))}
@@ -269,9 +263,7 @@ export function BarChartComponent({
             stackId={stacked ? 'stack' : undefined}
             fill={bar.color}
             radius={[4, 4, 0, 0]}
-            isAnimationActive={shouldAnimate}
-            animationBegin={index * 140}
-            animationDuration={800}
+            isAnimationActive={false}
             animationEasing="ease-out"
           />
         ))}
@@ -315,8 +307,7 @@ export function PieChartComponent({
           nameKey="name"
           label={showLabels ? ({ name, percent }) => `${name} ${(percent * 100).toFixed(1)}%` : false}
           labelLine={showLabels}
-          isAnimationActive={shouldAnimate}
-          animationDuration={1000}
+          isAnimationActive={false}
           animationEasing="ease-out"
         >
           {data.map((entry, index) => (
