@@ -1,12 +1,12 @@
 import { useEffect, useRef } from 'react'
 
 /**
- * Ultra-light cyberpunk cursor.
- * A single fixed wrapper moved with translate3d on mousemove (GPU-composited,
- * one style write, no rAF loop, no React state, no canvas). Rotation, glow and
- * state styling are pure CSS (compositor-driven). Follows the pointer 1:1 with
- * no smoothing, so it feels instant. Disabled on touch / coarse pointers and
- * under reduced-motion (native cursor kept).
+ * Minimal cyberpunk cursor — no animation, no gradient, no canvas, no rAF.
+ * A single fixed wrapper moved with translate3d (GPU-composited) holding a
+ * small neon ring + dot. State (hover/click/text) only swaps colors/scale via
+ * CSS attribute selectors (compositor transform, no layout). Follows the
+ * pointer 1:1 with no smoothing. Disabled on touch / coarse pointers and under
+ * reduced-motion (native cursor kept).
  */
 export function CustomCursor() {
   const ref = useRef<HTMLDivElement | null>(null)
@@ -26,25 +26,15 @@ export function CustomCursor() {
     style.textContent = `
       .custom-cursor-active, .custom-cursor-active * { cursor: none !important; }
       #cc { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 10000; pointer-events: none; will-change: transform; transform: translate3d(-200px,-200px,0); }
-      #cc .cc-ring { position: absolute; left: 0; top: 0; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; transition: transform .18s ease, opacity .18s ease; }
-      #cc .cc-ring::before { content: ''; position: absolute; inset: 0; border-radius: 50%;
-        background: conic-gradient(from 0deg, #00f3ff, #bc13fe, #ff006e, #39ff14, #00f3ff);
-        -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
-        mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 2px));
-        animation: cc-spin 3.2s linear infinite; opacity: .85; }
-      #cc .cc-ring::after { content: ''; position: absolute; inset: 5px; border-radius: 50%; border: 1.5px solid #00f3ff; box-shadow: 0 0 10px #00f3ff, inset 0 0 6px rgba(0,243,255,.5); transition: border-color .18s ease, box-shadow .18s ease; }
-      #cc .cc-dot { position: absolute; left: 0; top: 0; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #00f3ff; box-shadow: 0 0 8px #00f3ff, 0 0 16px rgba(0,243,255,.8); transition: background .18s ease, box-shadow .18s ease, width .12s ease, height .12s ease, margin .12s ease; }
-      #cc[data-mode="hover"] .cc-ring { transform: scale(1.35); }
-      #cc[data-mode="hover"] .cc-ring::before { animation-duration: 1.5s; opacity: 1; }
-      #cc[data-mode="hover"] .cc-ring::after { border-color: #ff006e; box-shadow: 0 0 16px #ff006e, inset 0 0 8px rgba(255,0,110,.5); }
-      #cc[data-mode="hover"] .cc-dot { background: #ff006e; box-shadow: 0 0 10px #ff006e, 0 0 20px rgba(255,0,110,.8); }
-      #cc[data-mode="click"] .cc-ring { transform: scale(.7); }
-      #cc[data-mode="click"] .cc-ring::after { border-color: #39ff14; box-shadow: 0 0 14px #39ff14, inset 0 0 8px rgba(57,255,20,.5); }
-      #cc[data-mode="click"] .cc-dot { background: #39ff14; box-shadow: 0 0 10px #39ff14, 0 0 18px rgba(57,255,20,.8); }
-      #cc[data-mode="text"] .cc-ring { opacity: 0; }
-      #cc[data-mode="text"] .cc-dot { width: 2px; height: 18px; margin: -9px 0 0 -1px; border-radius: 1px; background: #bc13fe; box-shadow: 0 0 8px #bc13fe; }
-      @keyframes cc-spin { to { transform: rotate(360deg); } }
-      @media (prefers-reduced-motion: reduce) { #cc .cc-ring::before { animation: none; } }
+      #cc span { position: absolute; left: 0; top: 0; display: block; border-radius: 50%; }
+      #cc .r { width: 20px; height: 20px; border: 1.5px solid #00f3ff; box-shadow: 0 0 6px #00f3ff; transform: translate(-50%,-50%) scale(1); }
+      #cc .d { width: 5px; height: 5px; background: #00f3ff; box-shadow: 0 0 6px #00f3ff; transform: translate(-50%,-50%); }
+      #cc[data-mode="hover"] .r { border-color: #ff006e; box-shadow: 0 0 8px #ff006e; transform: translate(-50%,-50%) scale(1.35); }
+      #cc[data-mode="hover"] .d { background: #ff006e; box-shadow: 0 0 8px #ff006e; }
+      #cc[data-mode="click"] .r { border-color: #39ff14; box-shadow: 0 0 8px #39ff14; transform: translate(-50%,-50%) scale(.7); }
+      #cc[data-mode="click"] .d { background: #39ff14; box-shadow: 0 0 8px #39ff14; }
+      #cc[data-mode="text"] .r { display: none; }
+      #cc[data-mode="text"] .d { width: 2px; height: 16px; border-radius: 1px; background: #bc13fe; box-shadow: 0 0 6px #bc13fe; }
     `
     document.head.appendChild(style)
 
@@ -88,8 +78,8 @@ export function CustomCursor() {
 
   return (
     <div ref={ref} id="cc" data-mode="default" aria-hidden="true">
-      <div className="cc-ring" />
-      <div className="cc-dot" />
+      <span className="r" />
+      <span className="d" />
     </div>
   )
 }
