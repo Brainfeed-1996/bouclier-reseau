@@ -28,6 +28,7 @@ import {
   FileVideo,
   Folder,
   HardDrive,
+  HelpCircle,
   Link,
   MoreHorizontal,
   PieChart,
@@ -58,6 +59,7 @@ import { Modal, ConfirmModal, Drawer } from '@/components/ui/Modal'
 import { Switch } from '@/components/ui/Switch'
 import { Input } from '@/components/ui/Input'
 import { Skeleton, TableSkeleton, StatCardSkeleton } from '@/components/ui/Skeleton'
+import { Tooltip } from '@/components/ui/Tooltip'
 import { useQuarantine, useApp, useConfig } from '@/context/AppContext'
 import { useTranslation } from '@/hooks/useTranslation'
 import { useWebSocket } from '@/context/WebSocketContext'
@@ -164,10 +166,18 @@ function getFileIcon(fileName: string, className: string): ReactNode {
 
 function severityBadge(severity: QuarantineSeverity) {
   const cfg = SEVERITY_CONFIG[severity]
+  const descriptions: Record<QuarantineSeverity, string> = {
+    critical: 'Sévérité critique : menace très dangereuse nécessitant une attention immédiate.',
+    high: 'Sévérité élevée : menace sérieuse à traiter rapidement.',
+    medium: 'Sévérité moyenne : menace modérée à surveiller.',
+    low: 'Sévérité faible : menace mineure, risque limité.',
+  }
   return (
-    <Badge variant={cfg.variant} size="sm">
-      {cfg.label}
-    </Badge>
+    <Tooltip title={`Sévérité : ${cfg.label}`} description={descriptions[severity]}>
+      <Badge variant={cfg.variant} size="sm">
+        {cfg.label}
+      </Badge>
+    </Tooltip>
   )
 }
 
@@ -250,13 +260,15 @@ function FileRow({ item, selected, onSelect, onAction, busyIds }: FileRowProps) 
       )}
     >
       <td className="px-4 py-4 w-10">
-        <input
-          type="checkbox"
-          checked={selected}
-          onChange={() => onSelect(item.id)}
-          className="w-4 h-4 rounded border-border-light bg-background-card text-shield-blue-500 focus:ring-shield-blue-500"
-          aria-label={`Select ${item.fileName}`}
-        />
+        <Tooltip title="Sélectionner le fichier" description="Cochez pour sélectionner ce fichier et activer les actions en masse (restaurer, supprimer, effacement sécurisé).">
+          <input
+            type="checkbox"
+            checked={selected}
+            onChange={() => onSelect(item.id)}
+            className="w-4 h-4 rounded border-border-light bg-background-card text-shield-blue-500 focus:ring-shield-blue-500"
+            aria-label={`Select ${item.fileName}`}
+          />
+        </Tooltip>
       </td>
       <td className="px-4 py-4 min-w-0">
         <div className="flex items-center gap-3">
@@ -305,38 +317,45 @@ function FileRow({ item, selected, onSelect, onAction, busyIds }: FileRowProps) 
       <td className="px-4 py-4 text-right">
         <div className="flex items-center justify-end gap-2">
           {item.canRestore && !isRestoreBusy ? (
+            <Tooltip title="Restaurer le fichier" description="Remet ce fichier en quarantaine à son emplacement d'origine. Nécessite des privilèges administrateur.">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => onAction('restore', item)}
+                aria-label={`Restore ${item.fileName}`}
+                className="text-shield-blue-400 hover:text-shield-blue-300"
+                title="Restore to original location"
+              >
+                <RotateCcw className="w-4 h-4" />
+              </Button>
+            </Tooltip>
+          ) : null}
+          <Tooltip title="Supprimer définitivement" description="Supprime définitivement ce fichier de la quarantaine. Cette action est irréversible.">
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => onAction('restore', item)}
-              aria-label={`Restore ${item.fileName}`}
-              className="text-shield-blue-400 hover:text-shield-blue-300"
-              title="Restore to original location"
+              onClick={() => onAction('delete', item)}
+              aria-label={`Delete ${item.fileName}`}
+              disabled={busyIds.has(item.id)}
+              className="text-shield-red-400 hover:text-shield-red-300"
+              title="Permanent delete"
             >
-              <RotateCcw className="w-4 h-4" />
+              <Trash2 className="w-4 h-4" />
             </Button>
-          ) : null}
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => onAction('delete', item)}
-            aria-label={`Delete ${item.fileName}`}
-            disabled={busyIds.has(item.id)}
-            className="text-shield-red-400 hover:text-shield-red-300"
-            title="Permanent delete"
-          >
-            <Trash2 className="w-4 h-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => onAction('details', item)}
-            aria-label={`View details ${item.fileName}`}
-            className="text-gray-400 hover:text-white"
-            title="View details"
-          >
-            <Eye className="w-4 h-4" />
-          </Button>
+          </Tooltip>
+          <Tooltip title="Voir les détails" description="Ouvre le panneau de détails complet : métadonnées, processus, activité réseau et règles de pare-feu liées.">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => onAction('details', item)}
+              aria-label={`View details ${item.fileName}`}
+              className="text-gray-400 hover:text-white"
+              title="View details"
+            >
+              <Eye className="w-4 h-4" />
+            </Button>
+          </Tooltip>
+          <Tooltip title="Plus d'actions" description="Menu d'actions supplémentaires : restauration personnalisée, effacement sécurisé, copie du hash ou du chemin, soumission pour analyse.">
             <Button
               variant="ghost"
               size="icon"
@@ -345,8 +364,9 @@ function FileRow({ item, selected, onSelect, onAction, busyIds }: FileRowProps) 
               className="text-gray-500 hover:text-white"
               title="More actions"
             >
-            <MoreHorizontal className="w-4 h-4" />
-          </Button>
+              <MoreHorizontal className="w-4 h-4" />
+            </Button>
+          </Tooltip>
         </div>
       </td>
     </motion.tr>
@@ -547,9 +567,11 @@ function DetailPanel({ item, onClose, onRestore, onDelete, onSecureDelete }: Det
             </div>
           </div>
           <div className="flex gap-2 ml-auto">
-            <Button variant="ghost" size="icon" onClick={onClose}>
-              <X className="w-5 h-5" />
-            </Button>
+            <Tooltip title="Fermer le panneau" description="Ferme ce panneau de détails et revient à la liste de quarantaine.">
+              <Button variant="ghost" size="icon" onClick={onClose}>
+                <X className="w-5 h-5" />
+              </Button>
+            </Tooltip>
           </div>
         </div>
       </CardHeader>
@@ -559,6 +581,9 @@ function DetailPanel({ item, onClose, onRestore, onDelete, onSecureDelete }: Det
           <section>
             <h4 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2">
               <Database className="w-4 h-4 text-shield-blue-400" /> File metadata
+              <Tooltip title="Métadonnées du fichier" description="Informations détaillées sur le fichier isolé : chemin, taille, empreinte SHA256, dates de détection et de quarantaine, moteur et signature.">
+                <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+              </Tooltip>
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
               <div className="p-3 rounded-xl bg-white/5 border border-white/10">
@@ -577,9 +602,11 @@ function DetailPanel({ item, onClose, onRestore, onDelete, onSecureDelete }: Det
                 <span className="text-[10px] text-gray-500 block mb-1">SHA256</span>
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-mono text-gray-300 truncate" title={hash}>{hash || '—'}</span>
-                  <Button variant="ghost" size="icon" onClick={() => copyToClipboard(hash || '')}>
-                    <Copy className="w-3 h-3" />
-                  </Button>
+                  <Tooltip title="Copier le SHA256" description="Copie l'empreinte SHA256 du fichier dans le presse-papiers pour la vérifier sur VirusTotal ou la conserver.">
+                    <Button variant="ghost" size="icon" onClick={() => copyToClipboard(hash || '')}>
+                      <Copy className="w-3 h-3" />
+                    </Button>
+                  </Tooltip>
                 </div>
               </div>
               <div className="p-3 rounded-xl bg-white/5 border border-white/10">
@@ -625,6 +652,9 @@ function DetailPanel({ item, onClose, onRestore, onDelete, onSecureDelete }: Det
           <section>
             <h4 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2">
               <Shield className="w-4 h-4 text-shield-amber-400" /> Process info
+              <Tooltip title="Informations du processus" description="Processus à l'origine de la détection : nom, identifiant (PID) et sévérité associée.">
+                <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+              </Tooltip>
             </h4>
             <div className="p-3 rounded-xl bg-white/5 border border-white/10 space-y-2">
               <div className="flex justify-between text-sm">
@@ -650,6 +680,9 @@ function DetailPanel({ item, onClose, onRestore, onDelete, onSecureDelete }: Det
           <section>
             <h4 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2">
               <Link className="w-4 h-4 text-shield-blue-400" /> Network activity at quarantine
+              <Tooltip title="Activité réseau" description="Connexions réseau actives du processus au moment de la mise en quarantaine (adresses locales et distantes, état, octets échangés).">
+                <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+              </Tooltip>
             </h4>
             {relatedConnections.length > 0 ? (
               <div className="overflow-x-auto">
@@ -691,6 +724,9 @@ function DetailPanel({ item, onClose, onRestore, onDelete, onSecureDelete }: Det
           <section>
             <h4 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2">
               <Shield className="w-4 h-4 text-shield-blue-400" /> Firewall rules created
+              <Tooltip title="Règles de pare-feu" description="Règles de pare-feu créées automatiquement et liées à cet élément en quarantaine, avec leur statut activé/désactivé.">
+                <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+              </Tooltip>
             </h4>
             {relatedRules.length > 0 ? (
               <div className="space-y-2">
@@ -716,29 +752,39 @@ function DetailPanel({ item, onClose, onRestore, onDelete, onSecureDelete }: Det
       </CardContent>
       <CardFooter className="pt-4 pb-6">
         <div className="flex items-center justify-between gap-3">
-          <Button
-            variant={item.canRestore ? 'primary' : 'secondary'}
-            disabled={!item.canRestore || isRestoring}
-            loading={isRestoring}
-            onClick={() => { setUseCustom(false); handleRestore() }}
-            leftIcon={<RotateCcw className="w-4 h-4" />}
-          >
-            Restore
-          </Button>
-          {item.canRestore && (
-            <Button variant="outline" size="sm" onClick={() => setUseCustom(true)} disabled={isRestoring}>
-              Custom location
+          <Tooltip title="Restaurer" description="Restaure le fichier à son emplacement d'origine. Cette action nécessite des privilèges administrateur.">
+            <Button
+              variant={item.canRestore ? 'primary' : 'secondary'}
+              disabled={!item.canRestore || isRestoring}
+              loading={isRestoring}
+              onClick={() => { setUseCustom(false); handleRestore() }}
+              leftIcon={<RotateCcw className="w-4 h-4" />}
+            >
+              Restore
             </Button>
+          </Tooltip>
+          {item.canRestore && (
+            <Tooltip title="Emplacement personnalisé" description="Choisissez un dossier de destination différent de l'emplacement d'origine pour la restauration.">
+              <Button variant="outline" size="sm" onClick={() => setUseCustom(true)} disabled={isRestoring}>
+                Custom location
+              </Button>
+            </Tooltip>
           )}
-          <Button variant="danger" onClick={handleDelete} disabled={isRestoring}>
-            Delete
-          </Button>
-          <Button variant="outline" onClick={handleSecureDelete} disabled={isRestoring} className="text-shield-red-400 hover:text-shield-red-300 hover:border-shield-red-500/50">
-            Secure wipe
-          </Button>
-          <Button variant="outline" onClick={handleVirusTotal} disabled={!hash} className="text-shield-blue-400 hover:text-shield-blue-300">
-            VirusTotal
-          </Button>
+          <Tooltip title="Supprimer définitivement" description="Supprime définitivement ce fichier de la quarantaine. Action irréversible.">
+            <Button variant="danger" onClick={handleDelete} disabled={isRestoring}>
+              Delete
+            </Button>
+          </Tooltip>
+          <Tooltip title="Effacement sécurisé" description="Écrase physiquement les données du fichier pour empêcher toute récupération, puis le supprime.">
+            <Button variant="outline" onClick={handleSecureDelete} disabled={isRestoring} className="text-shield-red-400 hover:text-shield-red-300 hover:border-shield-red-500/50">
+              Secure wipe
+            </Button>
+          </Tooltip>
+          <Tooltip title="Vérifier sur VirusTotal" description="Ouvre la page VirusTotal de l'empreinte SHA256 pour consulter les analyses antivirus externes.">
+            <Button variant="outline" onClick={handleVirusTotal} disabled={!hash} className="text-shield-blue-400 hover:text-shield-blue-300">
+              VirusTotal
+            </Button>
+          </Tooltip>
         </div>
       </CardFooter>
       {useCustom && (
@@ -808,12 +854,14 @@ function SettingsPanel({ open, onClose }: SettingsPanelProps) {
       <div className="space-y-6">
         <div className="p-4 rounded-xl bg-white/5 border border-white/10">
           <div className="flex items-center justify-between mb-2">
-            <Switch
-              checked={autoQuarantine}
-              onChange={(e) => setAutoQuarantine(e.target.checked)}
-              label="Auto-quarantine threats"
-              description="Automatically isolate detected threats"
-            />
+            <Tooltip title="Quarantaine automatique" description="Isole automatiquement les menaces détectées sans intervention manuelle. Désactivez pour examiner chaque menace avant de la mettre en quarantaine.">
+              <Switch
+                checked={autoQuarantine}
+                onChange={(e) => setAutoQuarantine(e.target.checked)}
+                label="Auto-quarantine threats"
+                description="Automatically isolate detected threats"
+              />
+            </Tooltip>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
             <div>
@@ -841,38 +889,45 @@ function SettingsPanel({ open, onClose }: SettingsPanelProps) {
             <label className="label">Secure delete method</label>
             <div className="flex gap-2 flex-wrap">
               {SECURE_DELETE_METHODS.map((m) => (
-                <button
-                  key={m.value}
-                  onClick={() => setSecureMethod(m.value)}
-                  className={clsx(
-                    'px-3 py-2 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap',
-                    secureMethod === m.value
-                      ? 'bg-shield-blue-500/20 text-shield-blue-400 border-shield-blue-500/50'
-                      : 'bg-white/5 text-gray-400 border-border-dark hover:text-white',
-                  )}
-                >
-                  {m.label}
-                </button>
+                <Tooltip key={m.value} title={m.label} description="Méthode d'écriture utilisée lors de la suppression définitive : plus il y a de passes, plus l'effacement est sûr mais plus il est long.">
+                  <button
+                    onClick={() => setSecureMethod(m.value)}
+                    className={clsx(
+                      'px-3 py-2 rounded-lg text-xs font-medium border transition-colors whitespace-nowrap',
+                      secureMethod === m.value
+                        ? 'bg-shield-blue-500/20 text-shield-blue-400 border-shield-blue-500/50'
+                        : 'bg-white/5 text-gray-400 border-border-dark hover:text-white',
+                    )}
+                  >
+                    {m.label}
+                  </button>
+                </Tooltip>
               ))}
             </div>
             <p className="text-[10px] text-gray-500 mt-2">Overwrite method used for permanent deletion.</p>
           </div>
           <div className="flex items-center justify-between mb-2">
-            <Switch
-              checked={notifications}
-              onChange={(e) => setNotifications(e.target.checked)}
-              label="Quarantine notifications"
-              description="Notify when items are quarantined or restored"
-            />
+            <Tooltip title="Notifications de quarantaine" description="Affiche une notification lorsqu'un élément est mis en quarantaine ou restauré.">
+              <Switch
+                checked={notifications}
+                onChange={(e) => setNotifications(e.target.checked)}
+                label="Quarantine notifications"
+                description="Notify when items are quarantined or restored"
+              />
+            </Tooltip>
           </div>
         </div>
         <div className="flex justify-end gap-3 pt-4 border-t border-border-dark/50">
-          <Button variant="secondary" onClick={onClose} disabled={saving}>
-            Cancel
-          </Button>
-          <Button variant="primary" onClick={handleSave} loading={saving} disabled={saving}>
-            Save settings
-          </Button>
+          <Tooltip title="Annuler" description="Ferme les paramètres sans enregistrer les modifications.">
+            <Button variant="secondary" onClick={onClose} disabled={saving}>
+              Cancel
+            </Button>
+          </Tooltip>
+          <Tooltip title="Enregistrer" description="Applique et sauvegarde les paramètres de quarantaine.">
+            <Button variant="primary" onClick={handleSave} loading={saving} disabled={saving}>
+              Save settings
+            </Button>
+          </Tooltip>
         </div>
       </div>
     </Modal>
@@ -912,12 +967,14 @@ function RestoreConfirm({ open, item, onClose, onConfirm }: RestoreConfirmProps)
     >
       <div className="mt-4 space-y-3">
         <label className="flex items-center gap-2 cursor-pointer text-sm">
-          <input
-            type="checkbox"
-            checked={custom}
-            onChange={() => setCustom(!custom)}
-            className="w-4 h-4 rounded border-border-light bg-background-card text-shield-blue-500"
-          />
+          <Tooltip title="Emplacement personnalisé" description="Cochez pour restaurer le fichier dans un dossier de votre choix plutôt qu'à son emplacement d'origine.">
+            <input
+              type="checkbox"
+              checked={custom}
+              onChange={() => setCustom(!custom)}
+              className="w-4 h-4 rounded border-border-light bg-background-card text-shield-blue-500"
+            />
+          </Tooltip>
           Restore to a custom location
         </label>
         {custom && (
@@ -1208,48 +1265,62 @@ export default function Quarantine() {
           </div>
           <div className="flex items-center gap-2 w-full lg:w-auto justify-end lg:justify-start">
             <div className="flex items-center gap-2">
-              <Input
-                placeholder={t('quarantine.header.searchPlaceholder')}
-                leftIcon={<Search className="w-4 h-4 text-gray-500" />}
-                className="w-64 lg:w-80"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-              <select
-                value={filters.severity}
-                onChange={(e) => setFilters({ ...filters, severity: e.target.value })}
-                className="input text-sm"
-              >
-                <option value="">{t('quarantine.header.allSeverity')}</option>
-                {Object.entries(SEVERITY_CONFIG).map(([key, cfg]) => (
-                  <option key={key} value={key}>{cfg.label}</option>
-                ))}
-              </select>
-              <select
-                value={filters.threatType}
-                onChange={(e) => setFilters({ ...filters, threatType: e.target.value })}
-                className="input text-sm"
-              >
-                <option value="">{t('quarantine.header.allTypes')}</option>
-                {Object.entries(THREAT_TYPE_LABELS).map(([key, label]) => (
-                  <option key={key} value={key}>{label}</option>
-                ))}
-              </select>
+              <Tooltip title="Rechercher" description="Filtre les fichiers en quarantaine par nom, emplacement, processus, motif ou empreinte SHA256.">
+                <Input
+                  placeholder={t('quarantine.header.searchPlaceholder')}
+                  leftIcon={<Search className="w-4 h-4 text-gray-500" />}
+                  className="w-64 lg:w-80"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </Tooltip>
+              <Tooltip title="Filtrer par sévérité" description="N'affiche que les fichiers ayant la sévérité sélectionnée (critique, élevée, moyenne, faible).">
+                <select
+                  value={filters.severity}
+                  onChange={(e) => setFilters({ ...filters, severity: e.target.value })}
+                  className="input text-sm"
+                >
+                  <option value="">{t('quarantine.header.allSeverity')}</option>
+                  {Object.entries(SEVERITY_CONFIG).map(([key, cfg]) => (
+                    <option key={key} value={key}>{cfg.label}</option>
+                  ))}
+                </select>
+              </Tooltip>
+              <Tooltip title="Filtrer par type de menace" description="N'affiche que les fichiers correspondant au type de menace choisi (virus, cheval de Troie, rançongiciel, etc.).">
+                <select
+                  value={filters.threatType}
+                  onChange={(e) => setFilters({ ...filters, threatType: e.target.value })}
+                  className="input text-sm"
+                >
+                  <option value="">{t('quarantine.header.allTypes')}</option>
+                  {Object.entries(THREAT_TYPE_LABELS).map(([key, label]) => (
+                    <option key={key} value={key}>{label}</option>
+                  ))}
+                </select>
+              </Tooltip>
             </div>
             <div className="flex items-center gap-3">
-              <Button variant="outline" size="sm" onClick={refresh} leftIcon={<RefreshCw className="w-4 h-4" />}>
-                {t('quarantine.header.refresh')}
-              </Button>
-              <Button variant="ghost" size="icon" onClick={() => setSettingsOpen(true)} aria-label="Quarantine settings">
-                <ShieldCheck className="w-5 h-5" />
-              </Button>
-              <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}>
-                {resolvedTheme === 'dark' ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-              </Button>
-              <span className="w-1.5 h-1.5 rounded-full" style={{
-                background: isConnected ? '#22c55e' : '#ef4444',
-                boxShadow: isConnected ? '0 0 8px #22c55e' : '0 0 8px #ef4444',
-              }} />
+              <Tooltip title="Actualiser" description="Recharge la liste des éléments en quarantaine depuis le serveur.">
+                <Button variant="outline" size="sm" onClick={refresh} leftIcon={<RefreshCw className="w-4 h-4" />}>
+                  {t('quarantine.header.refresh')}
+                </Button>
+              </Tooltip>
+              <Tooltip title="Paramètres de quarantaine" description="Configure la quarantaine automatique, la taille et l'ancienneté maximales, la méthode d'effacement sécurisé et les notifications.">
+                <Button variant="ghost" size="icon" onClick={() => setSettingsOpen(true)} aria-label="Quarantine settings">
+                  <ShieldCheck className="w-5 h-5" />
+                </Button>
+              </Tooltip>
+              <Tooltip title={theme === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre'} description="Bascule entre le thème sombre et le thème clair de l'application.">
+                <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}>
+                  {resolvedTheme === 'dark' ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                </Button>
+              </Tooltip>
+              <Tooltip title={isConnected ? 'Connecté (Live)' : 'Hors ligne'} description={isConnected ? 'La connexion temps réel au serveur est active : les nouvelles menaces apparaissent automatiquement.' : 'Connexion au serveur interrompue : les données affichées peuvent ne plus être à jour.'}>
+                <span className="w-1.5 h-1.5 rounded-full" style={{
+                  background: isConnected ? '#22c55e' : '#ef4444',
+                  boxShadow: isConnected ? '0 0 8px #22c55e' : '0 0 8px #ef4444',
+                }} />
+              </Tooltip>
               <span className="text-xs text-gray-400">{isConnected ? 'Live' : 'Offline'}</span>
             </div>
           </div>
@@ -1265,20 +1336,28 @@ export default function Quarantine() {
           >
             <div className="flex items-center gap-2">
               <span className="text-sm font-medium text-white">{t('quarantine.bulk.selected', { count: selectedIds.size })}</span>
-              <Button variant="ghost" size="sm" onClick={() => setSelectedIds(new Set())}>
-                <X className="w-4 h-4" /> {t('quarantine.bulk.clear')}
-              </Button>
+              <Tooltip title="Tout désélectionner" description="Efface la sélection courante et masque la barre d'actions en masse.">
+                <Button variant="ghost" size="sm" onClick={() => setSelectedIds(new Set())}>
+                  <X className="w-4 h-4" /> {t('quarantine.bulk.clear')}
+                </Button>
+              </Tooltip>
             </div>
             <div className="flex gap-2">
-              <Button variant="outline" size="sm" onClick={handleBulkRestore} disabled={!selectedItems.every((i) => i.canRestore)}>
-                {t('quarantine.bulk.restore')}
-              </Button>
-              <Button variant="danger" size="sm" onClick={handleBulkDelete}>
-                {t('quarantine.bulk.delete')}
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => setSecureDeleteAllOpen(true)}>
-                {t('quarantine.bulk.secureWipe')}
-              </Button>
+              <Tooltip title="Restaurer la sélection" description="Restaure tous les fichiers sélectionnés à leur emplacement d'origine. Nécessite des privilèges administrateur.">
+                <Button variant="outline" size="sm" onClick={handleBulkRestore} disabled={!selectedItems.every((i) => i.canRestore)}>
+                  {t('quarantine.bulk.restore')}
+                </Button>
+              </Tooltip>
+              <Tooltip title="Supprimer la sélection" description="Supprime définitivement tous les fichiers sélectionnés. Action irréversible.">
+                <Button variant="danger" size="sm" onClick={handleBulkDelete}>
+                  {t('quarantine.bulk.delete')}
+                </Button>
+              </Tooltip>
+              <Tooltip title="Effacement sécurisé en masse" description="Écrase physiquement les données de tous les fichiers sélectionnés avant suppression. Action irréversible.">
+                <Button variant="outline" size="sm" onClick={() => setSecureDeleteAllOpen(true)}>
+                  {t('quarantine.bulk.secureWipe')}
+                </Button>
+              </Tooltip>
             </div>
           </motion.div>
         )}
@@ -1333,9 +1412,11 @@ export default function Quarantine() {
               <h3 className="text-sm font-semibold text-white flex items-center gap-2">
                 <Shield className="w-4 h-4 text-shield-blue-400" /> {t('quarantine.settings.title')}
               </h3>
-              <Button variant="ghost" size="icon" onClick={() => setSettingsOpen(false)}>
-                <X className="w-4 h-4" />
-              </Button>
+              <Tooltip title="Fermer les paramètres" description="Masque le panneau de paramètres de quarantaine.">
+                <Button variant="ghost" size="icon" onClick={() => setSettingsOpen(false)}>
+                  <X className="w-4 h-4" />
+                </Button>
+              </Tooltip>
             </div>
             <SettingsPanel open={true} onClose={() => setSettingsOpen(false)} />
           </motion.div>
@@ -1355,54 +1436,84 @@ export default function Quarantine() {
                     <thead className="text-gray-400 uppercase text-[10px] sticky top-0 z-10 bg-background-card/90 backdrop-blur">
                       <tr>
                         <th className="px-4 py-3 w-10">
-                          <input
-                            type="checkbox"
-                            checked={selectedIds.size === filtered.length && filtered.length > 0}
-                            onChange={handleSelectAll}
-                            className="w-4 h-4 rounded border-border-light bg-background-card text-shield-blue-500 focus:ring-shield-blue-500"
-                            aria-label="Select all"
-                          />
+                          <Tooltip title="Tout sélectionner" description="Coche ou décoche tous les fichiers affichés pour appliquer des actions en masse.">
+                            <input
+                              type="checkbox"
+                              checked={selectedIds.size === filtered.length && filtered.length > 0}
+                              onChange={handleSelectAll}
+                              className="w-4 h-4 rounded border-border-light bg-background-card text-shield-blue-500 focus:ring-shield-blue-500"
+                              aria-label="Select all"
+                            />
+                          </Tooltip>
                         </th>
                         <th className="px-4 py-3 cursor-pointer select-none hover:bg-white/5" onClick={() => setSort((s) => ({ key: 'fileName', dir: s?.key === 'fileName' && s.dir === 'asc' ? 'desc' : 'asc' }))}>
                           <div className="flex items-center gap-2">
-                            File Name
-                            {sort?.key === 'fileName' ? (sort.dir === 'asc' ? <ChevronUp className="w-3 h-3 text-shield-blue-400" /> : <ChevronDown className="w-3 h-3 text-shield-blue-400" />) : <ChevronUp className="w-3 h-3 text-gray-600" />}
+                            <Tooltip title="Trier par nom de fichier" description="Cliquez pour trier les fichiers par nom, en ordre croissant puis décroissant.">
+                              <span className="flex items-center gap-2">
+                                File Name
+                                {sort?.key === 'fileName' ? (sort.dir === 'asc' ? <ChevronUp className="w-3 h-3 text-shield-blue-400" /> : <ChevronDown className="w-3 h-3 text-shield-blue-400" />) : <ChevronUp className="w-3 h-3 text-gray-600" />}
+                              </span>
+                            </Tooltip>
                           </div>
                         </th>
                         <th className="px-4 py-3 cursor-pointer select-none hover:bg-white/5" onClick={() => setSort((s) => ({ key: 'originalPath', dir: s?.key === 'originalPath' && s.dir === 'asc' ? 'desc' : 'asc' }))}>
                           <div className="flex items-center gap-2">
-                            Original Path
-                            {sort?.key === 'originalPath' ? (sort.dir === 'asc' ? <ChevronUp className="w-3 h-3 text-shield-blue-400" /> : <ChevronDown className="w-3 h-3 text-shield-blue-400" />) : <ChevronUp className="w-3 h-3 text-gray-600" />}
+                            <Tooltip title="Trier par emplacement d'origine" description="Cliquez pour trier les fichiers selon leur emplacement d'origine, en ordre croissant puis décroissant.">
+                              <span className="flex items-center gap-2">
+                                Original Path
+                                {sort?.key === 'originalPath' ? (sort.dir === 'asc' ? <ChevronUp className="w-3 h-3 text-shield-blue-400" /> : <ChevronDown className="w-3 h-3 text-shield-blue-400" />) : <ChevronUp className="w-3 h-3 text-gray-600" />}
+                              </span>
+                            </Tooltip>
                           </div>
                         </th>
                         <th className="px-4 py-3 cursor-pointer select-none hover:bg-white/5" onClick={() => setSort((s) => ({ key: 'quarantinedAt', dir: s?.key === 'quarantinedAt' && s.dir === 'asc' ? 'desc' : 'asc' }))}>
                           <div className="flex items-center gap-2">
-                            Quarantine Date
-                            {sort?.key === 'quarantinedAt' ? (sort.dir === 'asc' ? <ChevronUp className="w-3 h-3 text-shield-blue-400" /> : <ChevronDown className="w-3 h-3 text-shield-blue-400" />) : <ChevronUp className="w-3 h-3 text-gray-600" />}
+                            <Tooltip title="Trier par date de quarantaine" description="Cliquez pour trier les fichiers par date de mise en quarantaine, du plus récent au plus ancien.">
+                              <span className="flex items-center gap-2">
+                                Quarantine Date
+                                {sort?.key === 'quarantinedAt' ? (sort.dir === 'asc' ? <ChevronUp className="w-3 h-3 text-shield-blue-400" /> : <ChevronDown className="w-3 h-3 text-shield-blue-400" />) : <ChevronUp className="w-3 h-3 text-gray-600" />}
+                              </span>
+                            </Tooltip>
                           </div>
                         </th>
                         <th className="px-4 py-3 cursor-pointer select-none hover:bg-white/5" onClick={() => setSort((s) => ({ key: 'processName', dir: s?.key === 'processName' && s.dir === 'asc' ? 'desc' : 'asc' }))}>
                           <div className="flex items-center gap-2">
-                            Process Name
-                            {sort?.key === 'processName' ? (sort.dir === 'asc' ? <ChevronUp className="w-3 h-3 text-shield-blue-400" /> : <ChevronDown className="w-3 h-3 text-shield-blue-400" />) : <ChevronUp className="w-3 h-3 text-gray-600" />}
+                            <Tooltip title="Trier par nom de processus" description="Cliquez pour trier les fichiers selon le processus à l'origine de la détection.">
+                              <span className="flex items-center gap-2">
+                                Process Name
+                                {sort?.key === 'processName' ? (sort.dir === 'asc' ? <ChevronUp className="w-3 h-3 text-shield-blue-400" /> : <ChevronDown className="w-3 h-3 text-shield-blue-400" />) : <ChevronUp className="w-3 h-3 text-gray-600" />}
+                              </span>
+                            </Tooltip>
                           </div>
                         </th>
                         <th className="px-4 py-3 cursor-pointer select-none hover:bg-white/5" onClick={() => setSort((s) => ({ key: 'reason', dir: s?.key === 'reason' && s.dir === 'asc' ? 'desc' : 'asc' }))}>
                           <div className="flex items-center gap-2">
-                            Reason
-                            {sort?.key === 'reason' ? (sort.dir === 'asc' ? <ChevronUp className="w-3 h-3 text-shield-blue-400" /> : <ChevronDown className="w-3 h-3 text-shield-blue-400" />) : <ChevronUp className="w-3 h-3 text-gray-600" />}
+                            <Tooltip title="Trier par motif" description="Cliquez pour trier les fichiers selon le motif de détection (raison de la mise en quarantaine).">
+                              <span className="flex items-center gap-2">
+                                Reason
+                                {sort?.key === 'reason' ? (sort.dir === 'asc' ? <ChevronUp className="w-3 h-3 text-shield-blue-400" /> : <ChevronDown className="w-3 h-3 text-shield-blue-400" />) : <ChevronUp className="w-3 h-3 text-gray-600" />}
+                              </span>
+                            </Tooltip>
                           </div>
                         </th>
                         <th className="px-4 py-3 cursor-pointer select-none hover:bg-white/5 text-right" onClick={() => setSort((s) => ({ key: 'fileSize', dir: s?.key === 'fileSize' && s.dir === 'asc' ? 'desc' : 'asc' }))}>
                           <div className="flex items-center gap-2 justify-end">
-                            File Size
-                            {sort?.key === 'fileSize' ? (sort.dir === 'asc' ? <ChevronUp className="w-3 h-3 text-shield-blue-400" /> : <ChevronDown className="w-3 h-3 text-shield-blue-400" />) : <ChevronUp className="w-3 h-3 text-gray-600" />}
+                            <Tooltip title="Trier par taille de fichier" description="Cliquez pour trier les fichiers par taille, du plus petit au plus grand.">
+                              <span className="flex items-center gap-2 justify-end">
+                                File Size
+                                {sort?.key === 'fileSize' ? (sort.dir === 'asc' ? <ChevronUp className="w-3 h-3 text-shield-blue-400" /> : <ChevronDown className="w-3 h-3 text-shield-blue-400" />) : <ChevronUp className="w-3 h-3 text-gray-600" />}
+                              </span>
+                            </Tooltip>
                           </div>
                         </th>
                         <th className="px-4 py-3 cursor-pointer select-none hover:bg-white/5" onClick={() => setSort((s) => ({ key: 'sha256', dir: s?.key === 'sha256' && s.dir === 'asc' ? 'desc' : 'asc' }))}>
                           <div className="flex items-center gap-2">
-                            SHA256
-                            {sort?.key === 'sha256' ? (sort.dir === 'asc' ? <ChevronUp className="w-3 h-3 text-shield-blue-400" /> : <ChevronDown className="w-3 h-3 text-shield-blue-400" />) : <ChevronUp className="w-3 h-3 text-gray-600" />}
+                            <Tooltip title="Trier par empreinte SHA256" description="Cliquez pour trier les fichiers par empreinte SHA256.">
+                              <span className="flex items-center gap-2">
+                                SHA256
+                                {sort?.key === 'sha256' ? (sort.dir === 'asc' ? <ChevronUp className="w-3 h-3 text-shield-blue-400" /> : <ChevronDown className="w-3 h-3 text-shield-blue-400" />) : <ChevronUp className="w-3 h-3 text-gray-600" />}
+                              </span>
+                            </Tooltip>
                           </div>
                         </th>
                         <th className="px-4 py-3 text-right">Actions</th>
@@ -1436,6 +1547,9 @@ export default function Quarantine() {
               <Card variant="glass" padding="md" className="animate-fade-in">
                 <h3 className="text-sm font-semibold text-white mb-4 flex items-center gap-2">
                   <PieChart className="w-4 h-4 text-shield-blue-400" /> Threat breakdown
+                  <Tooltip title="Répartition des menaces" description="Répartition des fichiers en quarantaine par niveau de sévérité, avec le nombre et le pourcentage de chaque catégorie.">
+                    <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+                  </Tooltip>
                 </h3>
                 <div className="space-y-3">
                   {Object.entries(SEVERITY_CONFIG).map(([key, cfg]) => {
@@ -1547,16 +1661,17 @@ export default function Quarantine() {
         >
           <div className="mt-4 space-y-2">
             {SECURE_DELETE_METHODS.map((m) => (
-              <button
-                key={m.value}
-                onClick={() => { setSecureMethod(m.value) }}
-                className={clsx(
-                  'px-3 py-2 rounded-lg text-xs font-medium border w-full text-left transition-colors',
-                  secureMethod === m.value ? 'bg-shield-blue-500/20 text-shield-blue-400 border-shield-blue-500/50' : 'bg-white/5 text-gray-400 border-border-dark',
-                )}
-              >
-                {m.label}
-              </button>
+              <Tooltip key={m.value} title={m.label} description="Méthode d'écriture utilisée pour l'effacement sécurisé : plus il y a de passes, plus l'effacement est sûr mais plus il est long.">
+                <button
+                  onClick={() => { setSecureMethod(m.value) }}
+                  className={clsx(
+                    'px-3 py-2 rounded-lg text-xs font-medium border w-full text-left transition-colors',
+                    secureMethod === m.value ? 'bg-shield-blue-500/20 text-shield-blue-400 border-shield-blue-500/50' : 'bg-white/5 text-gray-400 border-border-dark',
+                  )}
+                >
+                  {m.label}
+                </button>
+              </Tooltip>
             ))}
           </div>
         </ConfirmModal>
