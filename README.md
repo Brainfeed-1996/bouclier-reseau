@@ -1,53 +1,59 @@
 # Bouclier Réseau (Network Shield)
 
-Bouclier Réseau ("Network Shield") is a real-time **network monitoring and
-protection** application for Windows. It continuously inspects live TCP/UDP
-connections, attributes them to owning processes, raises anomaly alerts,
-manages firewall rules, and quarantines suspicious files — all streamed live to
-an interactive React dashboard over WebSocket.
+Bouclier Réseau (« Network Shield ») est une application de **surveillance et de protection réseau** en temps réel pour Windows. Elle inspecte en continu les connexions TCP/UDP actives, les attribue aux processus propriétaires, déclenche des alertes d'anomalie, gère les règles de pare-feu et met en quarantaine les fichiers suspects — le tout diffusé en temps réel vers un tableau de bord interactif React via WebSocket.
 
-> **Author:** Xavier — Brainfeed-1996
-> **Version:** 1.1.0
-> **Platform:** Windows 10 (build ≥ 17763) / Windows 11
+> **Auteur :** Xavier — Brainfeed-1996
+> **Version :** 1.1.1
+> **Plateforme :** Windows 10 (build ≥ 17763) / Windows 11
 
 ---
 
-## Table of Contents
+## Démarrage rapide (débutant)
 
-1. [Project Overview](#1-project-overview)
+1. Téléchargez le projet depuis GitHub : allez sur https://github.com/Brainfeed-1996/bouclier-reseau, cliquez sur **Code** → **Download ZIP**, puis extrayez l'archive.
+2. Installez **Python 3.14+** et **Node.js 18+** (vérifiez avec `python --version` et `node --version`).
+3. Option A — script automatique : depuis la racine du projet, dans un PowerShell élevé, lancez `.\scripts\install.ps1`.
+4. Option B — manuel :
+   - Backend : `cd backend` → `python -m venv .venv` → `.\.venv\Scripts\Activate.ps1` → `pip install -r requirements.txt`
+   - Frontend : `cd frontend` → `npm install`
+5. Lancez le backend : `uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload` (ou `python -m app.main`).
+6. Lancez le frontend dans un second terminal : `npm run dev`.
+7. Ouvrez **http://127.0.0.1:5173** dans votre navigateur.
+
+Pour le guide complet pas-à-pas destiné aux débutants, voir docs/GUIDE_DEBUTANT.md.
+
+---
+
+## Table des matières
+
+1. [Présentation du projet](#1-présentation-du-projet)
 2. [Architecture](#2-architecture)
-3. [Prerequisites](#3-prerequisites)
+3. [Prérequis](#3-prérequis)
 4. [Installation](#4-installation)
-5. [Running the Application](#5-running-the-application)
+5. [Exécution de l'application](#5-exécution-de-lapplication)
 6. [Configuration](#6-configuration)
-7. [Features](#7-features)
-8. [Internationalization](#8-internationalization)
-9. [Accessibility](#9-accessibility)
-10. [Visual Design & Motion](#10-visual-design--motion)
-11. [WebSocket API](#11-websocket-api)
-12. [Troubleshooting](#12-troubleshooting)
-13. [Development](#13-development)
-14. [License](#14-license)
+7. [Fonctionnalités](#7-fonctionnalités)
+8. [Internationalisation](#8-internationalisation)
+9. [Accessibilité](#9-accessibilité)
+10. [Design visuel et motion](#10-design-visuel-et-motion)
+11. [API WebSocket](#11-api-websocket)
+12. [Dépannage](#12-dépannage)
+13. [Développement](#13-développement)
+14. [Licence](#14-licence)
 
 ---
 
-## 1. Project Overview
+## 1. Présentation du projet
 
-Bouclier Réseau is a desktop-oriented security console that combines a Python
-**FastAPI** backend (system-level network inspection and control) with a
-**React + TypeScript** frontend (visualization and interaction). It is designed
-to run locally on a Windows workstation, optionally with administrator
-privileges so it can read raw connection tables, create Windows Firewall rules,
-and manage the quarantine store.
+Bouclier Réseau est une console de sécurité orientée bureau qui combine un backend Python **FastAPI** (inspection et contrôle réseau au niveau système) avec un frontend **React + TypeScript** (visualisation et interaction). Elle est conçue pour fonctionner localement sur un poste Windows, idéalement avec des privilèges administrateur afin de lire les tables de connexions brutes, créer des règles du Pare-feu Windows et gérer le magasin de quarantaine.
 
-Core responsibilities:
+Responsabilités principales :
 
-- **Collect** live network connections and per-process attribution (`psutil` +
-  optional raw Windows API tables).
-- **Analyze** bandwidth, connection history, and port-scan anomalies.
-- **Protect** by creating/deleting firewall rules and quarantining threats.
-- **Alert** via in-app notifications and optional text-to-speech (TTS).
-- **Present** everything in a real-time dashboard with charts and reports.
+- **Collecter** les connexions réseau actives et l'attribution par processus (`psutil` + tables Windows API brutes optionnelles).
+- **Analyser** la bande passante, l'historique des connexions et les anomalies de scan de ports.
+- **Protéger** en créant/supprimant des règles de pare-feu et en mettant en quarantaine les menaces.
+- **Alerter** via des notifications intégrées et la synthèse vocale (TTS) optionnelle.
+- **Présenter** tout cela dans un tableau de bord temps réel avec graphiques et rapports.
 
 ---
 
@@ -55,78 +61,75 @@ Core responsibilities:
 
 ```
 Bouclier_Reseau/
-├── backend/                 # FastAPI backend (Python 3.14)
+├── backend/                 # Backend FastAPI (Python 3.14)
 │   ├── app/
-│   │   ├── main.py          # App factory, lifespan, custom CORS middleware
-│   │   ├── api/             # REST + WebSocket routes (routes.py)
-│   │   ├── core/            # Settings (config.py), security helpers
-│   │   ├── models/          # Pydantic models (alert, firewall, connection, …)
+│   │   ├── main.py          # Fabrique d'application, durée de vie, middleware CORS personnalisé
+│   │   ├── api/             # Routes REST + WebSocket (routes.py)
+│   │   ├── core/            # Paramètres (config.py), aides de sécurité
+│   │   ├── models/          # Modèles Pydantic (alert, firewall, connection, …)
 │   │   ├── services/        # network_monitor, firewall_manager, quarantine,
 │   │   │                    #   voice_alerts, tray_service, logger_service
-│   │   └── utils/           # Helpers
-│   ├── requirements.txt     # Pinned backend dependencies
-│   └── .venv/               # Virtual environment (created during install)
+│   │   └── utils/           # Aides
+│   ├── requirements.txt     # Dépendances backend épinglées
+│   └── .venv/               # Environnement virtuel (créé lors de l'installation)
 ├── frontend/                # React 18 + Vite + TypeScript + Tailwind
 │   ├── src/
 │   │   ├── pages/           # Dashboard, Network, Firewall, Quarantine,
 │   │   │                    #   Alerts, Reports, Settings
-│   │   ├── components/      # UI kit + network/firewall widgets
+│   │   ├── components/      # Kit UI + widgets réseau/pare-feu
 │   │   │   └── ui/          # CustomCursor, HelpTooltip, LanguageSwitcher,
 │   │   │                    #   ParticleNetwork, PageLoader, Reveal,
 │   │   │                    #   AnimatedCounter, Skeleton, Sidebar, …
-│   │   ├── context/         # App, Theme, WebSocket, Help providers
-│   │   ├── hooks/           # Data + WebSocket + i18n + voice + scroll-reveal
-│   │   ├── i18n/            # fr.json (default) / en.json resources
+│   │   ├── context/         # Fournisseurs App, Theme, WebSocket, Help
+│   │   ├── hooks/           # Données + WebSocket + i18n + voix + scroll-reveal
+│   │   ├── i18n/            # Ressources fr.json (par défaut) / en.json
 │   │   ├── styles/          # globals.css, tailwind.css, animations.css
-│   │   └── utils/           # API client, constants, formatters
-│   ├── vite.config.ts       # Dev server + /api proxy
+│   │   └── utils/           # Client API, constantes, formateurs
+│   ├── vite.config.ts       # Serveur de dev + proxy /api
 │   └── package.json
-├── assets/                  # Icons, manifest, version
-├── docs/                    # User guide, roadmap, analysis
-├── scripts/                 # install / run / build PowerShell helpers
-├── tests/                   # Test suite
-├── build_exe.ps1            # PyInstaller one-file build (Windows)
-└── pyproject.toml           # Python packaging + PyInstaller config
+├── assets/                  # Icônes, manifeste, version
+├── docs/                    # Guide utilisateur, feuille de route, analyse
+├── scripts/                 # Aides PowerShell install / run / build
+├── tests/                   # Suite de tests
+├── build_exe.ps1            # Build PyInstaller one-file (Windows)
+└── pyproject.toml           # Packaging Python + config PyInstaller
 ```
 
-### Backend stack
+### Pile backend
 
-- **FastAPI 0.115.6** + **Uvicorn 0.34.0** (ASGI server)
-- **Pydantic 2.14.4** + **pydantic-settings 2.7.0** (validation & config)
-- **psutil 6.1.1** + **pywin32 308** (system / connection / firewall access)
-- **pyttsx3 2.98** (voice alerts), **watchdog 6.0.0** (file watching)
+- **FastAPI 0.115.6** + **Uvicorn 0.34.0** (serveur ASGI)
+- **Pydantic 2.14.4** + **pydantic-settings 2.7.0** (validation et config)
+- **psutil 6.1.1** + **pywin32 308** (accès système / connexions / pare-feu)
+- **pyttsx3 2.98** (alertes vocales), **watchdog 6.0.0** (surveillance de fichiers)
 - **websockets 14.1**, **aiofiles 24.1.0**, **python-multipart 0.0.20**
 
-### Frontend stack
+### Pile frontend
 
 - **React 18.2**, **React DOM 18.2**, **React Router 6**
 - **Vite 5**, **TypeScript 5.2**
 - **Tailwind CSS 3.4**, **PostCSS**, **Autoprefixer**
-- **@tanstack/react-query 5** (server state), **zustand 4** (client state)
-- **recharts** (charts), **framer-motion 11** (animation & transitions), **lucide-react** (icons)
-- **i18next 27 / react-i18next 18** (translations), **axios** (HTTP), **react-hot-toast**
-- **clsx** + **tailwind-merge** (conditional classes), **date-fns** (date formatting)
+- **@tanstack/react-query 5** (état serveur), **zustand 4** (état client)
+- **recharts** (graphiques), **framer-motion 11** (animation et transitions), **lucide-react** (icônes)
+- **i18next 27 / react-i18next 18** (traductions), **axios** (HTTP), **react-hot-toast**
+- **clsx** + **tailwind-merge** (classes conditionnelles), **date-fns** (formatage des dates)
 
-### Real-time communication
+### Communication temps réel
 
-A single WebSocket endpoint (`/api/ws`) streams `snapshot`, `update`, and
-`alert` messages from the backend's `NetworkMonitor` background loop to the
-frontend's `WebSocketProvider`, which normalizes payloads into the app store.
-The frontend transparently reconnects (2 s back-off) if the socket drops.
+Un seul endpoint WebSocket (`/api/ws`) diffuse les messages `snapshot`, `update` et `alert` depuis la boucle d'arrière-plan `NetworkMonitor` du backend vers le `WebSocketProvider` du frontend, qui normalise les charges utiles dans le store de l'application. Le frontend se reconnecte de façon transparente (back-off de 2 s) si la socket tombe.
 
 ---
 
-## 3. Prerequisites
+## 3. Prérequis
 
-| Component | Requirement |
-|-----------|-------------|
-| Operating System | Windows 10 (build ≥ 17763) or Windows 11 |
-| Python | **3.14+** (3.14.6 recommended; 3.11+ minimum) |
-| Node.js | **18+** (20+ recommended) |
-| Package manager | **npm** (bundled with Node.js) or **pnpm** |
-| Privileges | **Administrator** recommended (firewall rules, raw tables, shortcuts) |
+| Composant | Exigence |
+|-----------|----------|
+| Système d'exploitation | Windows 10 (build ≥ 17763) ou Windows 11 |
+| Python | **3.14+** (3.14.6 recommandé ; 3.11+ minimum) |
+| Node.js | **18+** (20+ recommandé) |
+| Gestionnaire de paquets | **npm** (fourni avec Node.js) ou **pnpm** |
+| Privilèges | **Administrateur** recommandé (règles de pare-feu, tables brutes, raccourcis) |
 
-Verify your toolchain:
+Vérifiez votre chaîne d'outils :
 
 ```powershell
 python --version      # Python 3.14.x
@@ -138,43 +141,37 @@ npm --version
 
 ## 4. Installation
 
-### 4.1 One-click installer (recommended)
+### 4.1 Installateur en un clic (recommandé)
 
-From an **elevated** PowerShell prompt in the project root:
+Depuis un prompt PowerShell **élevé** à la racine du projet :
 
 ```powershell
 .\scripts\install.ps1
 ```
 
-The script verifies Windows/Python/Node versions, creates the backend virtual
-environment, installs backend + frontend dependencies (including
-**framer-motion**, **i18next**, **react-i18next**), builds the frontend,
-registers a Windows Firewall exception for port 8000, and creates a desktop
-shortcut.
+Le script vérifie les versions de Windows/Python/Node, crée l'environnement virtuel backend, installe les dépendances backend et frontend (dont **framer-motion**, **i18next**, **react-i18next**), compile le frontend, enregistre une exception du Pare-feu Windows pour le port 8000 et crée un raccourci bureau.
 
-### 4.2 Manual installation — Backend
+### 4.2 Installation manuelle — Backend
 
 ```powershell
 cd backend
 
-# Create and activate a virtual environment
+# Créer et activer un environnement virtuel
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 
-# Upgrade pip, then install pinned dependencies
+# Mettre à jour pip, puis installer les dépendances épinglées
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-`requirements.txt` pins the stack, including **pydantic 2.14.4** and
-**pywin32 308**. After installing `pywin32`, run its post-install step so the
-`win32*` modules load correctly:
+`requirements.txt` épingle la pile, dont **pydantic 2.14.4** et **pywin32 308**. Après l'installation de `pywin32`, exécutez son étape post-installation afin que les modules `win32*` se chargent correctement :
 
 ```powershell
 .\.venv\Scripts\python.exe .\.venv\Scripts\pywin32_postinstall.py -install
 ```
 
-### 4.3 Manual installation — Frontend
+### 4.3 Installation manuelle — Frontend
 
 ```powershell
 cd frontend
@@ -182,18 +179,15 @@ cd frontend
 # npm
 npm install
 
-# or pnpm
+# ou pnpm
 pnpm install
 ```
 
-`npm install` pulls the full UI stack, including **framer-motion** (animation,
-transitions, custom cursor, counters), **i18next** + **react-i18next**
-(translations), **recharts**, **@tanstack/react-query**, **zustand**, and
-**react-hot-toast**.
+`npm install` tire la pile UI complète, dont **framer-motion** (animation, transitions, curseur personnalisé, compteurs), **i18next** + **react-i18next** (traductions), **recharts**, **@tanstack/react-query**, **zustand** et **react-hot-toast**.
 
-### 4.4 Configure the Vite dev proxy
+### 4.4 Configurer le proxy de dev Vite
 
-`frontend/vite.config.ts` already proxies `/api` to the backend:
+`frontend/vite.config.ts` proxifie déjà `/api` vers le backend :
 
 ```ts
 server: {
@@ -205,87 +199,81 @@ server: {
 }
 ```
 
-If your backend runs on a different host/port, update `target` accordingly (and
-keep it in sync with `BOUCLIER_PORT` / `BOUCLIER_CORS_ORIGINS`).
+Si votre backend tourne sur un hôte/port différent, mettez à jour `target` en conséquence (et gardez-le synchronisé avec `BOUCLIER_PORT` / `BOUCLIER_CORS_ORIGINS`).
 
 ---
 
-## 5. Running the Application
+## 5. Exécution de l'application
 
-Start the **backend** (from `backend/`, venv active):
+Démarrez le **backend** (depuis `backend/`, venv activé) :
 
 ```powershell
 uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
-# or simply:
+# ou simplement :
 python -m app.main
 ```
 
-Start the **frontend** (from `frontend/`, in a second terminal):
+Démarrez le **frontend** (depuis `frontend/`, dans un second terminal) :
 
 ```powershell
 npm run dev
 ```
 
-Open the dashboard at **http://127.0.0.1:5173**. The backend health check is
-available at **http://127.0.0.1:8000/health** and interactive API docs at
-**http://127.0.0.1:8000/docs**.
+Ouvrez le tableau de bord à **http://127.0.0.1:5173**. Le contrôle de santé du backend est disponible à **http://127.0.0.1:8000/health** et la documentation interactive de l'API à **http://127.0.0.1:8000/docs**.
 
-Convenience scripts:
+Scripts pratiques :
 
 ```powershell
-.\scripts\run_backend.ps1     # backend only
-.\scripts\run_frontend.ps1    # frontend only
-.\scripts\run.ps1             # both together
+.\scripts\run_backend.ps1     # backend uniquement
+.\scripts\run_frontend.ps1    # frontend uniquement
+.\scripts\run.ps1             # les deux ensemble
 ```
 
 ---
 
 ## 6. Configuration
 
-The backend is configured through **environment variables** (prefix
-`BOUCLIER_`) or a `.env` file placed in `backend/` (see
-`app/core/config.py`). All settings are optional and fall back to sensible
-defaults.
+Le backend se configure via des **variables d'environnement** (préfixe `BOUCLIER_`) ou un fichier `.env` placé dans `backend/` (voir `app/core/config.py`). Tous les paramètres sont optionnels avec des valeurs par défaut sensées.
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `BOUCLIER_APP_NAME` | `Bouclier Reseau` | Application name |
-| `BOUCLIER_APP_VERSION` | `1.1.0` | Application version |
-| `BOUCLIER_API_PREFIX` | `/api` | REST/WebSocket route prefix |
-| `BOUCLIER_DEBUG` | `true` | Debug mode (disables tray) |
-| `BOUCLIER_HOST` | `127.0.0.1` | Bind host |
-| `BOUCLIER_PORT` | `8000` | Bind port |
-| `BOUCLIER_RELOAD` | `false` | Uvicorn auto-reload |
-| `BOUCLIER_CORS_ORIGINS` | `localhost:3000,5173` | Allowed origins (JSON list) |
-| `BOUCLIER_DATA_DIR` | `backend/data` | Data directory |
-| `BOUCLIER_LOG_DIR` | `backend/logs` | Log directory |
-| `BOUCLIER_QUARANTINE_DIR` | `backend/quarantine` | Quarantine store |
-| `BOUCLIER_HISTORY_DB` | `backend/data/history.json` | History database |
-| `BOUCLIER_MONITOR_INTERVAL` | `2.0` | Seconds between scans |
-| `BOUCLIER_HISTORY_LIMIT` | `5000` | Retained snapshots |
-| `BOUCLIER_BANDWIDTH_WINDOW` | `30` | Bandwidth samples |
-| `BOUCLIER_DNS_CACHE_TTL` | `3600` | DNS cache TTL (s) |
-| `BOUCLIER_PORT_SCAN_THRESHOLD` | `50` | New ports before anomaly alert |
-| `BOUCLIER_LOG_LEVEL` | `INFO` | Logging level |
-| `BOUCLIER_LOG_MAX_BYTES` | `5242880` | Log rotation size |
-| `BOUCLIER_LOG_BACKUP_COUNT` | `5` | Rotated log files |
-| `BOUCLIER_VOICE_ENABLED` | `true` | Enable TTS alerts |
-| `BOUCLIER_VOICE_RATE` | `160` | TTS words per minute |
-| `BOUCLIER_VOICE_VOLUME` | `1.0` | TTS volume (0–1) |
-| `BOUCLIER_VOICE_NAME` | _(system default)_ | TTS voice name |
-| `BOUCLIER_FIREWALL_ENABLED` | `true` | Enable firewall management |
-| `BOUCLIER_REQUIRE_ADMIN` | `true` | Require admin for privileged ops |
-| `BOUCLIER_TRAY_ENABLED` | `true` | System tray integration |
-| `BOUCLIER_DASHBOARD_URL` | `http://127.0.0.1:5173` | Dashboard URL opened from tray |
+| Variable | Défaut | Description |
+|----------|--------|-------------|
+| `BOUCLIER_APP_NAME` | `Bouclier Reseau` | Nom de l'application |
+| `BOUCLIER_APP_VERSION` | `1.1.0` | Version de l'application |
+| `BOUCLIER_API_PREFIX` | `/api` | Préfixe des routes REST/WebSocket |
+| `BOUCLIER_DEBUG` | `true` | Mode débogage (désactive la barre) |
+| `BOUCLIER_HOST` | `127.0.0.1` | Hôte d'écoute |
+| `BOUCLIER_PORT` | `8000` | Port d'écoute |
+| `BOUCLIER_RELOAD` | `false` | Rechargement automatique Uvicorn |
+| `BOUCLIER_CORS_ORIGINS` | `localhost:3000,5173` | Origines autorisées (liste JSON) |
+| `BOUCLIER_DATA_DIR` | `backend/data` | Répertoire de données |
+| `BOUCLIER_LOG_DIR` | `backend/logs` | Répertoire de journaux |
+| `BOUCLIER_QUARANTINE_DIR` | `backend/quarantine` | Magasin de quarantaine |
+| `BOUCLIER_HISTORY_DB` | `backend/data/history.json` | Base de données d'historique |
+| `BOUCLIER_MONITOR_INTERVAL` | `2.0` | Secondes entre les scans |
+| `BOUCLIER_HISTORY_LIMIT` | `5000` | Instantanés conservés |
+| `BOUCLIER_BANDWIDTH_WINDOW` | `30` | Échantillons de bande passante |
+| `BOUCLIER_DNS_CACHE_TTL` | `3600` | TTL du cache DNS (s) |
+| `BOUCLIER_PORT_SCAN_THRESHOLD` | `50` | Nouveaux ports avant alerte d'anomalie |
+| `BOUCLIER_LOG_LEVEL` | `INFO` | Niveau de journalisation |
+| `BOUCLIER_LOG_MAX_BYTES` | `5242880` | Taille de rotation des journaux |
+| `BOUCLIER_LOG_BACKUP_COUNT` | `5` | Fichiers de journaux rotatés |
+| `BOUCLIER_VOICE_ENABLED` | `true` | Activer les alertes TTS |
+| `BOUCLIER_VOICE_RATE` | `160` | Mots par minute du TTS |
+| `BOUCLIER_VOICE_VOLUME` | `1.0` | Volume du TTS (0–1) |
+| `BOUCLIER_VOICE_NAME` | _(défaut système)_ | Nom de la voix TTS |
+| `BOUCLIER_FIREWALL_ENABLED` | `true` | Activer la gestion du pare-feu |
+| `BOUCLIER_REQUIRE_ADMIN` | `true` | Exiger l'admin pour les opérations privilégiées |
+| `BOUCLIER_TRAY_ENABLED` | `true` | Intégration à la barre système |
+| `BOUCLIER_DASHBOARD_URL` | `http://127.0.0.1:5173` | URL du tableau de bord ouverte depuis la barre |
 
-Frontend variables (Vite, `VITE_` prefix, e.g. in `frontend/.env`):
+Variables frontend (Vite, préfixe `VITE_`, ex. dans `frontend/.env`) :
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `VITE_WS_URL` | `ws://localhost:8000/api/ws` | WebSocket endpoint |
-| `VITE_API_URL` | _(uses proxy)_ | REST base URL override |
+| Variable | Défaut | Description |
+|----------|--------|-------------|
+| `VITE_WS_URL` | `ws://localhost:8000/api/ws` | Endpoint WebSocket |
+| `VITE_API_URL` | _(utilise le proxy)_ | Surchage de l'URL de base REST |
 
-Example `backend/.env`:
+Exemple de `backend/.env` :
 
 ```dotenv
 BOUCLIER_DEBUG=false
@@ -295,121 +283,99 @@ BOUCLIER_MONITOR_INTERVAL=2.0
 BOUCLIER_VOICE_ENABLED=true
 ```
 
-Runtime configuration can also be read/updated live via `GET /api/config` and
-`PUT /api/config`.
+La configuration à l'exécution peut aussi être lue/mise à jour en direct via `GET /api/config` et `PUT /api/config`.
 
 ---
 
-## 7. Features
+## 7. Fonctionnalités
 
-| Area | Description |
-|------|-------------|
-| **Dashboard** | At-a-glance stats, live bandwidth/connection charts, recent alerts. |
-| **Network Monitor** | Live connection table with process attribution, state, direction, DNS resolution; per-connection cards and charts; manual scan trigger; sortable columns. |
-| **Firewall** | List, create, and delete firewall rules (action, direction, protocol, port, program path). |
-| **Quarantine** | List quarantined items, restore, or delete permanently (optionally secure delete); drag-and-drop import; detail panel with SHA256, process and network context. |
-| **Alerts** | Alert feed with severity/ack filtering and acknowledgment; optional voice announcements. |
-| **Reports** | Historical connection snapshots and bandwidth reports. |
-| **Settings** | Live-editable configuration (monitor interval, voice, firewall, logging, CORS, language). |
-| **Internationalization** | Full French (default, 1000+ keys) + English UI with a sidebar language switcher; runtime switch persisted. |
-| **Help & tooltips** | Contextual, accessible help tooltips with rich content (title, description, shortcut, docs link), globally toggleable. |
-| **Custom cursor** | Spring-smoothed desktop cursor with `default` / `hover` / `click` / `text` states; auto-disabled on touch devices. |
-| **Animations** | Page transitions, scroll-reveal, animated counters, skeleton loaders, particle background, micro-interactions. |
-| **Accessibility** | Respects `prefers-reduced-motion`; ARIA roles/labels, keyboard navigation, screen-reader-only loaders. |
-| **System Tray** | Tray icon (non-debug) with dashboard, scan-now, toggle monitoring, firewall, quarantine, and settings actions. |
-| **Theming** | Light/dark/system theme toggle. |
+| Domaine | Description |
+|---------|-------------|
+| **Tableau de bord** | Statistiques en un coup d'œil, graphiques de bande passante/connexions en direct, alertes récentes. |
+| **Moniteur réseau** | Table de connexions en direct avec attribution de processus, état, direction, résolution DNS ; cartes et graphiques par connexion ; déclenchement manuel d'un scan ; colonnes triables. |
+| **Pare-feu** | Lister, créer et supprimer des règles de pare-feu (action, direction, protocole, port, chemin du programme). |
+| **Quarantaine** | Lister les éléments mis en quarantaine, restaurer ou supprimer définitivement (suppression sécurisée optionnelle) ; import par glisser-déposer ; panneau de détail avec SHA256, contexte processus et réseau. |
+| **Alertes** | Flux d'alertes avec filtres de gravité/accusé et accusé de réception ; annonces vocales optionnelles. |
+| **Rapports** | Instantanés historiques de connexions et rapports de bande passante. |
+| **Paramètres** | Configuration modifiable en direct (intervalle de surveillance, voix, pare-feu, journalisation, CORS, langue). |
+| **Internationalisation** | Interface entièrement en français (par défaut, 1000+ clés) + anglais avec sélecteur de langue dans la barre latérale ; changement à l'exécution persisté. |
+| **Aide et infobulles** | Infobulles d'aide contextuelles et accessibles avec contenu riche (titre, description, raccourci, lien de documentation), activables globalement. |
+| **Curseur personnalisé** | Curseur de bureau lissé par ressort avec états `default` / `hover` / `click` / `text` ; désactivé automatiquement sur les appareils tactiles. |
+| **Animations** | Transitions de page, révélation au défilement, compteurs animés, chargeurs squelette, arrière-plan de particules, micro-interactions. |
+| **Accessibilité** | Respecte `prefers-reduced-motion` ; rôles/étiquettes ARIA, navigation au clavier, chargeurs réservés aux lecteurs d'écran. |
+| **Barre système** | Icône dans la barre (hors débogage) avec actions tableau de bord, scan immédiat, bascule de la surveillance, pare-feu, quarantaine et paramètres. |
+| **Thèmes** | Bascule de thème clair/sombre/système. |
 
-REST endpoints (all under `/api`): `GET /connections`,
-`GET /connections/history`, `GET|POST /firewall/rules`,
-`DELETE /firewall/rules/{id}`, `GET /quarantine`, `POST /quarantine/restore`,
-`DELETE /quarantine/{id}`, `GET /alerts`, `POST /alerts/acknowledge`,
-`GET /stats`, `GET /stats/bandwidth`, `GET|PUT /config`, `POST /scan`.
+Endpoints REST (tous sous `/api`) : `GET /connections`, `GET /connections/history`, `GET|POST /firewall/rules`, `DELETE /firewall/rules/{id}`, `GET /quarantine`, `POST /quarantine/restore`, `DELETE /quarantine/{id}`, `GET /alerts`, `POST /alerts/acknowledge`, `GET /stats`, `GET /stats/bandwidth`, `GET|PUT /config`, `POST /scan`.
 
 ---
 
-## 8. Internationalization
+## 8. Internationalisation
 
-The UI is fully internationalized with **i18next** + **react-i18next**.
+L'interface est entièrement internationalisée avec **i18next** + **react-i18next**.
 
-- Default language: **French (`fr`)** — **1000+ keys** (`frontend/src/i18n/resources/fr.json`).
-- Fallback language: **English (`en`)** (`frontend/src/i18n/resources/en.json`).
-- Initialization: `frontend/src/i18n/index.ts` (reads `localStorage.language`, defaults to `fr`).
-- **Language switcher**: `frontend/src/components/ui/LanguageSwitcher.tsx`, embedded in the **Sidebar**
-  (flag grid 🇬🇧 / 🇫🇷, `aria-pressed`, animated). The choice persists in `localStorage`.
-- All pages, navigation, settings, tooltips and help content resolve strings through `t()`.
+- Langue par défaut : **français (`fr`)** — **1000+ clés** (`frontend/src/i18n/resources/fr.json`).
+- Langue de repli : **anglais (`en`)** (`frontend/src/i18n/resources/en.json`).
+- Initialisation : `frontend/src/i18n/index.ts` (lit `localStorage.language`, par défaut `fr`).
+- **Sélecteur de langue** : `frontend/src/components/ui/LanguageSwitcher.tsx`, intégré dans la **barre latérale** (grille de drapeaux 🇬🇧 / 🇫🇷, `aria-pressed`, animé). Le choix persiste dans `localStorage`.
+- Toutes les pages, la navigation, les paramètres, les infobulles et le contenu d'aide résolvent leurs chaînes via `t()`.
 
-To add a language:
+Pour ajouter une langue :
 
-1. Copy `frontend/src/i18n/resources/fr.json` to `<lang>.json` and translate all values.
-2. Register the resource in `frontend/src/i18n/index.ts` (add to the `resources` map).
-3. Add the language to the `LANGS` array in `LanguageSwitcher.tsx`.
-4. Update this section.
-
----
-
-## 9. Accessibility
-
-Bouclier Réseau aims for WCAG-conscious behaviour across the UI:
-
-- **Reduced motion**: a global `@media (prefers-reduced-motion: reduce)` rule
-  disables/shortens CSS animations and transitions, and JS-driven motion
-  (page transitions, particle background, scroll-reveal, animated counters)
-  checks `prefers-reduced-motion` and renders a static / immediate state.
-- **Keyboard & focus**: interactive elements are reachable by keyboard with
-  visible focus; the custom cursor never interferes with focus rings.
-- **ARIA**: navigation uses `role`/`aria-current`, the language switcher and
-  theme toggle expose `aria-pressed`, tooltips wire `aria-describedby`, and
-  loading skeletons use `role="status"` / `aria-live` / `aria-busy`.
-- **Screen readers**: decorative canvases are `aria-hidden`, and loaders
-  include screen-reader-only status text.
+1. Copiez `frontend/src/i18n/resources/fr.json` en `<lang>.json` et traduisez toutes les valeurs.
+2. Enregistrez la ressource dans `frontend/src/i18n/index.ts` (ajoutez-la à la map `resources`).
+3. Ajoutez la langue au tableau `LANGS` dans `LanguageSwitcher.tsx`.
+4. Mettez à jour cette section.
 
 ---
 
-## 10. Visual Design & Motion
+## 9. Accessibilité
 
-The interface is a dark, glassmorphic security console with a layered motion
-system (all motion respects reduced-motion preferences):
+Bouclier Réseau vise un comportement conscient des WCAG dans toute l'interface :
 
-- **Particle background** — `ParticleNetwork` canvas with DPR-aware rendering,
-  spatial-grid neighbour search, offscreen glow sprites, and tab-visibility
-  pausing.
-- **Page transitions** — route changes fade/slide/blur via `AnimatePresence`.
-- **Scroll animations** — `Reveal` + `useScrollReveal` (IntersectionObserver)
-  fade/slide content in as it enters the viewport.
-- **Animated counters** — `AnimatedCounter` eases numbers up with `requestAnimationFrame`.
-- **Skeleton loaders** — `Skeleton` primitives and `PageLoader` layout variants
-  (dashboard / table / charts / list / form) minimise layout shift.
-- **Glassmorphism** — `glass`, `glass-strong`, `glass-card` utilities layer
-  backdrop blur, translucent fills, and subtle borders.
-- **Custom cursor** — `CustomCursor` spring ring + dot with contextual states.
-- **Micro-interactions** — hover/active/focus transitions, stagger delays,
-  status pulses, glow/shake feedback, and animated network flows.
+- **Mouvement réduit** : une règle globale `@media (prefers-reduced-motion: reduce)` désactive/raccourcit les animations et transitions CSS, et le mouvement piloté par JS (transitions de page, arrière-plan de particules, révélation au défilement, compteurs animés) vérifie `prefers-reduced-motion` et affiche un état statique/immédiat.
+- **Clavier et focus** : les éléments interactifs sont atteignables au clavier avec un focus visible ; le curseur personnalisé n'interfère jamais avec les anneaux de focus.
+- **ARIA** : la navigation utilise `role`/`aria-current`, le sélecteur de langue et la bascule de thème exposent `aria-pressed`, les infobulles câblent `aria-describedby`, et les squelettes de chargement utilisent `role="status"` / `aria-live` / `aria-busy`.
+- **Lecteurs d'écran** : les canevas décoratifs sont `aria-hidden`, et les chargeurs incluent du texte de statut réservé aux lecteurs d'écran.
 
 ---
 
-## 11. WebSocket API
+## 10. Design visuel et motion
 
-**Endpoint:** `ws://<host>:8000/api/ws` (default `ws://localhost:8000/api/ws`).
+L'interface est une console de sécurité sombre et glassmorphique avec un système de motion en couches (tout le mouvement respecte les préférences de mouvement réduit) :
 
-The server validates the `Origin` header against the configured CORS origins
-(`localhost:5173`, `127.0.0.1:5173`, `localhost:3000`, `127.0.0.1:3000`) and
-closes with code `4008` on mismatch. On connect it immediately sends an initial
-snapshot, then streams updates on every monitor tick.
+- **Arrière-plan de particules** — canevas `ParticleNetwork` avec rendu conscient du DPR, recherche de voisins par grille spatiale, sprites de lueur hors écran et mise en pause selon la visibilité de l'onglet.
+- **Transitions de page** — les changements de route s'estompent/glissent/floutent via `AnimatePresence`.
+- **Animations de défilement** — `Reveal` + `useScrollReveal` (IntersectionObserver) font apparaître le contenu lorsqu'il entre dans le viewport.
+- **Compteurs animés** — `AnimatedCounter` fait monter les nombres avec `requestAnimationFrame`.
+- **Chargeurs squelette** — primitives `Skeleton` et variantes de mise en page `PageLoader` (tableau de bord / tableau / graphiques / liste / formulaire) minimisent le décalage de mise en page.
+- **Glassmorphism** — les utilitaires `glass`, `glass-strong`, `glass-card` superposent flou d'arrière-plan, remplissages translucides et bordures subtiles.
+- **Curseur personnalisé** — anneau + point à ressort `CustomCursor` avec états contextuels.
+- **Micro-interactions** — transitions au survol/actif/focus, délais en cascade, impulsions de statut, retour lumineux/secousse et flux réseau animés.
+- **Aides au survol** — infobulles riches (titre, description, raccourci, lien de documentation) sur toute l'application, activables globalement.
+- **Curseur souris cyberpunk sci-fi** — réticule rotatif, halo et traînée de particules.
 
-### Message types
+---
 
-| Type | Direction | Payload | Description |
-|------|-----------|---------|-------------|
-| `snapshot` | server → client | `{ connections: NetworkConnection[] }` | Initial full connection list sent on connect. |
-| `update` | server → client | `{ connections: NetworkConnection[], stats: SystemStats }` | Periodic refresh from the monitor loop. |
-| `alert` | server → client | `{ alert: Alert }` | Anomaly/threat alert (e.g. port anomaly). |
-| `ping` / `pong` | client ↔ server | `{ timestamp }` | Keep-alive / heartbeat. |
-| `config` | server → client | `{ payload: AppConfig }` | Configuration change notification. |
+## 11. API WebSocket
 
-Clients may send `pong` (and any text to keep the socket alive); the server
-does not require inbound messages. The frontend auto-reconnects after 2 s.
+**Endpoint :** `ws://<host>:8000/api/ws` (par défaut `ws://localhost:8000/api/ws`).
 
-Example client (browser):
+Le serveur valide l'en-tête `Origin` par rapport aux origines CORS configurées (`localhost:5173`, `127.0.0.1:5173`, `localhost:3000`, `127.0.0.1:3000`) et ferme avec le code `4008` en cas d'inadéquation. À la connexion, il envoie immédiatement un instantané initial, puis diffuse des mises à jour à chaque tick du moniteur.
+
+### Types de messages
+
+| Type | Direction | Charge utile | Description |
+|------|-----------|--------------|-------------|
+| `snapshot` | serveur → client | `{ connections: NetworkConnection[] }` | Liste complète initiale des connexions envoyée à la connexion. |
+| `update` | serveur → client | `{ connections: NetworkConnection[], stats: SystemStats }` | Rafraîchissement périodique depuis la boucle du moniteur. |
+| `alert` | serveur → client | `{ alert: Alert }` | Alerte d'anomalie/menace (ex. anomalie de port). |
+| `ping` / `pong` | client ↔ serveur | `{ timestamp }` | Keep-alive / battement de cœur. |
+| `config` | serveur → client | `{ payload: AppConfig }` | Notification de changement de configuration. |
+
+Les clients peuvent envoyer `pong` (et tout texte pour garder la socket active) ; le serveur ne requiert aucun message entrant. Le frontend se reconnecte automatiquement après 2 s.
+
+Exemple de client (navigateur) :
 
 ```js
 const ws = new WebSocket('ws://localhost:8000/api/ws')
@@ -422,101 +388,87 @@ ws.onmessage = (e) => {
 
 ---
 
-## 12. Troubleshooting
+## 12. Dépannage
 
-**WebSocket connection fails / closes with 4008**
-The `Origin` must match an allowed origin. Ensure the frontend runs on
-`localhost:5173` (or add your origin to `BOUCLIER_CORS_ORIGINS` and the
-allowed list in `routes.py`). Verify `VITE_WS_URL` points to the correct host
-and that the backend is running.
+**La connexion WebSocket échoue / se ferme avec 4008**
+L'`Origin` doit correspondre à une origine autorisée. Assurez-vous que le frontend tourne sur `localhost:5173` (ou ajoutez votre origine à `BOUCLIER_CORS_ORIGINS` et à la liste autorisée dans `routes.py`). Vérifiez que `VITE_WS_URL` pointe vers le bon hôte et que le backend est démarré.
 
-**Port already in use (8000 or 5173)**
-Change the backend port with `BOUCLIER_PORT` (and update the Vite proxy
-`target` / `VITE_WS_URL`), or free the port:
+**Port déjà utilisé (8000 ou 5173)**
+Changez le port du backend avec `BOUCLIER_PORT` (et mettez à jour la cible du proxy Vite / `VITE_WS_URL`), ou libérez le port :
 
 ```powershell
 Get-NetTCPConnection -LocalPort 8000 | Select-Object OwningProcess
 Stop-Process -Id <pid>
 ```
 
-**`pydantic-core` / `pydantic` import or build errors**
-Confirm the pinned version is installed inside the venv:
+**Erreurs d'import ou de build `pydantic-core` / `pydantic`**
+Confirmez que la version épinglée est installée dans le venv :
 
 ```powershell
 .\.venv\Scripts\python.exe -c "import pydantic; print(pydantic.VERSION)"
 ```
 
-If a wheel is missing for your Python build, recreate the venv with a matching
-Python (3.14 recommended) and reinstall. Avoid mixing global and venv packages.
+Si une wheel manque pour votre build Python, recréez le venv avec un Python correspondant (3.14 recommandé) et réinstallez. Évitez de mélanger les paquets globaux et ceux du venv.
 
 **`pywin32` / `win32api` ImportError**
-Run the post-install step:
+Exécutez l'étape post-installation :
 
 ```powershell
 .\.venv\Scripts\python.exe .\.venv\Scripts\pywin32_postinstall.py -install
 ```
 
-**Access denied reading connections / firewall rules**
-Run the backend (and installer) **as Administrator**; `psutil` and firewall
-management require elevation.
+**Accès refusé en lecture des connexions / règles de pare-feu**
+Lancez le backend (et l'installateur) **en tant qu'Administrateur** ; `psutil` et la gestion du pare-feu nécessitent l'élévation.
 
-**Frontend shows no data**
-Confirm the backend `/health` responds, the Vite proxy targets the right port,
-and the WebSocket is connected (see browser console logs from
-`WebSocketProvider`).
+**Le frontend n'affiche aucune donnée**
+Confirmez que `/health` du backend répond, que le proxy Vite cible le bon port et que le WebSocket est connecté (voir les journaux de la console du navigateur depuis `WebSocketProvider`).
 
-**Language switch does not persist / UI stays in English**
-The app defaults to **French**. Use the **language switcher in the sidebar** to
-change language; the choice is stored under `localStorage.language`. Clear that
-key (or use a private window) to reset to the French default.
+**Le changement de langue ne persiste pas / l'interface reste en anglais**
+L'application est par défaut en **français**. Utilisez le **sélecteur de langue dans la barre latérale** pour changer de langue ; le choix est stocké sous `localStorage.language`. Effacez cette clé (ou utilisez une fenêtre privée) pour revenir au défaut français.
 
-**Animations or cursor feel wrong / unwanted**
-The app honours `prefers-reduced-motion` (enable "Reduce motion" in Windows
-Settings to disable animations). The custom cursor is automatically disabled on
-touch / coarse-pointer devices. Help tooltips can be toggled from the Help
-settings (persisted in `localStorage.helpEnabled`).
+**Les animations ou le curseur semblent incorrects / indésirables**
+L'application honore `prefers-reduced-motion` (activez « Réduire le mouvement » dans les paramètres Windows pour désactiver les animations). Le curseur personnalisé est automatiquement désactivé sur les appareils tactiles / pointeurs grossiers. Les infobulles d'aide peuvent être basculées depuis les paramètres d'aide (persistés dans `localStorage.helpEnabled`).
 
 ---
 
-## 13. Development
+## 13. Développement
 
 ### Backend
 
 ```powershell
 cd backend
 .\.venv\Scripts\Activate.ps1
-uvicorn app.main:app --reload        # run with hot reload
-pytest                               # run tests
+uvicorn app.main:app --reload        # exécution avec rechargement à chaud
+pytest                               # exécuter les tests
 ruff check .                         # lint
-black --check .                      # format check
-mypy app                             # type check
+black --check .                      # vérification du formatage
+mypy app                             # vérification de types
 ```
 
 ### Frontend
 
 ```powershell
 cd frontend
-npm run dev        # dev server
-npm run build      # tsc + vite production build (outputs dist/)
-npm run preview    # preview production build
+npm run dev        # serveur de dev
+npm run build      # build de production tsc + vite (sortie dist/)
+npm run preview    # aperçu du build de production
 npm run lint       # eslint (max-warnings 0)
 npm run format     # prettier
 ```
 
-### Building a standalone Windows executable
+### Construire un exécutable Windows autonome
 
 ```powershell
 .\build_exe.ps1
 ```
 
-This uses PyInstaller (config in `pyproject.toml` / `bouclier.spec`) to produce
-a one-file GUI executable bundling the backend and the built `frontend/dist`.
+Cela utilise PyInstaller (config dans `pyproject.toml` / `bouclier.spec`) pour produire un exécutable GUI one-file regroupant le backend et le `frontend/dist` compilé.
 
 ---
 
-## 14. License
+## 14. Licence
 
-Released under the **MIT License**.
+Publié sous la **licence MIT**.
 
 ```
 MIT License
