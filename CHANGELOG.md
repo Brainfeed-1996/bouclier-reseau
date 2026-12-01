@@ -17,8 +17,15 @@ Le format s'inspire de Keep a Changelog et du versionnage sémantique.
 - Passe de performance de l'interface: suppression du flou (blur) dans les transitions de page, animations des graphiques Recharts desactivees, reduction des backdrop-filter et animations CSS lourdes, ParticleNetwork desactive par defaut (opt-in) et curseur minimal sans animation — application plus fluide et moins gourmande.
 
 ### Corrigé
+- Curseur de souris remis au curseur natif du système (code cyberpunk complet conservé en commentaires) pour éviter tout bug.
+- Page Paramètres : affichage corrigé (l'en-tête et les onglets s'affichent toujours, contenu avec squelette si la config n'est pas encore chargée), accès config sécurisés.
+- Thème clair / sombre : ajout d'un thème clair complet (variables + utilitaires) et mode par défaut sombre ; le sélecteur de thème fonctionne.
+- Rapports : l'aperçu réagit aux choix (type/modèle/dates/format) et les boutons de téléchargement produisent de vrais fichiers (CSV/JSON via Blob, PDF via impression).
+- Quarantaine : l'import de fichier (.json/.csv) fonctionne (FileReader, parsing, ajout au store, toast).
+- Sélecteurs / tris : les barres déroulantes sont correctement contrôlées (valeur réelle, remise à "tous") et le tri des colonnes fonctionne dans toute l'application.
+- Barre latérale : infobulles d'aide au survol fiables (non rognées) en mode réduit et étendu.
+- Dashboard : actions et détails cliquables opérationnels, accès données sécurisés.
 - Page Network Monitor : correction de l'erreur « Cannot access 'getValue' before initialization » (TDZ) dans ConnectionTable.
-- Suppression de l'avertissement d'animation borderRadius du curseur.
 
 ### Vérifié
 - Build frontend (tsc + vite build) réussi.
