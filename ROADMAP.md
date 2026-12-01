@@ -19,7 +19,7 @@
 | Language switcher | Complete | Sidebar grid switcher (🇬🇧 / 🇫🇷) with `aria-pressed`, animated, persisted |
 | Help / tooltip system | Complete | `HelpTooltip` + `HelpContext` — rich content (title, description, shortcut, docs link), i18n-resolved, `aria-describedby`, globally toggleable ; appliqués généreusement sur TOUTES les pages et composants (Dashboard, Network, Firewall, Quarantine, Alerts, Reports, Settings, barre latérale, tableaux, graphiques) |
 | Hover help (tooltips) | Complete | Rich animated tooltips (titre + description FR) on every interactive element across all pages |
-| Custom cursor | Complete | `CustomCursor` — cyberpunk sci-fi réticule segmenté rotatif, halo lumineux, noyau néon, traînée de particules ; états `default` / `hover` / `click` / `text` ; désactivé sur tactile / coarse pointers |
+| Custom cursor | Complete | Canvas-based (un seul canvas + une boucle requestAnimationFrame, aucun re-render React par frame) — réticule cyberpunk rotatif, halo, noyau néon et traînée de particules; léger et fluide; désactivé sur tactile / pointeur grossier / reduced-motion |
 | Particle background | Complete | `ParticleNetwork` canvas — DPR-aware, spatial-grid neighbour search, offscreen sprites, pauses when tab hidden, static frame under reduced-motion |
 | Page transitions | Complete | `AnimatePresence` route transitions (fade + slide + blur) in `App.tsx`, reduced-motion aware |
 | Scroll animations | Complete | `Reveal` + `useScrollReveal` (IntersectionObserver), reduced-motion aware |
@@ -120,6 +120,7 @@
 - Tooltips riches ajoutés sur toutes les pages/composants via 6 agents parallèles
 - Curseur cyberpunk réécrit (réticule segmenté rotatif, halo, noyau néon, traînée particules)
 - Correction du bug TDZ `getValue` dans `ConnectionTable`
+- Curseur réécrit en canvas (un seul canvas, une boucle rAF, zéro setState par frame) pour une fluidité et une consommation CPU/GPU minimales, tout en conservant le style cyberpunk sci-fi.
 - Build `tsc` + `vite` OK
 
 ### Tooling / packaging
