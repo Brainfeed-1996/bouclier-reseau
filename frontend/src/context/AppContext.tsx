@@ -1,0 +1,289 @@
+import React, { createContext, useContext, useReducer, useEffect, useCallback } from 'react'
+import type {
+  NetworkConnection,
+  FirewallRule,
+  QuarantineItem,
+  Alert,
+  NetworkStats,
+  AppConfig,
+  SystemStats,
+} from '@/types'
+
+interface AppState {
+  connections: NetworkConnection[]
+  firewallRules: FirewallRule[]
+  quarantineItems: QuarantineItem[]
+  alerts: Alert[]
+  stats: NetworkStats | null
+  systemStats: SystemStats | null
+  config: AppConfig | null
+  isLoading: boolean
+  error: string | null
+  selectedConnection: NetworkConnection | null
+  selectedRule: FirewallRule | null
+  selectedQuarantineItem: QuarantineItem | null
+}
+
+type AppAction =
+  | { type: 'SET_CONNECTIONS'; payload: NetworkConnection[] }
+  | { type: 'ADD_CONNECTION'; payload: NetworkConnection }
+  | { type: 'UPDATE_CONNECTION'; payload: NetworkConnection }
+  | { type: 'REMOVE_CONNECTION'; payload: string }
+  | { type: 'SET_FIREWALL_RULES'; payload: FirewallRule[] }
+  | { type: 'ADD_FIREWALL_RULE'; payload: FirewallRule }
+  | { type: 'UPDATE_FIREWALL_RULE'; payload: FirewallRule }
+  | { type: 'REMOVE_FIREWALL_RULE'; payload: string }
+  | { type: 'SET_QUARANTINE_ITEMS'; payload: QuarantineItem[] }
+  | { type: 'ADD_QUARANTINE_ITEM'; payload: QuarantineItem }
+  | { type: 'UPDATE_QUARANTINE_ITEM'; payload: QuarantineItem }
+  | { type: 'REMOVE_QUARANTINE_ITEM'; payload: string }
+  | { type: 'SET_ALERTS'; payload: Alert[] }
+  | { type: 'ADD_ALERT'; payload: Alert }
+  | { type: 'ACKNOWLEDGE_ALERT'; payload: string }
+  | { type: 'DISMISS_ALERT'; payload: string }
+  | { type: 'SET_STATS'; payload: NetworkStats }
+  | { type: 'SET_SYSTEM_STATS'; payload: SystemStats }
+  | { type: 'SET_CONFIG'; payload: AppConfig }
+  | { type: 'UPDATE_CONFIG'; payload: Partial<AppConfig> }
+  | { type: 'SET_LOADING'; payload: boolean }
+  | { type: 'SET_ERROR'; payload: string | null }
+  | { type: 'SET_SELECTED_CONNECTION'; payload: NetworkConnection | null }
+  | { type: 'SET_SELECTED_RULE'; payload: FirewallRule | null }
+  | { type: 'SET_SELECTED_QUARANTINE_ITEM'; payload: QuarantineItem | null }
+  | { type: 'CLEAR_ALERTS' }
+
+const initialState: AppState = {
+  connections: [],
+  firewallRules: [],
+  quarantineItems: [],
+  alerts: [],
+  stats: null,
+  systemStats: null,
+  config: null,
+  isLoading: true,
+  error: null,
+  selectedConnection: null,
+  selectedRule: null,
+  selectedQuarantineItem: null,
+}
+
+function appReducer(state: AppState, action: AppAction): AppState {
+  switch (action.type) {
+    case 'SET_CONNECTIONS':
+      return { ...state, connections: action.payload, isLoading: false }
+    case 'ADD_CONNECTION':
+      return { ...state, connections: [action.payload, ...state.connections.slice(0, 999)] }
+    case 'UPDATE_CONNECTION':
+      return {
+        ...state,
+        connections: state.connections.map(c => c.id === action.payload.id ? action.payload : c),
+        selectedConnection: state.selectedConnection?.id === action.payload.id ? action.payload : state.selectedConnection,
+      }
+    case 'REMOVE_CONNECTION':
+      return {
+        ...state,
+        connections: state.connections.filter(c => c.id !== action.payload),
+        selectedConnection: state.selectedConnection?.id === action.payload ? null : state.selectedConnection,
+      }
+    case 'SET_FIREWALL_RULES':
+      return { ...state, firewallRules: action.payload }
+    case 'ADD_FIREWALL_RULE':
+      return { ...state, firewallRules: [...state.firewallRules, action.payload].sort((a, b) => a.priority - b.priority) }
+    case 'UPDATE_FIREWALL_RULE':
+      return {
+        ...state,
+        firewallRules: state.firewallRules.map(r => r.id === action.payload.id ? action.payload : r).sort((a, b) => a.priority - b.priority),
+        selectedRule: state.selectedRule?.id === action.payload.id ? action.payload : state.selectedRule,
+      }
+    case 'REMOVE_FIREWALL_RULE':
+      return {
+        ...state,
+        firewallRules: state.firewallRules.filter(r => r.id !== action.payload),
+        selectedRule: state.selectedRule?.id === action.payload ? null : state.selectedRule,
+      }
+    case 'SET_QUARANTINE_ITEMS':
+      return { ...state, quarantineItems: action.payload }
+    case 'ADD_QUARANTINE_ITEM':
+      return { ...state, quarantineItems: [action.payload, ...state.quarantineItems] }
+    case 'UPDATE_QUARANTINE_ITEM':
+      return {
+        ...state,
+        quarantineItems: state.quarantineItems.map(i => i.id === action.payload.id ? action.payload : i),
+        selectedQuarantineItem: state.selectedQuarantineItem?.id === action.payload.id ? action.payload : state.selectedQuarantineItem,
+      }
+    case 'REMOVE_QUARANTINE_ITEM':
+      return {
+        ...state,
+        quarantineItems: state.quarantineItems.filter(i => i.id !== action.payload),
+        selectedQuarantineItem: state.selectedQuarantineItem?.id === action.payload ? null : state.selectedQuarantineItem,
+      }
+    case 'SET_ALERTS':
+      return { ...state, alerts: action.payload }
+    case 'ADD_ALERT':
+      return { ...state, alerts: [action.payload, ...state.alerts.slice(0, 499)] }
+    case 'ACKNOWLEDGE_ALERT':
+      return { ...state, alerts: state.alerts.map(a => a.id === action.payload ? { ...a, acknowledged: true } : a) }
+    case 'DISMISS_ALERT':
+      return { ...state, alerts: state.alerts.map(a => a.id === action.payload ? { ...a, dismissed: true } : a) }
+    case 'CLEAR_ALERTS':
+      return { ...state, alerts: [] }
+    case 'SET_STATS':
+      return { ...state, stats: action.payload }
+    case 'SET_SYSTEM_STATS':
+      return { ...state, systemStats: action.payload }
+    case 'SET_CONFIG':
+      return { ...state, config: action.payload }
+    case 'UPDATE_CONFIG':
+      return { ...state, config: state.config ? { ...state.config, ...action.payload } : null }
+    case 'SET_LOADING':
+      return { ...state, isLoading: action.payload }
+    case 'SET_ERROR':
+      return { ...state, error: action.payload, isLoading: false }
+    case 'SET_SELECTED_CONNECTION':
+      return { ...state, selectedConnection: action.payload }
+    case 'SET_SELECTED_RULE':
+      return { ...state, selectedRule: action.payload }
+    case 'SET_SELECTED_QUARANTINE_ITEM':
+      return { ...state, selectedQuarantineItem: action.payload }
+    default:
+      return state
+  }
+}
+
+const AppContext = createContext<{
+  state: AppState
+  dispatch: React.Dispatch<AppAction>
+  fetchData: () => Promise<void>
+  acknowledgeAlert: (id: string) => void
+  dismissAlert: (id: string) => void
+  clearAlerts: () => void
+} | null>(null)
+
+export function AppProvider({ children }: { children: React.ReactNode }) {
+  const [state, dispatch] = useReducer(appReducer, initialState)
+
+  const fetchData = useCallback(async () => {
+    dispatch({ type: 'SET_LOADING', payload: true })
+    try {
+      const [connectionsRes, rulesRes, quarantineRes, alertsRes, statsRes, configRes] = await Promise.allSettled([
+        fetch('/api/connections').then(r => r.json()),
+        fetch('/api/firewall/rules').then(r => r.json()),
+        fetch('/api/quarantine').then(r => r.json()),
+        fetch('/api/alerts').then(r => r.json()),
+        fetch('/api/stats').then(r => r.json()),
+        fetch('/api/config').then(r => r.json()),
+      ])
+
+      if (connectionsRes.status === 'fulfilled') dispatch({ type: 'SET_CONNECTIONS', payload: connectionsRes.value })
+      if (rulesRes.status === 'fulfilled') dispatch({ type: 'SET_FIREWALL_RULES', payload: rulesRes.value })
+      if (quarantineRes.status === 'fulfilled') dispatch({ type: 'SET_QUARANTINE_ITEMS', payload: quarantineRes.value })
+      if (alertsRes.status === 'fulfilled') dispatch({ type: 'SET_ALERTS', payload: alertsRes.value })
+      if (statsRes.status === 'fulfilled') dispatch({ type: 'SET_STATS', payload: statsRes.value })
+      if (configRes.status === 'fulfilled') dispatch({ type: 'SET_CONFIG', payload: configRes.value })
+    } catch (error) {
+      dispatch({ type: 'SET_ERROR', payload: 'Failed to load data' })
+    }
+  }, [])
+
+  useEffect(() => {
+    fetchData()
+  }, [fetchData])
+
+  const acknowledgeAlert = useCallback((id: string) => {
+    dispatch({ type: 'ACKNOWLEDGE_ALERT', payload: id })
+  }, [])
+
+  const dismissAlert = useCallback((id: string) => {
+    dispatch({ type: 'DISMISS_ALERT', payload: id })
+  }, [])
+
+  const clearAlerts = useCallback(() => {
+    dispatch({ type: 'CLEAR_ALERTS' })
+  }, [])
+
+  return (
+    <AppContext.Provider value={{ state, dispatch, fetchData, acknowledgeAlert, dismissAlert, clearAlerts }}>
+      {children}
+    </AppContext.Provider>
+  )
+}
+
+export function useApp() {
+  const context = useContext(AppContext)
+  if (!context) {
+    throw new Error('useApp must be used within an AppProvider')
+  }
+  return context
+}
+
+export function useConnections() {
+  const { state, dispatch } = useApp()
+  return {
+    connections: state.connections,
+    selectedConnection: state.selectedConnection,
+    setConnections: (connections: NetworkConnection[]) => dispatch({ type: 'SET_CONNECTIONS', payload: connections }),
+    addConnection: (connection: NetworkConnection) => dispatch({ type: 'ADD_CONNECTION', payload: connection }),
+    updateConnection: (connection: NetworkConnection) => dispatch({ type: 'UPDATE_CONNECTION', payload: connection }),
+    removeConnection: (id: string) => dispatch({ type: 'REMOVE_CONNECTION', payload: id }),
+    setSelectedConnection: (connection: NetworkConnection | null) => dispatch({ type: 'SET_SELECTED_CONNECTION', payload: connection }),
+  }
+}
+
+export function useFirewallRules() {
+  const { state, dispatch } = useApp()
+  return {
+    rules: state.firewallRules,
+    selectedRule: state.selectedRule,
+    setRules: (rules: FirewallRule[]) => dispatch({ type: 'SET_FIREWALL_RULES', payload: rules }),
+    addRule: (rule: FirewallRule) => dispatch({ type: 'ADD_FIREWALL_RULE', payload: rule }),
+    updateRule: (rule: FirewallRule) => dispatch({ type: 'UPDATE_FIREWALL_RULE', payload: rule }),
+    removeRule: (id: string) => dispatch({ type: 'REMOVE_FIREWALL_RULE', payload: id }),
+    setSelectedRule: (rule: FirewallRule | null) => dispatch({ type: 'SET_SELECTED_RULE', payload: rule }),
+  }
+}
+
+export function useQuarantine() {
+  const { state, dispatch } = useApp()
+  return {
+    items: state.quarantineItems,
+    selectedItem: state.selectedQuarantineItem,
+    setItems: (items: QuarantineItem[]) => dispatch({ type: 'SET_QUARANTINE_ITEMS', payload: items }),
+    addItem: (item: QuarantineItem) => dispatch({ type: 'ADD_QUARANTINE_ITEM', payload: item }),
+    updateItem: (item: QuarantineItem) => dispatch({ type: 'UPDATE_QUARANTINE_ITEM', payload: item }),
+    removeItem: (id: string) => dispatch({ type: 'REMOVE_QUARANTINE_ITEM', payload: id }),
+    setSelectedItem: (item: QuarantineItem | null) => dispatch({ type: 'SET_SELECTED_QUARANTINE_ITEM', payload: item }),
+  }
+}
+
+export function useAlerts() {
+  const { state, dispatch } = useApp()
+  return {
+    alerts: state.alerts,
+    unreadCount: state.alerts.filter(a => !a.acknowledged && !a.dismissed).length,
+    criticalCount: state.alerts.filter(a => a.severity === 'critical' && !a.dismissed).length,
+    setAlerts: (alerts: Alert[]) => dispatch({ type: 'SET_ALERTS', payload: alerts }),
+    addAlert: (alert: Alert) => dispatch({ type: 'ADD_ALERT', payload: alert }),
+    acknowledgeAlert: (id: string) => dispatch({ type: 'ACKNOWLEDGE_ALERT', payload: id }),
+    dismissAlert: (id: string) => dispatch({ type: 'DISMISS_ALERT', payload: id }),
+    clearAlerts: () => dispatch({ type: 'CLEAR_ALERTS' }),
+  }
+}
+
+export function useStats() {
+  const { state } = useApp()
+  return {
+    stats: state.stats,
+    systemStats: state.systemStats,
+    setStats: (stats: NetworkStats) => useApp().dispatch({ type: 'SET_STATS', payload: stats }),
+    setSystemStats: (stats: SystemStats) => useApp().dispatch({ type: 'SET_SYSTEM_STATS', payload: stats }),
+  }
+}
+
+export function useConfig() {
+  const { state, dispatch } = useApp()
+  return {
+    config: state.config,
+    setConfig: (config: AppConfig) => dispatch({ type: 'SET_CONFIG', payload: config }),
+    updateConfig: (config: Partial<AppConfig>) => dispatch({ type: 'UPDATE_CONFIG', payload: config }),
+  }
+}
