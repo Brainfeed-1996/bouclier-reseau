@@ -1014,6 +1014,7 @@ export default function Quarantine() {
   const [secureDeleteAllOpen, setSecureDeleteAllOpen] = useState(false)
   const [secureMethod, setSecureMethod] = useState<string>('dod-5220')
   const [isDragging, setIsDragging] = useState(false)
+  const fileInputRef = useRef<HTMLInputElement>(null)
   const prevCount = useRef(items.length)
 
   const refresh = useCallback(async () => {
@@ -1233,6 +1234,67 @@ export default function Quarantine() {
     await handleSecureDelete(ids, secureMethod !== 'single-pass')
   }
 
+  const handleImport = useCallback(async (file: File) => {
+    try {
+      const text = await file.text()
+      let parsed: unknown
+
+      if (file.name.endsWith('.json')) {
+        parsed = JSON.parse(text)
+      } else if (file.name.endsWith('.csv')) {
+        const lines = text.trim().split('\n')
+        if (lines.length < 2) throw new Error('CSV must have at least a header and one data row')
+        const headers = lines[0].split(',').map((h) => h.trim().replace(/^"|"$/g, ''))
+        parsed = lines.slice(1).map((line) => {
+          const values = line.split(',').map((v) => v.trim().replace(/^"|"$/g, ''))
+          const obj: Record<string, string> = {}
+          headers.forEach((h, i) => { obj[h] = values[i] ?? '' })
+          return obj
+        })
+      } else {
+        throw new Error('Unsupported file type. Use .json or .csv')
+      }
+
+      const rawItems = Array.isArray(parsed) ? parsed : (parsed as Record<string, unknown>).items
+      if (!Array.isArray(rawItems)) throw new Error('Invalid format: expected array or {items: [...]}')
+
+      const now = new Date()
+      const newItems: QuarantineItem[] = rawItems.map((raw: Record<string, unknown>, idx: number) => ({
+        id: `import-${Date.now()}-${idx}`,
+        fileName: (raw.fileName as string) || (raw.name as string) || `imported-${idx}`,
+        originalLocation: (raw.originalLocation as string) || (raw.path as string) || 'Unknown',
+        filePath: (raw.filePath as string) || (raw.path as string) || 'Unknown',
+        quarantinedAt: raw.quarantinedAt ? new Date(raw.quarantinedAt as string) : now,
+        detectedAt: raw.detectedAt ? new Date(raw.detectedAt as string) : now,
+        fileSize: Number(raw.fileSize ?? raw.size ?? 0),
+        severity: (raw.severity as QuarantineSeverity) || 'low',
+        threatType: (raw.threatType as QuarantineItem['threatType']) || 'suspicious',
+        threatName: (raw.threatName as string) || (raw.name as string) || 'Imported threat',
+        processName: (raw.processName as string) || undefined,
+        processId: raw.processId ? Number(raw.processId) : undefined,
+        reason: (raw.reason as string) || 'Imported from file',
+        sha256: (raw.sha256 as string) || (raw.fileHash as string) || '',
+        fileHash: (raw.fileHash as string) || (raw.sha256 as string) || '',
+        engineVersion: (raw.engineVersion as string) || 'imported',
+        signature: (raw.signature as string) || 'imported',
+        canRestore: false,
+        isFalsePositive: false,
+        scanResults: [],
+      }))
+
+      setItems([...items, ...newItems])
+      success(`Imported ${newItems.length} item(s) from ${file.name}`)
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to import file'
+      toastError(msg)
+      console.error('[Quarantine] Import failed:', err)
+    } finally {
+      if (fileInputRef.current) fileInputRef.current.value = ''
+    }
+  }, [setItems, items, success, toastError])
+
+  const openFilePicker = () => fileInputRef.current?.click()
+
   const topTypes = useMemo(() => {
     return Object.entries(stats.byType)
       .sort(([, a], [, b]) => b - a)
@@ -1251,6 +1313,14 @@ export default function Quarantine() {
   return (
     <div className="min-h-full bg-background-dark">
       <GlobalDropBanner visible={isDragging} />
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".json,.csv"
+        onChange={(e) => e.target.files?.[0] && handleImport(e.target.files[0])}
+        className="hidden"
+        aria-label="Import quarantine items"
+      />
 
       <div className="relative z-10 max-w-7xl mx-auto px-4 py-6">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6 animate-fade-in">
@@ -1428,7 +1498,7 @@ export default function Quarantine() {
             {loading ? (
               loadingView
             ) : filtered.length === 0 ? (
-              <EmptyState onImport={() => {}} />
+              <EmptyState onImport={openFilePicker} />
             ) : (
               <Card variant="glass" padding="none" className="overflow-hidden animate-fade-in">
                 <div className="overflow-x-auto border-b border-border-dark">
