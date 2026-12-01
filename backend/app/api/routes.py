@@ -1,0 +1,270 @@
+"""REST API and WebSocket routes for the Bouclier Reseau backend."""
+
+from __future__ import annotations
+
+import asyncio
+from collections import deque
+from typing import Deque, Dict, List, Optional
+
+from fastapi import APIRouter, HTTPException, Query, WebSocket, WebSocketDisconnect
+from pydantic import BaseModel
+
+from app.core.config import get_settings
+from app.models.alert import Alert
+from app.models.app_config import AppConfig
+from app.models.firewall_rule import FirewallRule
+from app.models.network_connection import NetworkConnection
+from app.models.quarantine_item import QuarantineItem
+from app.models.system_stats import SystemStats
+from app.services.firewall_manager import get_firewall_manager
+from app.services.logger_service import get_logger_service
+from app.services.network_monitor import get_monitor
+from app.services.quarantine_manager import get_quarantine_manager
+from app.services.voice_alerts import get_voice_service
+from app.utils.helpers import merge_dicts
+
+router = APIRouter()
+_log = get_logger_service().get_logger("api")
+
+# In-memory alert ring buffer (newest last).
+_ALERTS: Deque[Alert] = deque(maxlen=1000)
+
+
+def add_alert(alert: Alert) -> None:
+    """Register an alert so it is queryable via the API."""
+    _ALERTS.append(alert)
+
+
+# --------------------------------------------------------------------------- #
+# Request schemas
+# --------------------------------------------------------------------------- #
+class RuleCreate(BaseModel):
+    name: str
+    action: str = "block"
+    direction: str = "outbound"
+    program_path: Optional[str] = None
+    protocol: Optional[str] = None
+    port: Optional[int] = None
+    enabled: bool = True
+
+
+class RestoreRequest(BaseModel):
+    id: str
+
+
+class AcknowledgeRequest(BaseModel):
+    id: str
+
+
+class ScanRequest(BaseModel):
+    reason: Optional[str] = "manual"
+
+
+# --------------------------------------------------------------------------- #
+# Connections
+# --------------------------------------------------------------------------- #
+@router.get("/connections", response_model=List[NetworkConnection])
+async def get_connections() -> List[NetworkConnection]:
+    """Return the current snapshot of network connections."""
+    return get_monitor().get_connections()
+
+
+@router.get("/connections/history")
+async def get_connections_history(limit: int = Query(default=50, ge=1, le=1000)) -> dict:
+    """Return historical connection snapshots (most recent last)."""
+    history = get_monitor().get_history()
+    tail = history[-limit:]
+    return {
+        "count": len(tail),
+        "snapshots": [
+            [c.model_dump(mode="json") for c in snapshot] for snapshot in tail
+        ],
+    }
+
+
+# --------------------------------------------------------------------------- #
+# Firewall
+# --------------------------------------------------------------------------- #
+@router.get("/firewall/rules", response_model=List[FirewallRule])
+async def list_firewall_rules() -> List[FirewallRule]:
+    return get_firewall_manager().list_rules()
+
+
+@router.post("/firewall/rules", response_model=FirewallRule, status_code=201)
+async def create_firewall_rule(payload: RuleCreate) -> FirewallRule:
+    try:
+        rule = FirewallRule(**payload.model_dump())
+        return await get_firewall_manager().create_rule(rule)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except Exception as exc:  # pragma: no cover - defensive
+        _log.error("create rule failed: %s", exc)
+        raise HTTPException(status_code=500, detail="Failed to create firewall rule")
+
+
+@router.delete("/firewall/rules/{rule_id}")
+async def delete_firewall_rule(rule_id: str) -> dict:
+    ok = await get_firewall_manager().delete_rule(rule_id)
+    if not ok:
+        raise HTTPException(status_code=404, detail="Rule not found")
+    return {"deleted": rule_id}
+
+
+# --------------------------------------------------------------------------- #
+# Quarantine
+# --------------------------------------------------------------------------- #
+@router.get("/quarantine", response_model=List[QuarantineItem])
+async def list_quarantine() -> List[QuarantineItem]:
+    return get_quarantine_manager().list_items()
+
+
+@router.post("/quarantine/restore", response_model=QuarantineItem)
+async def restore_quarantine(payload: RestoreRequest) -> QuarantineItem:
+    try:
+        return await get_quarantine_manager().restore(payload.id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except (RuntimeError, FileNotFoundError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@router.delete("/quarantine/{item_id}")
+async def delete_quarantine(item_id: str, secure: bool = False) -> dict:
+    ok = await get_quarantine_manager().delete_permanently(item_id, secure=secure)
+    if not ok:
+        raise HTTPException(status_code=404, detail="Item not found")
+    return {"deleted": item_id, "secure": secure}
+
+
+# --------------------------------------------------------------------------- #
+# Alerts
+# --------------------------------------------------------------------------- #
+@router.get("/alerts", response_model=List[Alert])
+async def list_alerts(
+    severity: Optional[str] = None,
+    acknowledged: Optional[bool] = None,
+    limit: int = Query(default=100, ge=1, le=1000),
+) -> List[Alert]:
+    items = list(_ALERTS)
+    if severity:
+        items = [a for a in items if a.severity == severity]
+    if acknowledged is not None:
+        items = [a for a in items if a.acknowledged == acknowledged]
+    return items[-limit:]
+
+
+@router.post("/alerts/acknowledge")
+async def acknowledge_alert(payload: AcknowledgeRequest) -> dict:
+    for alert in reversed(_ALERTS):
+        if alert.id == payload.id:
+            alert.acknowledged = True
+            return {"acknowledged": alert.id}
+    raise HTTPException(status_code=404, detail="Alert not found")
+
+
+# --------------------------------------------------------------------------- #
+# Stats
+# --------------------------------------------------------------------------- #
+@router.get("/stats", response_model=SystemStats)
+async def get_stats() -> SystemStats:
+    stats = getattr(get_monitor(), "_current_stats", None)
+    if stats is None:
+        return SystemStats()
+    return stats
+
+
+@router.get("/stats/bandwidth")
+async def get_bandwidth() -> dict:
+    bw = get_monitor().get_bandwidth()
+    return {
+        "samples": [
+            {"timestamp": ts, "sent_bps": s, "recv_bps": r} for ts, s, r in bw
+        ]
+    }
+
+
+# --------------------------------------------------------------------------- #
+# Configuration
+# --------------------------------------------------------------------------- #
+def _current_app_config() -> AppConfig:
+    s = get_settings()
+    return AppConfig(
+        monitor_interval=s.monitor_interval,
+        bandwidth_window=s.bandwidth_window,
+        port_scan_threshold=s.port_scan_threshold,
+        dns_cache_ttl=s.dns_cache_ttl,
+        voice_enabled=s.voice_enabled,
+        voice_rate=s.voice_rate,
+        voice_volume=s.voice_volume,
+        voice_name=s.voice_name,
+        firewall_enabled=s.firewall_enabled,
+        log_level=s.log_level,
+        cors_origins=list(s.cors_origins),
+    )
+
+
+@router.get("/config", response_model=AppConfig)
+async def get_config() -> AppConfig:
+    return _current_app_config()
+
+
+@router.put("/config", response_model=AppConfig)
+async def update_config(payload: AppConfig) -> AppConfig:
+    s = get_settings()
+    current = _current_app_config().model_dump()
+    merged = merge_dicts(current, payload.model_dump())
+    # Apply to live settings object.
+    for key, value in merged.items():
+        if hasattr(s, key):
+            setattr(s, key, value)
+    # Propagate log level change.
+    get_logger_service().set_level(s.log_level)
+    _log.info("configuration updated")
+    return _current_app_config()
+
+
+# --------------------------------------------------------------------------- #
+# Manual scan
+# --------------------------------------------------------------------------- #
+@router.post("/scan")
+async def trigger_scan(payload: ScanRequest) -> dict:
+    result = await get_monitor().scan()
+    _log.info("manual scan triggered (%s)", payload.reason)
+    return {"status": "ok", "connection_count": len(result.get("connections", []))}
+
+
+# --------------------------------------------------------------------------- #
+# WebSocket
+# --------------------------------------------------------------------------- #
+@router.websocket("/ws")
+async def websocket_endpoint(websocket: WebSocket) -> None:
+    """Stream real-time updates and alerts to a client."""
+    await websocket.accept()
+    monitor = get_monitor()
+
+    async def _listener(payload: dict) -> None:
+        try:
+            await websocket.send_json(payload)
+        except Exception:
+            pass
+
+    monitor.add_listener(_listener)
+    try:
+        # Send an initial snapshot immediately.
+        await websocket.send_json(
+            {
+                "type": "snapshot",
+                "connections": [
+                    c.model_dump(mode="json") for c in monitor.get_connections()
+                ],
+            }
+        )
+        while True:
+            # We do not expect client messages, but keep the socket alive.
+            await websocket.receive_text()
+    except WebSocketDisconnect:
+        pass
+    except Exception as exc:  # pragma: no cover - defensive
+        _log.debug("ws closed: %s", exc)
+    finally:
+        monitor.remove_listener(_listener)
