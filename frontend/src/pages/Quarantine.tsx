@@ -59,6 +59,7 @@ import { Switch } from '@/components/ui/Switch'
 import { Input } from '@/components/ui/Input'
 import { Skeleton, TableSkeleton, StatCardSkeleton } from '@/components/ui/Skeleton'
 import { useQuarantine, useApp, useConfig } from '@/context/AppContext'
+import { useTranslation } from '@/hooks/useTranslation'
 import { useWebSocket } from '@/context/WebSocketContext'
 import { useTheme } from '@/context/ThemeContext'
 import { useToast } from '@/hooks/useToast'
@@ -938,6 +939,7 @@ function RestoreConfirm({ open, item, onClose, onConfirm }: RestoreConfirmProps)
 /* ------------------------------------------------------------------ */
 
 export default function Quarantine() {
+  const { t } = useTranslation()
   const { items, setItems, updateItem, removeItem } = useQuarantine()
   const { isConnected } = useWebSocket()
   const { theme, resolvedTheme, toggleTheme } = useTheme()
@@ -1193,16 +1195,16 @@ export default function Quarantine() {
           <div>
             <div className="flex items-center gap-2">
               <Archive className="w-6 h-6 text-shield-amber-400" />
-              <h1 className="text-xl font-bold text-white">Quarantine Vault</h1>
+              <h1 className="text-xl font-bold text-white">{t('quarantine.header.title')}</h1>
             </div>
             <p className="text-sm text-gray-400">
-              Isolated threats and blocked files. {items.length} item(s) in vault.
+              {t('quarantine.header.subtitle', { count: items.length })}
             </p>
           </div>
           <div className="flex items-center gap-2 w-full lg:w-auto justify-end lg:justify-start">
             <div className="flex items-center gap-2">
               <Input
-                placeholder="Search file, path, process, reason, hash…"
+                placeholder={t('quarantine.header.searchPlaceholder')}
                 leftIcon={<Search className="w-4 h-4 text-gray-500" />}
                 className="w-64 lg:w-80"
                 value={searchQuery}
@@ -1213,7 +1215,7 @@ export default function Quarantine() {
                 onChange={(e) => setFilters({ ...filters, severity: e.target.value })}
                 className="input text-sm"
               >
-                <option value="">All severity</option>
+                <option value="">{t('quarantine.header.allSeverity')}</option>
                 {Object.entries(SEVERITY_CONFIG).map(([key, cfg]) => (
                   <option key={key} value={key}>{cfg.label}</option>
                 ))}
@@ -1223,7 +1225,7 @@ export default function Quarantine() {
                 onChange={(e) => setFilters({ ...filters, threatType: e.target.value })}
                 className="input text-sm"
               >
-                <option value="">All types</option>
+                <option value="">{t('quarantine.header.allTypes')}</option>
                 {Object.entries(THREAT_TYPE_LABELS).map(([key, label]) => (
                   <option key={key} value={key}>{label}</option>
                 ))}
@@ -1231,7 +1233,7 @@ export default function Quarantine() {
             </div>
             <div className="flex items-center gap-3">
               <Button variant="outline" size="sm" onClick={refresh} leftIcon={<RefreshCw className="w-4 h-4" />}>
-                Refresh
+                {t('quarantine.header.refresh')}
               </Button>
               <Button variant="ghost" size="icon" onClick={() => setSettingsOpen(true)} aria-label="Quarantine settings">
                 <ShieldCheck className="w-5 h-5" />
@@ -1257,20 +1259,20 @@ export default function Quarantine() {
             className="glass-strong rounded-xl border border-border-light/50 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 animate-fade-in"
           >
             <div className="flex items-center gap-2">
-              <span className="text-sm font-medium text-white">{selectedIds.size} selected</span>
+              <span className="text-sm font-medium text-white">{t('quarantine.bulk.selected', { count: selectedIds.size })}</span>
               <Button variant="ghost" size="sm" onClick={() => setSelectedIds(new Set())}>
-                <X className="w-4 h-4" /> Clear
+                <X className="w-4 h-4" /> {t('quarantine.bulk.clear')}
               </Button>
             </div>
             <div className="flex gap-2">
               <Button variant="outline" size="sm" onClick={handleBulkRestore} disabled={!selectedItems.every((i) => i.canRestore)}>
-                Restore selected
+                {t('quarantine.bulk.restore')}
               </Button>
               <Button variant="danger" size="sm" onClick={handleBulkDelete}>
-                Delete selected
+                {t('quarantine.bulk.delete')}
               </Button>
               <Button variant="outline" size="sm" onClick={() => setSecureDeleteAllOpen(true)}>
-                Secure wipe
+                {t('quarantine.bulk.secureWipe')}
               </Button>
             </div>
           </motion.div>
@@ -1283,34 +1285,34 @@ export default function Quarantine() {
           className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6"
         >
           <StatCard
-            title="Total items"
+            title={t('quarantine.stats.totalItems')}
             value={items.length}
             icon={<Archive className="w-5 h-5 text-shield-amber-400" />}
             accent="from-shield-amber-500/20"
-            hint={`${stats.bySeverity.critical || 0} critical`}
+            hint={t('quarantine.stats.breakdown', { critical: stats.bySeverity.critical || 0, high: stats.bySeverity.high || 0, medium: stats.bySeverity.medium || 0, low: stats.bySeverity.low || 0 })}
             trend={{ label: stats.bySeverity.critical > 0 ? 'threats isolated' : 'clean', up: stats.bySeverity.critical === 0 }}
           />
           <StatCard
-            title="Total size"
+            title={t('quarantine.stats.totalSize')}
             value={formatBytes(stats.totalSize)}
             icon={<HardDrive className="w-5 h-5 text-shield-blue-400" />}
             accent="from-shield-blue-500/20"
-            hint={`${items.length} file(s) isolated`}
+            hint={t('quarantine.stats.totalItems', { count: items.length })}
           />
           <StatCard
-            title="This week"
+            title={t('quarantine.stats.thisWeek')}
             value={stats.thisWeek}
             icon={<Clock className="w-5 h-5 text-shield-green-400" />}
             accent="from-shield-green-500/20"
-            hint="Quarantined in the last 7 days"
-            trend={{ label: stats.thisMonth > 0 ? `· ${stats.thisMonth} this month` : 'none', up: true }}
+            hint={t('quarantine.stats.thisWeek') + ' (7 jours)'}
+            trend={{ label: stats.thisMonth > 0 ? `· ${stats.thisMonth} ${t('quarantine.stats.thisMonth').toLowerCase()}` : 'none', up: true }}
           />
           <StatCard
-            title="This month"
+            title={t('quarantine.stats.thisMonth')}
             value={stats.thisMonth}
             icon={<Database className="w-5 h-5 text-shield-purple-400" />}
             accent="from-shield-purple-500/20"
-            hint="Quarantined in the last 30 days"
+            hint={t('quarantine.stats.thisMonth') + ' (30 jours)'}
           />
         </motion.div>
 
@@ -1324,7 +1326,7 @@ export default function Quarantine() {
           >
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-                <Shield className="w-4 h-4 text-shield-blue-400" /> Quarantine settings
+                <Shield className="w-4 h-4 text-shield-blue-400" /> {t('quarantine.settings.title')}
               </h3>
               <Button variant="ghost" size="icon" onClick={() => setSettingsOpen(false)}>
                 <X className="w-4 h-4" />

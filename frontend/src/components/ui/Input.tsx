@@ -3,6 +3,7 @@ import { clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
 import { motion } from 'framer-motion'
 import { X, Search, ChevronDown, Eye, EyeOff } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string
@@ -15,6 +16,7 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
   ({ className, label, error, hint, leftIcon, rightIcon, showPasswordToggle, type = 'text', id, ...props }, ref) => {
+    const { t } = useTranslation('components')
     const inputId = id || `input-${Math.random().toString(36).substr(2, 9)}`
     const [showPassword, setShowPassword] = useState(false)
     const inputType = showPasswordToggle && type === 'password' ? (showPassword ? 'text' : 'password') : type
@@ -56,7 +58,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
                   type="button"
                   className="text-gray-500 hover:text-white transition-colors"
                   onClick={() => setShowPassword(!showPassword)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-label={showPassword ? t('input.hidePassword') : t('input.showPassword')}
                 >
                   {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                 </button>
@@ -153,6 +155,7 @@ interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
 
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(
   ({ className, label, error, hint, options, placeholder, id, ...props }, ref) => {
+    const { t } = useTranslation('components')
     const selectId = id || `select-${Math.random().toString(36).substr(2, 9)}`
 
     return (

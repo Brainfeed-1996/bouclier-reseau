@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
 import { useConfig } from '@/context/AppContext'
+import { useTranslation } from '@/hooks/useTranslation'
 
 interface VoiceOptions {
   text: string
@@ -9,6 +10,7 @@ interface VoiceOptions {
 
 export function useVoice() {
   const { config } = useConfig()
+  const { t } = useTranslation('hooks')
   const [isSpeaking, setIsSpeaking] = useState(false)
   const [isSupported, setIsSupported] = useState(false)
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([])
@@ -93,26 +95,30 @@ export function useVoice() {
   const speakAlert = useCallback((title: string, message: string, severity: 'info' | 'warning' | 'critical') => {
     if (!config?.voice.enabled) return
     
-    const prefix = severity === 'critical' ? 'Critical alert: ' : severity === 'warning' ? 'Warning: ' : 'Info: '
+    const prefixKey = `voice.prefix.${severity}`
+    const prefix = t(prefixKey)
     speak(`${prefix}${title}. ${message}`, 'high', true)
-  }, [speak, config?.voice.enabled])
+  }, [speak, config?.voice.enabled, t])
 
   const speakConnection = useCallback((processName: string, remoteAddress: string, direction: 'inbound' | 'outbound') => {
     if (!config?.voice.enabled || !config?.voice.announceConnections) return
-    const dir = direction === 'inbound' ? 'incoming' : 'outgoing'
-    speak(`${processName} established ${dir} connection to ${remoteAddress}`, 'low')
-  }, [speak, config?.voice.enabled, config?.voice.announceConnections])
+    const connectionKey = direction === 'inbound' ? 'voice.connection.inbound' : 'voice.connection.outbound'
+    const connectionText = t(connectionKey)
+    speak(`${processName}${connectionText}${remoteAddress}`, 'low')
+  }, [speak, config?.voice.enabled, config?.voice.announceConnections, t])
 
   const speakBlocked = useCallback((processName: string, remoteAddress: string, ruleName: string) => {
     if (!config?.voice.enabled || !config?.voice.announceBlocked) return
-    speak(`${processName} blocked by rule ${ruleName} when connecting to ${remoteAddress}`, 'normal')
-  }, [speak, config?.voice.enabled, config?.voice.announceBlocked])
+    const blockedText = t('voice.blocked')
+    speak(`${processName}${blockedText}${ruleName} when connecting to ${remoteAddress}`, 'normal')
+  }, [speak, config?.voice.enabled, config?.voice.announceBlocked, t])
 
   const speakThreat = useCallback((threatName: string, fileName: string, severity: 'low' | 'medium' | 'high' | 'critical') => {
     if (!config?.voice.enabled || !config?.voice.announceThreats) return
-    const sev = severity === 'critical' ? 'critical threat' : severity === 'high' ? 'high severity threat' : severity
-    speak(`${sev} detected: ${threatName} in ${fileName}`, 'high', true)
-  }, [speak, config?.voice.enabled, config?.voice.announceThreats])
+    const threatKey = severity === 'critical' ? 'voice.threat.critical' : severity === 'high' ? 'voice.threat.high' : 'voice.threat.default'
+    const threatText = t(threatKey)
+    speak(`${threatText}${threatName} in ${fileName}`, 'high', true)
+  }, [speak, config?.voice.enabled, config?.voice.announceThreats, t])
 
   const stop = useCallback(() => {
     speechSynthesis.cancel()
@@ -130,8 +136,8 @@ export function useVoice() {
   }, [])
 
   const testVoice = useCallback(() => {
-    speak('Bouclier Réseau voice test. Text to speech is working correctly.', 'normal', true)
-  }, [speak])
+    speak(t('voice.test'), 'normal', true)
+  }, [speak, t])
 
   return {
     isSpeaking,

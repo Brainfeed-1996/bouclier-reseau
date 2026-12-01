@@ -9,6 +9,7 @@ import {
   ReferenceLine, ReferenceArea, Brush
 } from 'recharts'
 import { Activity, TrendingUp, TrendingDown, Minimize2, Maximize2, RotateCcw } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 interface ChartContainerProps extends HTMLAttributes<HTMLDivElement> {
   title?: string
@@ -22,6 +23,7 @@ interface ChartContainerProps extends HTMLAttributes<HTMLDivElement> {
 
 export const ChartContainer = forwardRef<HTMLDivElement, ChartContainerProps>(
   ({ className, title, subtitle, action, loading, error, height = 300, children, ...props }, ref) => {
+    const { t } = useTranslation('components')
     return (
       <motion.div
         ref={ref}
@@ -67,7 +69,7 @@ export const ChartContainer = forwardRef<HTMLDivElement, ChartContainerProps>(
           <div className="flex items-center justify-center h-[calc(100%-80px)]">
             <div className="flex flex-col items-center gap-4 text-gray-500">
               <Activity className="w-8 h-8 animate-spin text-shield-blue-400" />
-              <span>Loading chart...</span>
+              <span>{t('charts.loading')}</span>
             </div>
           </div>
         )}

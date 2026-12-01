@@ -20,11 +20,1406 @@
     "settings": "Paramètres"
   },
   "dashboard": {},
-  "network": {},
-  "firewall": {},
-  "quarantine": {},
-  "alerts": {},
-  "reports": {},
-  "settings": {},
-  "components": {}
+  "network": {
+    "header": {
+      "title": "Surveillance du réseau",
+      "live": "{{count}} en direct",
+      "summary": "{{filtered}} filtrés • {{established}} établis • {{suspicious}} suspects"
+    },
+    "search": {
+      "placeholder": "Rechercher processus, IP, port...",
+      "shortcuts": "Raccourcis clavier",
+      "export": "Exporter les données",
+      "refresh": "Actualiser"
+    },
+    "autoRefresh": {
+      "label": "Actualisation auto.",
+      "off": "Désactivé",
+      "1s": "1s",
+      "2s": "2s",
+      "5s": "5s",
+      "10s": "10s",
+      "30s": "30s"
+    },
+    "tabs": {
+      "connections": "Connexions",
+      "bandwidth": "Bande passante",
+      "processes": "Processus",
+      "ports": "Ports",
+      "geography": "Géographie",
+      "dns": "DNS"
+    },
+    "bandwidth": {
+      "title": "Utilisation de la bande passante",
+      "protocolDistribution": "Répartition des protocoles",
+      "topProcesses": "Principaux processus",
+      "interfaces": "Interfaces réseau",
+      "timeRange": "Plage de temps",
+      "range": {
+        "1m": "1 Minute",
+        "5m": "5 Minutes",
+        "15m": "15 Minutes",
+        "1h": "1 Heure",
+        "6h": "6 Heures",
+        "24h": "24 Heures"
+      },
+      "upload": "↑ {{speed}}/s",
+      "download": "↓ {{speed}}/s",
+      "usage": "{{used}} / {{total}}"
+    },
+    "processes": {
+      "title": "Principaux processus par bande passante",
+      "detailTitle": "Détails des connexions du processus",
+      "connectionCount": "{{count}} connexions",
+      "traffic": "↑ {{sent}} ↓ {{received}}"
+    },
+    "ports": {
+      "title": "Scanner de ports",
+      "detailTitle": "Analyse détaillée des ports",
+      "headers": {
+        "port": "Port",
+        "service": "Service",
+        "connections": "Connexions",
+        "status": "Statut",
+        "processes": "Processus"
+      },
+      "suspiciousPort": "Port suspect",
+      "knownService": "Service connu",
+      "suspicious": "Suspect",
+      "known": "Connu"
+    },
+    "geography": {
+      "title": "Distribution géographique",
+      "topCountries": "Principaux pays",
+      "mapTitle": "Visualisation de la carte des connexions",
+      "interactiveMap": "Carte mondiale interactive",
+      "mapHint": "Cliquez sur les pays pour voir les détails des connexions",
+      "threatIntel": "Renseignement sur les menaces",
+      "maliciousBlocked": "IPs malveillantes bloquées",
+      "suspiciousConnections": "Connexions suspectes",
+      "unknownThreat": "Niveau de menace inconnu",
+      "safeConnections": "Connexions sûres",
+      "uniqueCountries": "Pays uniques",
+      "highRiskPorts": "Ports à haut risque"
+    },
+    "dns": {
+      "title": "Cache du résolveur DNS",
+      "analysis": "Analyse des requêtes DNS",
+      "recentQueries": "Requêtes DNS récentes (Port 53)",
+      "statistics": "Statistiques DNS",
+      "totalQueries": "Total des requêtes DNS",
+      "uniqueDomains": "Domaines uniques",
+      "serversUsed": "Serveurs DNS utilisés",
+      "processes": "Processus effectuant des DNS",
+      "empty": "Aucune requête DNS capturée pour ce processus"
+    },
+    "processModal": {
+      "tabs": {
+        "info": "Infos processus",
+        "activity": "Activité réseau",
+        "dns": "Résolutions DNS",
+        "firewall": "Règles pare-feu"
+      },
+      "basicInfo": {
+        "title": "Informations de base",
+        "processName": "Nom du processus",
+        "processPath": "Chemin du processus",
+        "pid": "PID",
+        "protocol": "Protocole",
+        "state": "État",
+        "direction": "Direction",
+        "threatLevel": "Niveau de menace",
+        "country": "Pays",
+        "city": "Ville",
+        "isp": "FAI"
+      },
+      "endpoints": {
+        "title": "Points de terminaison réseau",
+        "localAddress": "Adresse locale",
+        "remoteAddress": "Adresse distante",
+        "service": "Service",
+        "remotePortStatus": "Statut du port distant",
+        "bytesSent": "Octets envoyés",
+        "bytesReceived": "Octets reçus",
+        "packetsSent": "Paquets envoyés",
+        "packetsReceived": "Paquets reçus",
+        "uploadRate": "Taux d'envoi",
+        "downloadRate": "Taux de réception"
+      },
+      "timestamps": {
+        "connectionStarted": "Début de la connexion",
+        "lastActivity": "Dernière activité",
+        "duration": "Durée",
+        "tags": "Étiquettes"
+      },
+      "actions": {
+        "block": "Bloquer la connexion",
+        "allow": "Autoriser la connexion",
+        "quarantine": "Mettre en quarantaine le processus",
+        "copyPath": "Copier le chemin",
+        "openLocation": "Ouvrir l'emplacement du fichier"
+      },
+      "activityTable": {
+        "protocol": "Protocole",
+        "local": "Local",
+        "remote": "Distant",
+        "state": "État",
+        "direction": "Direction",
+        "traffic": "Trafic",
+        "duration": "Durée"
+      },
+      "dnsResolutions": {
+        "title": "Résolutions DNS pour les IPs distantes",
+        "empty": "Aucune requête DNS capturée pour ce processus"
+      },
+      "firewallRules": {
+        "title": "Règles de pare-feu pour {{processName}}",
+        "empty": "Aucune règle de pare-feu liée à cet élément en quarantaine"
+      }
+    },
+    "exportModal": {
+      "title": "Exporter les données",
+      "format": "Format : CSV/JSON",
+      "recordCount": "Nombre d'enregistrements : {{count}}",
+      "export": "Exporter"
+    },
+    "shortcutsModal": {
+      "title": "Raccourcis clavier",
+      "nextAlert": "Alerte suivante",
+      "previousAlert": "Alerte précédente",
+      "acknowledgeSelected": "Acquitter la sélection",
+      "dismissSelected": "Rejeter la sélection",
+      "expandCollapse": "Développer/réduire la sélection",
+      "focusSearch": "Focus recherche",
+      "closeModal": "Fermer le modal / effacer la sélection",
+      "acknowledgeAllVisible": "Acquitter tout ce qui est visible",
+      "exportFiltered": "Exporter les alertes filtrées",
+      "commandPalette": "Ouvrir la palette de commandes"
+    },
+    "connectionTable": {
+      "headers": {
+        "process": "Processus",
+        "protocol": "Protocole",
+        "state": "État",
+        "direction": "Direction",
+        "connection": "Connexion",
+        "traffic": "Trafic",
+        "threat": "Menace",
+        "duration": "Durée",
+        "actions": "Actions"
+      },
+      "searchPlaceholder": "Rechercher des connexions...",
+      "filterPlaceholder": {
+        "protocol": "Protocole",
+        "state": "État",
+        "direction": "Direction",
+        "threat": "Menace"
+      },
+      "threatLevel": {
+        "safe": "Sûr",
+        "suspicious": "Suspect",
+        "malicious": "Malveillant",
+        "unknown": "Inconnu"
+      },
+      "direction": {
+        "inbound": "Entrant",
+        "outbound": "Sortant"
+      },
+      "menu": {
+        "viewDetails": "Voir les détails",
+        "block": "Bloquer la connexion",
+        "quarantine": "Mettre en quarantaine le processus",
+        "copyRemote": "Copier l'adresse distante"
+      },
+      "empty": "Aucune connexion ne correspond aux filtres actuels",
+      "stats": "{{filtered}} / {{total}} connexions"
+    },
+    "connectionCard": {
+      "compact": {
+        "upload": "Envoi",
+        "download": "Téléchargement",
+        "duration": "Durée"
+      },
+      "detail": {
+        "pid": "PID",
+        "processPath": "Chemin du processus",
+        "state": "État",
+        "threatLevel": "Niveau de menace",
+        "packetsSent": "Paquets envoyés",
+        "packetsReceived": "Paquets reçus",
+        "started": "Démarré",
+        "lastActivity": "Dernière activité"
+      }
+    },
+    "charts": {
+      "bandwidth": {
+        "title": "Utilisation de la bande passante",
+        "subtitle": "Débit réseau en temps réel",
+        "timeRange": "Plage de temps",
+        "currentUpload": "Envoi actuel",
+        "currentDownload": "Téléchargement actuel",
+        "peakUpload": "Pic envoi",
+        "peakDownload": "Pic téléchargement",
+        "average": "Moyenne : ↑ {{sent}} ↓ {{received}}",
+        "updated": "Mis à jour : {{time}}"
+      },
+      "protocol": {
+        "title": "Répartition des protocoles",
+        "subtitle": "{{count}} connexions actives"
+      },
+      "topProcesses": {
+        "title": "Principaux processus",
+        "subtitle": "Par nombre de connexions",
+        "connectionCount": "{{count}} connexions",
+        "traffic": "↑ {{sent}} ↓ {{received}}"
+      },
+      "geo": {
+        "title": "Distribution géographique",
+        "subtitle": "Connexions par pays",
+        "mapTitle": "Visualisation de la carte du monde",
+        "countries": "({{count}} pays)",
+        "empty": "Aucune requête DNS capturée"
+      },
+      "ports": {
+        "title": "Scanner de ports",
+        "subtitle": "Principaux ports de destination",
+        "portConnections": "{{port}} connexions"
+      },
+      "dns": {
+        "title": "Cache du résolveur DNS",
+        "subtitle": "Requêtes DNS récentes",
+        "queryCount": "{{count}} requêtes",
+        "empty": "Aucune requête DNS capturée"
+      }
+    }
+  },
+  "firewall": {
+    "header": {
+      "title": "Gestionnaire de pare-feu",
+      "subtitle": "Gérez les règles entrantes/sortantes, l'accès des programmes, les profils et les conflits de règles.",
+      "live": "En direct",
+      "offline": "Hors ligne",
+      "liveTooltip": "Mises à jour en temps réel actives",
+      "offlineTooltip": "WebSocket déconnecté — mises à jour en temps réel indisponibles",
+      "refresh": "Actualiser",
+      "newRule": "Nouvelle règle"
+    },
+    "stats": {
+      "title": "Statistiques du pare-feu",
+      "totalRules": "Total des règles",
+      "allowEnabled": "Autoriser (activées)",
+      "blockEnabled": "Bloquer (activées)",
+      "enabled": "Activées",
+      "byDirection": "Par direction",
+      "inbound": "Entrant",
+      "outbound": "Sortant",
+      "both": "Les deux",
+      "byProfile": "Par profil",
+      "all": "Tous",
+      "domain": "Domaine",
+      "private": "Privé",
+      "public": "Public",
+      "recentlyModified": "Modifiées récemment",
+      "noRules": "Aucune règle pour l'instant"
+    },
+    "filters": {
+      "programPlaceholder": "Nom du programme...",
+      "portPlaceholder": "Port...",
+      "action": "Action",
+      "actionOptions": {
+        "all": "Toutes",
+        "allow": "Autoriser",
+        "block": "Bloquer",
+        "monitor": "Surveiller"
+      },
+      "direction": "Direction",
+      "directionOptions": {
+        "all": "Toutes",
+        "inbound": "Entrant",
+        "outbound": "Sortant",
+        "both": "Les deux"
+      },
+      "onlyBouclier": "Afficher uniquement les règles Bouclier_*",
+      "exportCsv": "CSV",
+      "exportJson": "JSON",
+      "import": "Importer des règles"
+    },
+    "bulk": {
+      "selected": "{{count}} règle(s) sélectionnée(s)",
+      "enable": "Activer la sélection",
+      "disable": "Désactiver la sélection",
+      "delete": "Supprimer la sélection",
+      "clear": "Effacer"
+    },
+    "templates": {
+      "title": "Modèles de règles — application rapide",
+      "panelTitle": "Modèles de règles",
+      "subtitle": "Appliquez rapidement une règle prédéfinie",
+      "use": "Utiliser le modèle",
+      "conflicts": "Conflits",
+      "anyProgram": "Tout programme",
+      "anyPort": "Tout port",
+      "items": {
+        "webBrowser": {
+          "name": "Navigateur Web",
+          "description": "Autoriser les navigateurs à accéder à HTTP/HTTPS"
+        },
+        "emailClient": {
+          "name": "Client de messagerie",
+          "description": "Autoriser SMTP/IMAP/POP3 sortant"
+        },
+        "onlineGaming": {
+          "name": "Jeu en ligne",
+          "description": "Autoriser les clients de jeu et le chat vocal"
+        },
+        "remoteDesktop": {
+          "name": "Bureau à distance",
+          "description": "Bloquer le RDP entrant"
+        },
+        "fileSharing": {
+          "name": "Partage de fichiers (SMB)",
+          "description": "Bloquer le SMB entrant"
+        },
+        "dnsClient": {
+          "name": "Client DNS",
+          "description": "Autoriser la résolution DNS sortante"
+        }
+      }
+    },
+    "quickActions": {
+      "title": "Actions rapides",
+      "createRule": "Créer une règle",
+      "exportAllJson": "Tout exporter (JSON)",
+      "exportAllCsv": "Tout exporter (CSV)"
+    },
+    "table": {
+      "columns": {
+        "name": "Nom",
+        "action": "Action",
+        "direction": "Direction",
+        "program": "Programme / Chemin",
+        "protocol": "Protocole",
+        "port": "Port",
+        "profile": "Profil",
+        "enabled": "Activée",
+        "created": "Créée",
+        "actions": "Actions"
+      },
+      "empty": "Aucune règle de pare-feu ne correspond aux filtres actuels"
+    },
+    "wizard": {
+      "step1": {
+        "title": "Programme",
+        "ruleName": "Nom de la règle",
+        "description": "Description",
+        "programPath": "Chemin du programme",
+        "programName": "Nom du programme (déduit)",
+        "runningProcesses": "Processus en cours"
+      },
+      "step2": {
+        "title": "Action",
+        "allow": "Autoriser",
+        "block": "Bloquer",
+        "description": "Autorisez ou bloquez le trafic réseau pour le programme sélectionné."
+      },
+      "step3": {
+        "title": "Direction",
+        "inbound": "Entrant",
+        "outbound": "Sortant",
+        "both": "Les deux",
+        "description": "L'entrant contrôle les connexions entrantes, le sortant contrôle les connexions sortantes."
+      },
+      "step4": {
+        "title": "Protocole et port",
+        "any": "ANY",
+        "tcp": "TCP",
+        "udp": "UDP",
+        "port": "Port(s)",
+        "portPlaceholder": "ex. 80, 443, 8000-9000",
+        "portHint": "Laissez vide pour tout port",
+        "description": "Les plages de ports et les listes séparées par des virgules sont prises en charge."
+      },
+      "step5": {
+        "title": "Profil",
+        "all": "Tous",
+        "domain": "Domaine",
+        "private": "Privé",
+        "public": "Public",
+        "description": "Profil d'emplacement réseau auquel la règle s'applique."
+      },
+      "step6": {
+        "title": "Vérifier et créer",
+        "program": "Programme",
+        "name": "Nom",
+        "action": "Action",
+        "direction": "Direction",
+        "protocol": "Protocole",
+        "port": "Port",
+        "profile": "Profil",
+        "enabled": "Activée",
+        "back": "Retour",
+        "create": "Créer la règle",
+        "update": "Mettre à jour la règle",
+        "warning": "Vérifiez la règle ci-dessus. Créer une règle avec le même programme, protocole, port et direction qu'une règle activée existante avec une action différente peut provoquer des conflits."
+      }
+    },
+    "modals": {
+      "editTitle": "Modifier la règle de pare-feu",
+      "createTitle": "Créer une règle de pare-feu",
+      "deleteTitle": "Supprimer la règle de pare-feu",
+      "deleteConfirm": "Êtes-vous sûr de vouloir supprimer la règle \"{{name}}\" ? Cette action est irréversible.",
+      "deleteConfirmSimple": "Êtes-vous sûr de vouloir supprimer cette règle ?",
+      "cancel": "Annuler",
+      "delete": "Supprimer"
+    },
+    "toasts": {
+      "updated": "Règle \"{{name}}\" mise à jour",
+      "created": "Règle \"{{name}}\" créée",
+      "saveFailed": "Échec de l'enregistrement de la règle",
+      "toggleFailed": "Échec du basculement de la règle",
+      "deleted": "Règle supprimée",
+      "deleteFailed": "Échec de la suppression de la règle",
+      "bulkCompleted": "Action {{action}} en bloc terminée pour {{count}} règle(s)",
+      "bulkFailed": "Action {{action}} en bloc terminée avec {{count}} échec(s)",
+      "failedCount": "{{count}} échec(s)",
+      "imported": "{{count}} règle(s) importée(s){{failed}} depuis {{filename}}",
+      "importFailed": "Échec de l'analyse du fichier d'importation",
+      "exported": "{{count}} règle(s) exportée(s) au format {{format}}"
+    },
+    "validation": {
+      "nameRequired": "Le nom de la règle est requis",
+      "nameTooLong": "Le nom de la règle doit comporter 64 caractères ou moins",
+      "programPathRequired": "Le chemin du programme est requis",
+      "invalidPort": "Format de port invalide (ex. 80, 80-90, 443)"
+    },
+    "detail": {
+      "title": "Règle : {{name}}",
+      "action": "Action",
+      "direction": "Direction",
+      "protocol": "Protocole",
+      "port": "Port",
+      "profile": "Profil",
+      "program": "Programme",
+      "hitCount": "Nombre de correspondances",
+      "lastHit": "Dernière correspondance",
+      "created": "Créée",
+      "updated": "Mise à jour",
+      "description": "Description",
+      "associatedProcess": "Processus associé",
+      "relatedConnections": "Connexions associées",
+      "local": "Local",
+      "remote": "Distant",
+      "state": "État",
+      "noRelated": "Aucune connexion associée"
+    },
+    "conflict": {
+      "title": "Résolveur de conflits",
+      "description": "La règle {{name}} est en conflit avec {{count}} règle(s) activée(s) avec une action différente.",
+      "selectedRule": "Règle sélectionnée",
+      "conflictingRules": "Règles en conflit",
+      "autoResolve": "Résolution automatique : désactiver toutes les règles en conflit",
+      "autoResolveHint": "Lorsqu'activé, les règles en conflit sont désactivées automatiquement.",
+      "disableFailed": "Échec de la désactivation de la règle en conflit"
+    },
+    "common": {
+      "any": "Tout",
+      "yes": "Oui",
+      "no": "Non",
+      "step": "Étape {{current}} sur {{total}}",
+      "next": "Suivant",
+      "browse": "Parcourir",
+      "searchProcesses": "Rechercher des processus...",
+      "editRule": "Modifier la règle",
+      "viewRule": "Voir la règle",
+      "deleteRule": "Supprimer la règle",
+      "toggle": "Basculer {{name}}",
+      "enable": "Activer",
+      "disable": "Désactiver",
+      "delete": "Supprimer",
+      "close": "Fermer",
+      "applyChanges": "Appliquer les modifications",
+      "cancel": "Annuler",
+      "importedRule": "Règle importée"
+    },
+    "ruleList": {
+      "searchPlaceholder": "Rechercher des règles...",
+      "protocolPlaceholder": "Protocole",
+      "statusPlaceholder": "Statut",
+      "statusOptions": {
+        "all": "Tous",
+        "enabled": "Activées",
+        "disabled": "Désactivées"
+      },
+      "addRule": "Ajouter une règle",
+      "empty": "Aucune règle de pare-feu ne correspond aux filtres actuels",
+      "columns": {
+        "priority": "#",
+        "status": "Statut",
+        "name": "Nom",
+        "action": "Action",
+        "direction": "Direction",
+        "protocol": "Protocole",
+        "endpoints": "Points de terminaison",
+        "statistics": "Statistiques",
+        "conflicts": "Conflits",
+        "actions": "Actions"
+      },
+      "local": "Local : ",
+      "remote": "Distant : ",
+      "process": "Processus : ",
+      "any": "tout",
+      "hits": "{{count}} correspondances",
+      "last": "Dernière : {{time}}",
+      "none": "Aucun",
+      "enableRule": "Activer la règle",
+      "disableRule": "Désactiver la règle",
+      "editRule": "Modifier la règle",
+      "viewConflicts": "Voir les conflits",
+      "deleteRule": "Supprimer la règle",
+      "editTitle": "Modifier la règle de pare-feu",
+      "deleteTitle": "Supprimer la règle de pare-feu",
+      "deleteConfirm": "Êtes-vous sûr de vouloir supprimer la règle \"{{name}}\" ? Cette action est irréversible.",
+      "cancel": "Annuler",
+      "delete": "Supprimer"
+    }
+  },
+  "quarantine": {
+    "header": {
+      "title": "Coffre de quarantaine",
+      "subtitle": "Menaces isolées et fichiers bloqués. {{count}} élément(s) dans le coffre.",
+      "searchPlaceholder": "Rechercher fichier, chemin, processus, raison, hash…",
+      "allSeverity": "Toute sévérité",
+      "severity": {
+        "critical": "Critique",
+        "high": "Élevé",
+        "medium": "Moyen",
+        "low": "Faible"
+      },
+      "allTypes": "Tous les types",
+      "types": {
+        "virus": "Virus",
+        "trojan": "Trojan",
+        "worm": "Ver",
+        "ransomware": "Ransomware",
+        "spyware": "Logiciel espion",
+        "adware": "Adware",
+        "rootkit": "Rootkit",
+        "keylogger": "Keylogger",
+        "exploit": "Exploit",
+        "suspicious": "Suspect"
+      },
+      "refresh": "Actualiser",
+      "settings": "Paramètres de quarantaine"
+    },
+    "bulk": {
+      "selected": "{{count}} sélectionné(s)",
+      "clear": "Effacer",
+      "restore": "Restaurer la sélection",
+      "delete": "Supprimer la sélection",
+      "secureWipe": "Effacement sécurisé"
+    },
+    "stats": {
+      "totalItems": "Total des éléments",
+      "totalSize": "Taille totale",
+      "thisWeek": "Cette semaine",
+      "thisMonth": "Ce mois-ci",
+      "critical": "Critique",
+      "high": "Élevé",
+      "medium": "Moyen",
+      "low": "Faible",
+      "restorable": "Restaurable",
+      "breakdown": "Critique: {{critical}}, Élevé: {{high}}, Moyen: {{medium}}, Faible: {{low}}"
+    },
+    "table": {
+      "selectFile": "Sélectionner {{filename}}",
+      "originalLocation": "Emplacement d'origine",
+      "filePath": "Chemin du fichier",
+      "quarantined": "Mis en quarantaine",
+      "processName": "Nom du processus",
+      "pid": "PID {{pid}}",
+      "reason": "Raison",
+      "threatDetected": "Menace détectée",
+      "size": "Taille",
+      "sha256": "SHA256",
+      "actions": {
+        "restore": "Restaurer à l'emplacement d'origine",
+        "delete": "Suppression permanente",
+        "viewDetails": "Voir les détails",
+        "more": "Plus d'actions"
+      }
+    },
+    "actionMenu": {
+      "restore": "Restaurer à l'emplacement d'origine",
+      "alreadyRestored": "Déjà restauré",
+      "restoreCustom": "Restaurer à un emplacement personnalisé",
+      "delete": "Suppression permanente",
+      "secureDelete": "Suppression sécurisée (effacement)",
+      "submitAnalysis": "Soumettre pour analyse",
+      "viewExplorer": "Voir dans l'explorateur",
+      "copySha": "Copier SHA256",
+      "copyPath": "Copier le chemin"
+    },
+    "empty": {
+      "title": "La quarantaine est vide",
+      "description": "Aucune menace n'a été isolée pour l'instant. Glissez des fichiers ici ou importez-les manuellement pour les placer dans le coffre.",
+      "import": "Importer un fichier en quarantaine",
+      "dropHint": "Glisser-déposer ou cliquer pour parcourir"
+    },
+    "dropBanner": {
+      "text": "Déposez les fichiers pour les mettre en quarantaine"
+    },
+    "detail": {
+      "metadata": {
+        "title": "Métadonnées du fichier",
+        "fullPath": "Chemin complet",
+        "originalLocation": "Emplacement d'origine",
+        "size": "Taille",
+        "sha256": "SHA256",
+        "detectedAt": "Détecté le",
+        "quarantinedAt": "Mis en quarantaine le",
+        "threat": "Menace",
+        "process": "Processus",
+        "engine": "Moteur",
+        "restorable": "Restaurable",
+        "falsePositive": "Faux positif",
+        "signature": "Signature"
+      },
+      "process": {
+        "title": "Infos processus",
+        "name": "Nom du processus",
+        "id": "ID du processus",
+        "triggered": "A déclenché la quarantaine",
+        "severity": "Sévérité"
+      },
+      "network": {
+        "title": "Activité réseau au moment de la quarantaine",
+        "local": "Local",
+        "remote": "Distant",
+        "state": "État",
+        "bytes": "Octets",
+        "empty": "Aucune activité réseau enregistrée au moment de la quarantaine."
+      },
+      "firewall": {
+        "title": "Règles de pare-feu créées",
+        "empty": "Aucune règle de pare-feu liée à cet élément en quarantaine."
+      },
+      "footer": {
+        "restore": "Restaurer",
+        "customLocation": "Emplacement personnalisé",
+        "delete": "Supprimer",
+        "secureWipe": "Effacement sécurisé",
+        "virusTotal": "VirusTotal"
+      },
+      "customLocation": {
+        "title": "Restaurer à un emplacement personnalisé",
+        "placeholder": "ex. C:\\Users\\Public\\Recovered",
+        "cancel": "Annuler",
+        "restore": "Restaurer"
+      }
+    },
+    "settings": {
+      "title": "Paramètres de quarantaine",
+      "autoQuarantine": "Mise en quarantaine automatique au blocage",
+      "autoQuarantineDesc": "Mettre automatiquement en quarantaine les fichiers bloqués",
+      "maxSize": "Taille max de la quarantaine (Go)",
+      "maxAge": "Âge max des éléments (jours)",
+      "secureDeleteMethod": "Méthode de suppression sécurisée",
+      "method": {
+        "single": "Passe unique (zéros)",
+        "dod": "DoD 5220.22-M (3 passes)",
+        "gutmann": "Gutmann (35 passes)"
+      },
+      "methodDesc": "Méthode d'écrasement utilisée pour la suppression permanente.",
+      "notifications": "Notifications de quarantaine",
+      "notificationsDesc": "Notifier quand des éléments sont mis en quarantaine ou restaurés",
+      "cancel": "Annuler",
+      "save": "Enregistrer les paramètres"
+    },
+    "restoreModal": {
+      "title": "Restaurer l'élément",
+      "confirm": "Restaurer cet élément à son emplacement d'origine ? Cette action nécessite des privilèges d'administrateur.",
+      "restore": "Restaurer",
+      "cancel": "Annuler",
+      "customTitle": "Restaurer à un emplacement personnalisé",
+      "targetPath": "Chemin cible",
+      "placeholder": "ex. C:\\Users\\Public\\Recovered"
+    },
+    "toasts": {
+      "quarantined": "{{count}} nouvel(le) élément(s) mis(s) en quarantaine",
+      "queued": "{{count}} fichier(s) en file d'attente pour la quarantaine (téléchargement serveur en attente)",
+      "restored": "Élément restauré",
+      "restoreFailed": "Échec de la restauration de l'élément",
+      "deleted": "Élément supprimé définitivement",
+      "deleteFailed": "Échec de la suppression de l'élément",
+      "wiped": "Élément effacé de manière sécurisée",
+      "wipeFailed": "Échec de l'effacement sécurisé",
+      "shaCopied": "SHA256 copié",
+      "pathCopied": "Chemin copié",
+      "pathCopiedManual": "Chemin copié dans le presse-papiers — ouvrir dans l'explorateur manuellement",
+      "settingsSaved": "Paramètres de quarantaine enregistrés"
+    }
+  },
+  "alerts": {
+    "filters": {
+      "searchPlaceholder": "Rechercher des alertes... (message, processus, IP)",
+      "soundNotifications": "Notifications sonores",
+      "desktopNotifications": "Notifications de bureau",
+      "websocketConnected": "WebSocket connecté",
+      "websocketDisconnected": "WebSocket déconnecté",
+      "severity": {
+        "critical": "Critique",
+        "high": "Élevé",
+        "info": "Information"
+      },
+      "severityLabel": "Sévérité :",
+      "type": "Type",
+      "typeOptions": {
+        "all": "Tous les types",
+        "network": "Réseau",
+        "firewall": "Pare-feu",
+        "quarantine": "Quarantaine",
+        "system": "Système",
+        "traffic": "Trafic",
+        "threat": "Menace"
+      },
+      "date": "Date",
+      "dateOptions": {
+        "hour": "Dernière heure",
+        "6hours": "Dernières 6 heures",
+        "24hours": "Dernières 24 heures",
+        "7days": "Derniers 7 jours",
+        "30days": "Derniers 30 jours",
+        "all": "Tout le temps"
+      },
+      "unacknowledgedOnly": "Non acquittés uniquement",
+      "view": "Vue",
+      "viewModes": {
+        "compact": "Compact",
+        "list": "Liste",
+        "comfortable": "Confortable"
+      },
+      "shown": "{{filtered}} sur {{total}} alertes affichées",
+      "unacknowledged": "{{unacknowledged}} non acquitté(s)"
+    },
+    "row": {
+      "acknowledged": "Acquitté",
+      "new": "Nouveau",
+      "acknowledgeTooltip": "Acquitter (A)",
+      "dismissTooltip": "Rejeter (D)",
+      "expandTooltip": "Développer (E)",
+      "collapseTooltip": "Réduire"
+    },
+    "expanded": {
+      "metadata": "Métadonnées",
+      "actions": {
+        "acknowledge": "Acquitter",
+        "blockProcess": "Bloquer le processus",
+        "allowProcess": "Autoriser le processus",
+        "viewNetwork": "Voir le réseau",
+        "viewQuarantine": "Voir la quarantaine"
+      }
+    },
+    "stats": {
+      "title": "Tableau de bord des statistiques",
+      "subtitle": "Analyse et tendances des alertes",
+      "range": {
+        "hour": "Dernière heure",
+        "6hours": "Dernières 6 heures",
+        "24hours": "Dernières 24 heures",
+        "7days": "Derniers 7 jours"
+      },
+      "cards": {
+        "total": "Total des alertes",
+        "critical": "Critique",
+        "high": "Élevé",
+        "info": "Information"
+      },
+      "charts": {
+        "overTime": "Alertes dans le temps",
+        "typesDistribution": "Répartition par type d'alerte",
+        "topProcesses": "Processus les plus générateurs d'alertes",
+        "severityTrend": "Tendance des alertes par sévérité",
+        "volumeBySeverity": "Volume d'alertes par sévérité",
+        "breakdownByCategory": "Répartition par catégorie d'alerte",
+        "processesMostAlerts": "Processus générant le plus d'alertes",
+        "severityOverTime": "Répartition des sévérités dans le temps",
+        "alertCount": "Nombre d'alertes"
+      }
+    },
+    "detailModal": {
+      "title": "Détail de l'alerte",
+      "subtitle": "{{severity}} • {{type}} • {{time}}",
+      "message": "Message",
+      "metadata": "Métadonnées",
+      "unacknowledged": "Non acquitté",
+      "copyToClipboard": "Copier dans le presse-papiers",
+      "actions": {
+        "acknowledge": "Acquitter",
+        "blockProcess": "Bloquer le processus"
+      },
+      "close": "Fermer",
+      "acknowledge": "Acquitter"
+    },
+    "bulkModal": {
+      "title": "Actions groupées",
+      "subtitle": "{{count}} alerte(s) sélectionnée(s) • {{unacknowledged}} non acquitté(s)",
+      "acknowledgeBySeverity": "Acquitter par sévérité",
+      "severity": {
+        "critical": "Critique ({{count}})",
+        "high": "Élevé ({{count}})",
+        "info": "Information ({{count}})"
+      },
+      "acknowledgeAllVisible": "Acquitter tout ce qui est visible",
+      "acknowledgeAll": "Acquitter tout ({{count}})",
+      "acknowledgeAllDesc": "Acquitter toutes les alertes non acquittées de la vue filtrée actuelle.",
+      "exportFiltered": "Exporter les alertes filtrées",
+      "exportFilteredDesc": "Télécharger la liste filtrée des alertes ({{count}} alertes).",
+      "exportJson": "Exporter JSON",
+      "exportCsv": "Exporter CSV"
+    },
+    "rulesModal": {
+      "title": "Configuration des règles d'alerte",
+      "subtitle": "Définir des règles d'alerte personnalisées et gérer les alertes intégrées",
+      "customRules": "Règles d'alerte personnalisées",
+      "createRule": "Créer une règle",
+      "form": {
+        "ruleName": "Nom de la règle",
+        "ruleNamePlaceholder": "ex. Bande passante élevée",
+        "alertType": "Type d'alerte",
+        "condition": "Condition",
+        "threshold": "Seuil",
+        "severity": "Sévérité",
+        "actions": "Actions",
+        "conditionOptions": {
+          "connectionsPerSec": "Connexions/sec >",
+          "bandwidthMbps": "Bande passante (Mbps) >",
+          "portInList": "Port dans la liste",
+          "threatDetected": "Menace détectée",
+          "blockedConnections": "Connexions bloquées >",
+          "cpuUsage": "Utilisation CPU >",
+          "memoryUsage": "Utilisation mémoire >"
+        },
+        "actionOptions": {
+          "alert": "Alerter",
+          "block": "Bloquer",
+          "quarantine": "Mettre en quarantaine",
+          "notify": "Notifier"
+        },
+        "cancel": "Annuler",
+        "create": "Créer une règle"
+      },
+      "existingRule": "{{name}} • {{type}} • {{condition}} {{threshold}} • {{severity}}",
+      "notificationPreferences": "Préférences de notification",
+      "deleteRule": "Supprimer la règle"
+    },
+    "shortcutsModal": {
+      "title": "Raccourcis clavier",
+      "nextAlert": "Alerte suivante",
+      "previousAlert": "Alerte précédente",
+      "acknowledgeSelected": "Acquitter la sélection",
+      "dismissSelected": "Rejeter la sélection",
+      "expandCollapse": "Développer/réduire la sélection",
+      "focusSearch": "Focus recherche",
+      "closeModal": "Fermer le modal / effacer la sélection",
+      "acknowledgeAllVisible": "Acquitter tout ce qui est visible",
+      "exportFiltered": "Exporter les alertes filtrées",
+      "commandPalette": "Ouvrir la palette de commandes",
+      "tooltip": "Raccourcis clavier (?)"
+    },
+    "page": {
+      "title": "Centre d'alertes",
+      "subtitle": "Surveillance et gestion des événements de sécurité en temps réel.",
+      "tabs": {
+        "feed": "Flux",
+        "stats": "Stats",
+        "rules": "Règles"
+      },
+      "refresh": "Actualiser",
+      "loading": "Chargement...",
+      "summary": "{{filtered}} affichées · {{unacknowledged}} non acquittées · {{critical}} critiques",
+      "clearAll": "Tout effacer",
+      "selectedCount": "{{count}} sélectionné(s)",
+      "acknowledgeSelected": "Acquitter la sélection",
+      "export": "Exporter",
+      "bulkActions": "Actions groupées",
+      "sortAscending": "Trier par ordre croissant",
+      "sortDescending": "Trier par ordre décroissant",
+      "sortFields": {
+        "time": "Heure",
+        "severity": "Sévérité",
+        "type": "Type",
+        "source": "Source"
+      },
+      "noAlerts": "Aucune alerte trouvée",
+      "noAlertsDescription": "Essayez d'ajuster vos filtres ou attendez de nouvelles alertes"
+    }
+  },
+  "reports": {
+    "header": {
+      "title": "Rapports",
+      "subtitle": "Créez, prévisualisez et exportez l'activité agrégée du bouclier.",
+      "darkTheme": "Thème sombre",
+      "lightTheme": "Thème clair",
+      "refresh": "Actualiser"
+    },
+    "builder": {
+      "title": "Générateur de rapports",
+      "typeLabel": "Type de rapport",
+      "templateLabel": "Modèle",
+      "typeTabs": {
+        "network": "Activité réseau",
+        "security": "Sécurité",
+        "firewall": "Pare-feu",
+        "quarantine": "Quarantaine",
+        "systemHealth": "Santé du système"
+      },
+      "typeDescriptions": {
+        "network": "Connexions, protocoles et processus",
+        "security": "Alertes, menaces et chronologies",
+        "firewall": "Règles, actions et nombre de déclenchements",
+        "quarantine": "Fichiers isolés et détections",
+        "systemHealth": "CPU, mémoire, disque et interfaces"
+      },
+      "templates": {
+        "executive": {
+          "name": "Exécutif",
+          "description": "Graphiques de haut niveau, détails minimaux"
+        },
+        "technical": {
+          "name": "Technique",
+          "description": "Détails complets avec tableaux de données"
+        },
+        "compliance": {
+          "name": "Conformité",
+          "description": "Tableaux d'audit et sévérité"
+        },
+        "custom": {
+          "name": "Personnalisé",
+          "description": "Choisissez vos propres sections"
+        }
+      },
+      "titleInput": "Titre du rapport",
+      "titlePlaceholder": "ex. : Aperçu de sécurité hebdomadaire",
+      "dateRange": "Plage de dates",
+      "datePresets": {
+        "24h": "24h",
+        "7d": "7d",
+        "30d": "30d",
+        "all": "Tout"
+      },
+      "sections": "Sections",
+      "sectionsEnabled": "{{count}} activée(s)",
+      "format": "Format",
+      "formats": {
+        "pdf": "PDF",
+        "html": "HTML",
+        "json": "JSON",
+        "csv": "CSV"
+      },
+      "schedule": "Planifier un rapport récurrent",
+      "scheduleDesc": "Se répète automatiquement à la cadence choisie",
+      "frequency": "Fréquence",
+      "frequencyOptions": {
+        "daily": "Quotidienne",
+        "weekly": "Hebdomadaire",
+        "monthly": "Mensuelle"
+      },
+      "time": "Heure",
+      "generate": "Générer le rapport"
+    },
+    "sections": {
+      "connectionsProtocol": "Distribution des protocoles",
+      "topProcesses": "Principaux processus par bande passante",
+      "connectionsTable": "Détail des connexions",
+      "alertsSeverity": "Alertes par sévérité",
+      "alertsTimeline": "Chronologie des alertes",
+      "alertsTable": "Détail des alertes",
+      "firewallActions": "Règles par action",
+      "firewallHits": "Principales règles par déclenchements",
+      "rulesTable": "Détail des règles",
+      "quarantineSeverity": "Menaces par sévérité",
+      "quarantineTimeline": "Chronologie des détections",
+      "quarantineTable": "Fichiers en quarantaine",
+      "systemMetrics": "Utilisation des ressources",
+      "systemInterfaces": "Interfaces réseau"
+    },
+    "summary": {
+      "connections": "Connexions",
+      "established": "Établies",
+      "protocols": "Protocoles",
+      "processes": "Processus",
+      "totalAlerts": "Total des alertes",
+      "critical": "Critique",
+      "warning": "Avertissement",
+      "info": "Info",
+      "totalRules": "Total des règles",
+      "enabled": "Activées",
+      "blockRules": "Règles de blocage",
+      "totalHits": "Total des déclenchements",
+      "quarantined": "En quarantaine",
+      "high": "Élevée",
+      "restorable": "Restaurables",
+      "cpuUsage": "Utilisation CPU",
+      "memory": "Mémoire",
+      "disk": "Disque",
+      "uptime": "Temps de fonctionnement"
+    },
+    "chartLabels": {
+      "critical": "Critique",
+      "warning": "Avertissement",
+      "info": "Info",
+      "allow": "Autoriser",
+      "block": "Bloquer",
+      "monitor": "Surveiller",
+      "high": "Élevée",
+      "medium": "Moyenne",
+      "low": "Faible",
+      "cpu": "CPU",
+      "memory": "Mémoire",
+      "disk": "Disque",
+      "criticalHigh": "Critique/Élevée",
+      "bandwidth": "Bande passante",
+      "hits": "Déclenchements",
+      "usagePercent": "Utilisation %"
+    },
+    "tableHeaders": {
+      "process": "Processus",
+      "proto": "Proto",
+      "protocol": "Protocole",
+      "local": "Local",
+      "remote": "Distant",
+      "state": "État",
+      "threat": "Menace",
+      "title": "Titre",
+      "severity": "Sévérité",
+      "type": "Type",
+      "time": "Heure",
+      "rule": "Règle",
+      "hits": "Déclenchements",
+      "name": "Nom",
+      "action": "Action",
+      "direction": "Direction",
+      "enabled": "Activée",
+      "file": "Fichier",
+      "size": "Taille",
+      "detected": "Détecté",
+      "ip": "IP",
+      "mac": "MAC",
+      "speed": "Vitesse",
+      "up": "Actif",
+      "connections": "Connexions",
+      "bandwidth": "Bande passante"
+    },
+    "common": {
+      "yes": "Oui",
+      "no": "Non",
+      "on": "activé",
+      "off": "désactivé",
+      "up": "actif",
+      "down": "inactif"
+    },
+    "empty": {
+      "noData": "Aucune donnée",
+      "noDataRange": "Aucune donnée pour cette plage",
+      "noConnections": "Aucune connexion",
+      "noAlerts": "Aucune alerte",
+      "noRules": "Aucune règle",
+      "noQuarantinedFiles": "Aucun fichier en quarantaine",
+      "noInterfaces": "Aucune interface",
+      "noSections": "Aucune section sélectionnée — activez des sections dans le générateur."
+    },
+    "meta": {
+      "template": "modèle",
+      "generated": "Généré"
+    },
+    "csv": {
+      "section": "section",
+      "metric": "métrique",
+      "value": "valeur"
+    },
+    "preview": {
+      "title": "Aperçu en direct",
+      "subtitle": "Mises à jour en temps réel au fur et à mesure de vos modifications",
+      "live": "En direct",
+      "export": "Exporter {{format}}",
+      "save": "Enregistrer dans la liste"
+    },
+    "generated": {
+      "title": "Rapports générés",
+      "subtitle": "{{count}} enregistrés localement",
+      "empty": "Aucun rapport pour l'instant. Créez-en un ci-dessus pour commencer.",
+      "preview": "Aperçu",
+      "download": "Télécharger",
+      "delete": "Supprimer",
+      "meta": "{{type}} • {{format}}",
+      "dateSize": "{{date}} • {{size}}"
+    },
+    "schedules": {
+      "title": "Planifications actives",
+      "subtitle": "{{count}} récurrentes",
+      "scheduleMeta": "{{title}} • {{frequency}} à {{time}} • {{format}}",
+      "delete": "Supprimer la planification"
+    },
+    "previewModal": {
+      "title": "Aperçu du rapport",
+      "subtitle": "{{type}} • {{date}}",
+      "close": "Fermer",
+      "download": "Télécharger"
+    },
+    "deleteModal": {
+      "title": "Supprimer le rapport",
+      "confirm": "Supprimer définitivement « {{title}} » ? Cette action est irréversible.",
+      "delete": "Supprimer"
+    },
+    "toasts": {
+      "previewRefreshed": "Aperçu actualisé",
+      "titleRequired": "Veuillez fournir un titre de rapport",
+      "sectionRequired": "Sélectionnez au moins une section",
+      "generatedWithSchedule": "Rapport généré et planification enregistrée",
+      "generated": "Rapport généré",
+      "downloaded": "Rapport {{format}} téléchargé",
+      "printDialog": "Ouverture de la boîte de dialogue d'impression — choisissez « Enregistrer au format PDF »",
+      "deleted": "Rapport supprimé",
+      "scheduleRemoved": "Planification supprimée"
+    }
+  },
+  "settings": {
+    "header": {
+      "title": "Paramètres",
+      "subtitle": "Configurez le bouclier selon vos préférences."
+    },
+    "tabs": {
+      "general": "Général",
+      "network": "Réseau",
+      "firewall": "Pare-feu",
+      "quarantine": "Quarantaine",
+      "voice": "Voix",
+      "appearance": "Apparence",
+      "advanced": "Avancé",
+      "about": "À propos"
+    },
+    "general": {
+      "autoStart": "Démarrer la surveillance automatiquement",
+      "autoStartDesc": "Démarrer la surveillance à la connexion",
+      "startMinimized": "Démarrer réduit dans la barre d'état système",
+      "startMinimizedDesc": "Réduire dans la barre d'état système au démarrage",
+      "checkUpdates": "Vérifier les mises à jour",
+      "checkUpdatesDesc": "Vérifier automatiquement les mises à jour",
+      "scanInterval": "Intervalle d'analyse (min)",
+      "trafficThreshold": "Seuil d'alerte de trafic (Mo)",
+      "language": "Langue",
+      "languages": {
+        "en": "en",
+        "fr": "fr",
+        "es": "es",
+        "de": "de",
+        "it": "it",
+        "pt": "pt",
+        "ja": "ja",
+        "zh": "zh"
+      },
+      "min": "min"
+    },
+    "network": {
+      "monitorUdp": "Surveiller l'UDP",
+      "monitorUdpDesc": "Surveiller le trafic UDP",
+      "dnsResolution": "Résolution DNS",
+      "dnsResolutionDesc": "Résoudre les noms d'hôte",
+      "dnsCacheTtl": "TTL du cache DNS (s)",
+      "knownPorts": "Ports connus",
+      "portPlaceholder": "port",
+      "bandwidthRetention": "Rétention de l'historique de bande passante (jours)"
+    },
+    "firewall": {
+      "defaultAction": "Action par défaut pour les inconnus",
+      "defaultActionOptions": {
+        "allow": "Autoriser",
+        "block": "Bloquer",
+        "ask": "Demander"
+      },
+      "applyTo": "Appliquer les règles à",
+      "applyToOptions": {
+        "inbound": "Entrant",
+        "outbound": "Sortant",
+        "both": "Les deux"
+      },
+      "autoClean": "Nettoyage automatique des règles en conflit",
+      "autoCleanDesc": "Supprimer les règles en conflit automatiquement",
+      "namingPrefix": "Préfixe de nommage des règles",
+      "showSystem": "Afficher les règles système",
+      "showSystemDesc": "Afficher les règles de niveau OS"
+    },
+    "quarantine": {
+      "autoQuarantine": "Mise en quarantaine automatique au blocage",
+      "autoQuarantineDesc": "Mettre automatiquement en quarantaine les fichiers bloqués",
+      "folderLocation": "Emplacement du dossier de quarantaine",
+      "maxSize": "Taille max de la quarantaine (Go)",
+      "maxAge": "Âge max des éléments (jours)",
+      "secureDelete": "Méthode de suppression sécurisée",
+      "secureDeleteOptions": {
+        "standard": "Standard",
+        "dod": "DoD",
+        "gutmann": "Gutmann"
+      },
+      "notify": "Notifier à la mise en quarantaine",
+      "notifyDesc": "Notifier quand un élément est mis en quarantaine"
+    },
+    "voice": {
+      "enable": "Activer les alertes vocales",
+      "enableDesc": "Annonces vocales",
+      "voice": "Voix",
+      "voiceOptions": {
+        "system": "Par défaut du système",
+        "female": "Femme",
+        "male": "Homme"
+      },
+      "volume": "Volume ({{percent}}%)",
+      "rate": "Taux ({{rate}})",
+      "urgentBoost": "Boost volume mode urgent",
+      "urgentBoostDesc": "Augmenter le volume pour les alertes urgentes",
+      "test": "Test vocal",
+      "announceTypes": "Types d'alertes à annoncer",
+      "announceTypesOptions": {
+        "threats": "Menaces",
+        "connections": "Connexions",
+        "blocked": "Bloqués",
+        "quarantine": "Quarantaine"
+      }
+    },
+    "appearance": {
+      "theme": "Thème",
+      "themeOptions": {
+        "light": "Clair",
+        "dark": "Sombre",
+        "system": "Système"
+      },
+      "accentColor": "Couleur d'accentuation",
+      "animationIntensity": "Intensité de l'animation",
+      "animationOptions": {
+        "none": "Aucune",
+        "reduced": "Réduite",
+        "full": "Complète"
+      },
+      "particleEffects": "Effets de particules",
+      "particleEffectsDesc": "Activer les effets de particules",
+      "compactMode": "Mode compact",
+      "compactModeDesc": "Mise en page plus dense",
+      "highContrast": "Contraste élevé",
+      "highContrastDesc": "Mode contraste élevé"
+    },
+    "advanced": {
+      "logLevel": "Niveau de journalisation",
+      "logLevelOptions": {
+        "debug": "Débogage",
+        "info": "Information",
+        "warn": "Avertissement",
+        "error": "Erreur"
+      },
+      "logRetention": "Rétention des journaux (jours)",
+      "exportConfig": "Exporter la config",
+      "importConfig": "Importer la config",
+      "debugMode": "Mode débogage",
+      "debugModeDesc": "Activer la journalisation de débogage",
+      "developerTools": "Outils de développement",
+      "developerToolsDesc": "Activer les outils de développement",
+      "resetDefaults": "Réinitialiser aux valeurs par défaut"
+    },
+    "about": {
+      "version": "Version: 1.0.0",
+      "license": "Licence: MIT",
+      "credits": "Crédits: Équipe Bouclier Réseau",
+      "systemInfo": "Infos système",
+      "checkUpdates": "Rechercher des mises à jour"
+    },
+    "bottomBar": {
+      "save": "Enregistrer",
+      "unsavedChanges": "Modifications non enregistrées"
+    }
+  },
+  "components": {
+    "button": {
+      "loading": "Chargement..."
+    },
+    "badge": {
+      "status": {
+        "online": "En ligne",
+        "offline": "Hors ligne",
+        "connecting": "Connexion...",
+        "error": "Erreur"
+      }
+    },
+    "modal": {
+      "confirm": "Confirmer",
+      "cancel": "Annuler",
+      "closeDrawer": "Fermer le tiroir"
+    },
+    "input": {
+      "hidePassword": "Masquer le mot de passe",
+      "showPassword": "Afficher le mot de passe",
+      "filterPlaceholder": "Filtrer..."
+    },
+    "switch": {
+      "label": "Commutateur",
+      "value": "Valeur"
+    },
+    "table": {
+      "emptyMessage": "Aucune donnée disponible",
+      "selectAllRows": "Sélectionner toutes les lignes",
+      "filterPlaceholder": "Filtrer...",
+      "previousPage": "Page précédente",
+      "nextPage": "Page suivante",
+      "pageInfo": "Page {{current}} sur {{total}}",
+      "showingInfo": "Affichage de {{start}} à {{end}} sur {{total}} résultats"
+    },
+    "charts": {
+      "loading": "Chargement du graphique...",
+      "error": "Échec du chargement du graphique"
+    },
+    "dropdownMenu": {
+      "viewDetails": "Voir les détails",
+      "block": "Bloquer la connexion",
+      "quarantine": "Mettre en quarantaine le processus",
+      "copyRemote": "Copier l'adresse distante"
+    }
+  },
+  "hooks": {
+    "voice": {
+      "prefix": {
+        "critical": "Alerte critique : ",
+        "warning": "Avertissement : ",
+        "info": "Info : "
+      },
+      "connection": {
+        "inbound": " a établi une connexion entrante vers ",
+        "outbound": " a établi une connexion sortante vers "
+      },
+      "blocked": " bloqué par la règle lors de la connexion vers ",
+      "threat": {
+        "critical": "menace critique détectée : dans ",
+        "high": "menace de gravité élevée détectée : dans ",
+        "default": "menace détectée : dans "
+      },
+      "test": "Test vocal Bouclier Réseau. La synthèse vocale fonctionne correctement."
+    }
+  },
+  "formatters": {
+    "units": {
+      "bytes": "o",
+      "kb": "Ko",
+      "mb": "Mo",
+      "gb": "Go",
+      "tb": "To",
+      "pb": "Po"
+    },
+    "rateSuffix": "/s",
+    "invalidDate": "—",
+    "durationFallback": "0s",
+    "duration": {
+      "hours": "h",
+      "minutes": "m",
+      "seconds": "s"
+    },
+    "percent": "%",
+    "ellipsis": "…"
+  }
 }

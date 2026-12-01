@@ -8,6 +8,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react'
+import { useTranslation } from '@/hooks/useTranslation'
 import { AnimatePresence, motion } from 'framer-motion'
 import { clsx } from 'clsx'
 

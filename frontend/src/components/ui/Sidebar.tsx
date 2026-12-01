@@ -21,6 +21,7 @@ import {
   BarChart3,
 } from 'lucide-react'
 import { useTheme } from '@/hooks'
+import { useTranslation } from '@/hooks/useTranslation'
 import { Button } from './Button'
 import { Badge } from './Badge'
 
@@ -34,17 +35,18 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
-  { label: 'Dashboard', path: '/', icon: <LayoutDashboard className="w-5 h-5" /> },
-  { label: 'Network Monitor', path: '/network', icon: <Activity className="w-5 h-5" /> },
-  { label: 'Firewall', path: '/firewall', icon: <Shield className="w-5 h-5" /> },
-  { label: 'Quarantine', path: '/quarantine', icon: <Archive className="w-5 h-5" />, badge: 3, badgeVariant: 'warning' },
-  { label: 'Alerts', path: '/alerts', icon: <Bell className="w-5 h-5" />, badge: 12, badgeVariant: 'danger' },
-  { label: 'Reports', path: '/reports', icon: <FileText className="w-5 h-5" /> },
-  { label: 'Settings', path: '/settings', icon: <Settings className="w-5 h-5" /> },
+  { label: 'navigation.dashboard', path: '/', icon: <LayoutDashboard className="w-5 h-5" /> },
+  { label: 'navigation.network', path: '/network', icon: <Activity className="w-5 h-5" /> },
+  { label: 'navigation.firewall', path: '/firewall', icon: <Shield className="w-5 h-5" /> },
+  { label: 'navigation.quarantine', path: '/quarantine', icon: <Archive className="w-5 h-5" />, badge: 3, badgeVariant: 'warning' },
+  { label: 'navigation.alerts', path: '/alerts', icon: <Bell className="w-5 h-5" />, badge: 12, badgeVariant: 'danger' },
+  { label: 'navigation.reports', path: '/reports', icon: <FileText className="w-5 h-5" /> },
+  { label: 'navigation.settings', path: '/settings', icon: <Settings className="w-5 h-5" /> },
 ]
 
 export function Sidebar({ isCollapsed, onToggle }: { isCollapsed: boolean; onToggle: () => void }) {
   const location = useLocation()
+  const { t } = useTranslation()
 
   return (
     <motion.aside
@@ -62,13 +64,13 @@ export function Sidebar({ isCollapsed, onToggle }: { isCollapsed: boolean; onTog
           <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-shield-blue-500 to-shield-blue-700">
             <ShieldCheck className="w-6 h-6 text-white" />
           </div>
-          <span className="font-bold text-xl text-white whitespace-nowrap">Bouclier</span>
+          <span className="font-bold text-xl text-white whitespace-nowrap">{t('navigation.brand')}</span>
         </motion.div>
         <Button
           variant="ghost"
           size="icon"
           onClick={onToggle}
-          aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-label={isCollapsed ? t('navigation.expandSidebar') : t('navigation.collapseSidebar')}
           className={clsx(isCollapsed && 'ml-auto')}
         >
           {isCollapsed ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
@@ -119,6 +121,7 @@ export function Sidebar({ isCollapsed, onToggle }: { isCollapsed: boolean; onTog
 }
 
 function NavLink({ item, isActive }: { item: NavItem; isActive: boolean }) {
+  const { t } = useTranslation()
   return (
     <Link
       to={item.path}
@@ -129,7 +132,7 @@ function NavLink({ item, isActive }: { item: NavItem; isActive: boolean }) {
       aria-current={isActive ? 'page' : undefined}
     >
       <span className="flex-shrink-0">{item.icon}</span>
-      <span className="flex-1 truncate">{item.label}</span>
+      <span className="flex-1 truncate">{t(item.label)}</span>
       {item.badge && (
         <Badge variant={item.badgeVariant || 'default'} size="sm">
           {item.badge}
@@ -140,6 +143,7 @@ function NavLink({ item, isActive }: { item: NavItem; isActive: boolean }) {
 }
 
 function CollapsedNavLink({ item, isActive }: { item: NavItem; isActive: boolean }) {
+  const { t } = useTranslation()
   return (
     <Link
       to={item.path}
@@ -148,7 +152,7 @@ function CollapsedNavLink({ item, isActive }: { item: NavItem; isActive: boolean
         isActive && 'bg-shield-blue-500/10 text-shield-blue-400'
       )}
       aria-current={isActive ? 'page' : undefined}
-      aria-label={item.label}
+      aria-label={t(item.label)}
     >
       <span className="relative">{item.icon}</span>
       {item.badge && (
@@ -162,11 +166,12 @@ function CollapsedNavLink({ item, isActive }: { item: NavItem; isActive: boolean
 
 function ThemeToggle() {
   const { theme, setTheme, isDark } = useTheme()
+  const { t } = useTranslation()
 
   return (
     <div className="glass rounded-xl p-3">
       <div className="flex items-center justify-between mb-3">
-        <span className="text-sm font-medium text-gray-300">Appearance</span>
+        <span className="text-sm font-medium text-gray-300">{t('common.appearance')}</span>
       </div>
       <div className="grid grid-cols-3 gap-2">
         {['light', 'dark', 'system'].map((mode) => (
@@ -184,7 +189,7 @@ function ThemeToggle() {
             {mode === 'light' && <span className="text-[10px]">☀️</span>}
             {mode === 'dark' && <span className="text-[10px]">🌙</span>}
             {mode === 'system' && <span className="text-[10px]">💻</span>}
-            <span className="text-xs capitalize">{mode}</span>
+            <span className="text-xs capitalize">{t(`common.${mode}`)}</span>
           </button>
         ))}
       </div>
@@ -201,13 +206,14 @@ interface NavbarProps {
 
 export function Navbar({ title, subtitle, actions, breadcrumbs }: NavbarProps) {
   const { theme, toggleTheme, isDark } = useTheme()
+  const { t } = useTranslation()
 
   return (
     <header className="sticky top-0 z-30 glass-strong border-b border-border-light/50">
       <div className="flex items-center justify-between h-16 px-6">
         <div className="flex items-center gap-4">
           {breadcrumbs && breadcrumbs.length > 0 && (
-            <nav className="flex items-center gap-2 text-sm" aria-label="Breadcrumb">
+            <nav className="flex items-center gap-2 text-sm" aria-label={t('navigation.breadcrumb')}>
               {breadcrumbs.map((crumb, index) => (
                 <Fragment key={crumb.label}>
                   {index > 0 && <span className="text-gray-500">/</span>}
@@ -230,7 +236,7 @@ export function Navbar({ title, subtitle, actions, breadcrumbs }: NavbarProps) {
 
         <div className="flex items-center gap-3">
           {actions}
-          <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}>
+            <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label={isDark ? t('common.light') : t('common.dark')}>
             {theme === 'dark' || (theme === 'system' && isDark) ? (
               <span className="text-[1.2rem]">🌙</span>
             ) : (

@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react'
+import { useTranslation } from '@/hooks/useTranslation'
 import { motion, AnimatePresence } from 'framer-motion'
 import { clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
@@ -73,6 +74,7 @@ function isSuspiciousPort(port: number): boolean {
 }
 
 export default function Network() {
+  const { t } = useTranslation()
   const { connections, setSelectedConnection } = useConnections()
   const { rules: firewallRules } = useFirewallRules()
   const { state, dispatch, fetchData } = useApp()
@@ -409,7 +411,7 @@ export default function Network() {
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search process, IP, port..."
+              placeholder={t('network:search.placeholder')}
               className="pl-9"
               onFocus={() => setKeyboardNavigation(false)}
             />
@@ -425,14 +427,14 @@ export default function Network() {
               <RotateCcw className="w-4 h-4 mr-1" /> Refresh
             </Button>
             <Select
-              placeholder="Auto-refresh"
+              placeholder={t('network:autoRefresh.label')}
               options={[
-                { value: '0', label: 'Off' },
-                { value: '1000', label: '1s' },
-                { value: '2000', label: '2s' },
-                { value: '5000', label: '5s' },
-                { value: '10000', label: '10s' },
-                { value: '30000', label: '30s' },
+                { value: '0', label: t('network:autoRefresh.off') },
+                { value: '1000', label: t('network:autoRefresh.1s') },
+                { value: '2000', label: t('network:autoRefresh.2s') },
+                { value: '5000', label: t('network:autoRefresh.5s') },
+                { value: '10000', label: t('network:autoRefresh.10s') },
+                { value: '30000', label: t('network:autoRefresh.30s') },
               ]}
               value={autoRefresh ? String(refreshInterval) : '0'}
               onChange={(e) => {
@@ -486,16 +488,16 @@ export default function Network() {
               <TopProcesses connections={connections} limit={15} />
               <Card variant="glass" className="h-full">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg font-semibold text-white">Network Interfaces</h3>
+                  <h3 className="text-lg font-semibold text-white">{t('network:bandwidth.interfaces')}</h3>
                   <Select
-                    placeholder="Time Range"
+                    placeholder={t('network:bandwidth.timeRange')}
                     options={[
-                      { value: '1m', label: '1 Minute' },
-                      { value: '5m', label: '5 Minutes' },
-                      { value: '15m', label: '15 Minutes' },
-                      { value: '1h', label: '1 Hour' },
-                      { value: '6h', label: '6 Hours' },
-                      { value: '24h', label: '24 Hours' },
+                      { value: '1m', label: t('network:bandwidth.range.1m') },
+                      { value: '5m', label: t('network:bandwidth.range.5m') },
+                      { value: '15m', label: t('network:bandwidth.range.15m') },
+                      { value: '1h', label: t('network:bandwidth.range.1h') },
+                      { value: '6h', label: t('network:bandwidth.range.6h') },
+                      { value: '24h', label: t('network:bandwidth.range.24h') },
                     ]}
                     value={timeRange}
                     onChange={(e) => setTimeRange(e.target.value as any)}
@@ -819,7 +821,8 @@ interface ProcessDetailModalProps {
   connections: NetworkConnection[]
 }
 
-function ProcessDetailModal({ connection, onClose, onBlock, onAllow, onQuarantine, firewallRules, dnsResolutions, connections }: ProcessDetailModalProps) {
+const ProcessDetailModal = ({ connection, onClose, onBlock, onAllow, onQuarantine, firewallRules, dnsResolutions, connections }: ProcessDetailModalProps) => {
+  const { t } = useTranslation()
   const [activeTab, setActiveTab] = useState<'info' | 'activity' | 'dns' | 'firewall'>('info')
 
   const duration = connection.lastActivity.getTime() - connection.startTime.getTime()
@@ -838,10 +841,10 @@ function ProcessDetailModal({ connection, onClose, onBlock, onAllow, onQuarantin
       <div className="space-y-6">
         <Tabs
           tabs={[
-            { label: 'Process Info', value: 'info', icon: <Info className="w-4 h-4" /> },
-            { label: 'Network Activity', value: 'activity', icon: <Activity className="w-4 h-4" /> },
-            { label: 'DNS Resolutions', value: 'dns', icon: <Globe className="w-4 h-4" /> },
-            { label: 'Firewall Rules', value: 'firewall', icon: <Shield className="w-4 h-4" /> },
+            { label: t('network:processModal.tabs.info'), value: 'info', icon: <Info className="w-4 h-4" /> },
+            { label: t('network:processModal.tabs.activity'), value: 'activity', icon: <Activity className="w-4 h-4" /> },
+            { label: t('network:processModal.tabs.dns'), value: 'dns', icon: <Globe className="w-4 h-4" /> },
+            { label: t('network:processModal.tabs.firewall'), value: 'firewall', icon: <Shield className="w-4 h-4" /> },
           ]}
           activeTab={activeTab}
           onChange={(value: string) => setActiveTab(value as any)}
@@ -850,7 +853,7 @@ function ProcessDetailModal({ connection, onClose, onBlock, onAllow, onQuarantin
         {activeTab === 'info' && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <Card variant="glass">
-              <h4 className="text-sm font-medium text-gray-400 mb-4">Basic Information</h4>
+              <h4 className="text-sm font-medium text-gray-400 mb-4">{t('network:processModal.basicInfo.title')}</h4>
               <div className="space-y-4">
                 <DetailRow label="Process Name" value={connection.processName} copyable />
                 <DetailRow label="Process Path" value={connection.processPath} copyable />
@@ -865,7 +868,7 @@ function ProcessDetailModal({ connection, onClose, onBlock, onAllow, onQuarantin
               </div>
             </Card>
             <Card variant="glass">
-              <h4 className="text-sm font-medium text-gray-400 mb-4">Network Endpoints</h4>
+              <h4 className="text-sm font-medium text-gray-400 mb-4">{t('network:processModal.endpoints.title')}</h4>
               <div className="space-y-4">
                 <DetailRow label="Local Address" value={`${connection.localAddress}:${connection.localPort}`} copyable />
                 <DetailRow label="Remote Address" value={`${connection.remoteAddress}:${connection.remotePort}`} copyable />
@@ -889,13 +892,13 @@ function ProcessDetailModal({ connection, onClose, onBlock, onAllow, onQuarantin
               </div>
             </Card>
             <Card variant="glass" className="md:col-span-2">
-              <h4 className="text-sm font-medium text-gray-400 mb-4">Actions</h4>
+              <h4 className="text-sm font-medium text-gray-400 mb-4">{t('network:processModal.actions.title')}</h4>
               <div className="flex flex-wrap gap-3">
-                <Button variant="danger" leftIcon={<Ban className="w-4 h-4" />} onClick={() => onBlock(connection)}>Block Connection</Button>
-                <Button variant="primary" leftIcon={<Unlock className="w-4 h-4" />} onClick={() => onAllow(connection)}>Allow Connection</Button>
-                <Button variant="secondary" leftIcon={<AlertTriangle className="w-4 h-4" />} onClick={() => onQuarantine(connection)}>Quarantine Process</Button>
-                <Button variant="outline" leftIcon={<ExternalLink className="w-4 h-4" />} onClick={() => copyToClipboard(connection.processPath)}>Copy Path</Button>
-                <Button variant="outline" leftIcon={<Folder className="w-4 h-4" />} onClick={() => window.electronAPI?.openPath?.(connection.processPath)}>Open File Location</Button>
+                <Button variant="danger" leftIcon={<Ban className="w-4 h-4" />} onClick={() => onBlock(connection)}>{t('network:processModal.actions.block')}</Button>
+                <Button variant="primary" leftIcon={<Unlock className="w-4 h-4" />} onClick={() => onAllow(connection)}>{t('network:processModal.actions.allow')}</Button>
+                <Button variant="secondary" leftIcon={<AlertTriangle className="w-4 h-4" />} onClick={() => onQuarantine(connection)}>{t('network:processModal.actions.quarantine')}</Button>
+                <Button variant="outline" leftIcon={<ExternalLink className="w-4 h-4" />} onClick={() => copyToClipboard(connection.processPath)}>{t('network:processModal.actions.copyPath')}</Button>
+                <Button variant="outline" leftIcon={<Folder className="w-4 h-4" />} onClick={() => window.electronAPI?.openPath?.(connection.processPath)}>{t('network:processModal.actions.openLocation')}</Button>
               </div>
             </Card>
           </div>
@@ -904,7 +907,7 @@ function ProcessDetailModal({ connection, onClose, onBlock, onAllow, onQuarantin
         {activeTab === 'activity' && (
           <div className="space-y-6">
             <Card variant="glass">
-              <h4 className="text-sm font-medium text-gray-400 mb-4">All Connections for This Process</h4>
+              <h4 className="text-sm font-medium text-gray-400 mb-4">{t('network:processModal.activityTable.title')}</h4>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
@@ -952,7 +955,7 @@ function ProcessDetailModal({ connection, onClose, onBlock, onAllow, onQuarantin
 
         {activeTab === 'dns' && (
           <Card variant="glass">
-            <h4 className="text-sm font-medium text-gray-400 mb-4">DNS Resolutions for Remote IPs</h4>
+            <h4 className="text-sm font-medium text-gray-400 mb-4">{t('network:processModal.dnsResolutions.title')}</h4>
             {Object.keys(dnsResolutions).length > 0 ? (
               <div className="space-y-3">
                 {Object.entries(dnsResolutions).map(([domain, count], index) => (
@@ -984,7 +987,7 @@ function ProcessDetailModal({ connection, onClose, onBlock, onAllow, onQuarantin
             ) : (
               <div className="text-center py-12 text-gray-500">
                 <Globe className="w-12 h-12 mx-auto mb-4 opacity-20" />
-                <p>No DNS queries captured for this process</p>
+                <p>{t('network:processModal.dnsResolutions.empty')}</p>
               </div>
             )}
           </Card>
@@ -992,7 +995,7 @@ function ProcessDetailModal({ connection, onClose, onBlock, onAllow, onQuarantin
 
         {activeTab === 'firewall' && (
           <Card variant="glass">
-            <h4 className="text-sm font-medium text-gray-400 mb-4">Firewall Rules for {connection.processName}</h4>
+            <h4 className="text-sm font-medium text-gray-400 mb-4">{t('network:processModal.firewallRules.title', { processName: connection.processName })}</h4>
             {firewallRules.length > 0 ? (
               <div className="space-y-3">
                 {firewallRules.map((rule, index) => (
@@ -1049,6 +1052,7 @@ interface ProcessDetailDrawerProps {
 }
 
 function ProcessDetailDrawer({ connection, onClose, onBlock, onAllow, onQuarantine, firewallRules, dnsResolutions, connections }: ProcessDetailDrawerProps) {
+  const { t } = useTranslation()
   const [activeTab, setActiveTab] = useState<'info' | 'activity' | 'dns' | 'firewall'>('info')
 
   const duration = connection.lastActivity.getTime() - connection.startTime.getTime()
@@ -1066,10 +1070,10 @@ function ProcessDetailDrawer({ connection, onClose, onBlock, onAllow, onQuaranti
       <div className="flex-1 overflow-y-auto space-y-6">
         <Tabs
           tabs={[
-            { label: 'Info', value: 'info', icon: <Info className="w-4 h-4" /> },
-            { label: 'Activity', value: 'activity', icon: <Activity className="w-4 h-4" /> },
-            { label: 'DNS', value: 'dns', icon: <Globe className="w-4 h-4" /> },
-            { label: 'Firewall', value: 'firewall', icon: <Shield className="w-4 h-4" /> },
+            { label: t('network:processModal.tabs.info'), value: 'info', icon: <Info className="w-4 h-4" /> },
+            { label: t('network:processModal.tabs.activity'), value: 'activity', icon: <Activity className="w-4 h-4" /> },
+            { label: t('network:processModal.tabs.dns'), value: 'dns', icon: <Globe className="w-4 h-4" /> },
+            { label: t('network:processModal.tabs.firewall'), value: 'firewall', icon: <Shield className="w-4 h-4" /> },
           ]}
           activeTab={activeTab}
           onChange={(value: string) => setActiveTab(value as any)}
@@ -1078,7 +1082,7 @@ function ProcessDetailDrawer({ connection, onClose, onBlock, onAllow, onQuaranti
         {activeTab === 'info' && (
           <div className="space-y-6">
             <Card variant="glass">
-              <h4 className="text-sm font-medium text-gray-400 mb-4">Process Information</h4>
+              <h4 className="text-sm font-medium text-gray-400 mb-4">{t('network:processModal.basicInfo.title')}</h4>
               <div className="space-y-3">
                 <DetailRow label="Process Name" value={connection.processName} copyable />
                 <DetailRow label="Process Path" value={connection.processPath} copyable />
@@ -1093,7 +1097,7 @@ function ProcessDetailDrawer({ connection, onClose, onBlock, onAllow, onQuaranti
               </div>
             </Card>
             <Card variant="glass">
-              <h4 className="text-sm font-medium text-gray-400 mb-4">Network Endpoints</h4>
+              <h4 className="text-sm font-medium text-gray-400 mb-4">{t('network:processModal.endpoints.title')}</h4>
               <div className="space-y-3">
                 <DetailRow label="Local Address" value={`${connection.localAddress}:${connection.localPort}`} copyable />
                 <DetailRow label="Remote Address" value={`${connection.remoteAddress}:${connection.remotePort}`} copyable />
@@ -1117,13 +1121,13 @@ function ProcessDetailDrawer({ connection, onClose, onBlock, onAllow, onQuaranti
               </div>
             </Card>
             <Card variant="glass">
-              <h4 className="text-sm font-medium text-gray-400 mb-4">Actions</h4>
+              <h4 className="text-sm font-medium text-gray-400 mb-4">{t('network:processModal.actions.title')}</h4>
               <div className="flex flex-col gap-2">
-                <Button variant="danger" fullWidth leftIcon={<Ban className="w-4 h-4" />} onClick={() => onBlock(connection)}>Block Connection</Button>
-                <Button variant="primary" fullWidth leftIcon={<Unlock className="w-4 h-4" />} onClick={() => onAllow(connection)}>Allow Connection</Button>
-                <Button variant="secondary" fullWidth leftIcon={<AlertTriangle className="w-4 h-4" />} onClick={() => onQuarantine(connection)}>Quarantine Process</Button>
-                <Button variant="outline" fullWidth leftIcon={<ExternalLink className="w-4 h-4" />} onClick={() => copyToClipboard(connection.processPath)}>Copy Path</Button>
-                <Button variant="outline" fullWidth leftIcon={<Folder className="w-4 h-4" />} onClick={() => window.electronAPI?.openPath?.(connection.processPath)}>Open File Location</Button>
+                <Button variant="danger" fullWidth leftIcon={<Ban className="w-4 h-4" />} onClick={() => onBlock(connection)}>{t('network:processModal.actions.block')}</Button>
+                <Button variant="primary" fullWidth leftIcon={<Unlock className="w-4 h-4" />} onClick={() => onAllow(connection)}>{t('network:processModal.actions.allow')}</Button>
+                <Button variant="secondary" fullWidth leftIcon={<AlertTriangle className="w-4 h-4" />} onClick={() => onQuarantine(connection)}>{t('network:processModal.actions.quarantine')}</Button>
+                <Button variant="outline" fullWidth leftIcon={<ExternalLink className="w-4 h-4" />} onClick={() => copyToClipboard(connection.processPath)}>{t('network:processModal.actions.copyPath')}</Button>
+                <Button variant="outline" fullWidth leftIcon={<Folder className="w-4 h-4" />} onClick={() => window.electronAPI?.openPath?.(connection.processPath)}>{t('network:processModal.actions.openLocation')}</Button>
               </div>
             </Card>
           </div>

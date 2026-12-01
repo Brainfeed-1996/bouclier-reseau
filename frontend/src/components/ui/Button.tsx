@@ -3,6 +3,7 @@ import { motion, type HTMLMotionProps } from 'framer-motion'
 import { clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
 import { Loader2 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'primary' | 'secondary' | 'danger' | 'ghost' | 'outline'
@@ -31,6 +32,7 @@ const sizes = {
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = 'primary', size = 'md', loading, leftIcon, rightIcon, fullWidth, animate = true, disabled, children, ...props }, ref) => {
+    const { t } = useTranslation('components')
     const isDisabled = disabled || loading
 
     return (
@@ -59,7 +61,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
             exit={{ opacity: 0, scale: 0.8 }}
           >
             <Loader2 className="w-4 h-4 animate-spin" />
-            <span>Loading...</span>
+            <span>{t('button.loading')}</span>
           </motion.div>
         ) : (
           <span className="flex items-center justify-center gap-2">

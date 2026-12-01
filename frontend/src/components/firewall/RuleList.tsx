@@ -17,6 +17,7 @@ import { Modal } from '@/components/ui/Modal'
 import { RuleForm } from './RuleForm'
 import { RuleConflictResolver } from './RuleConflictResolver'
 import { useFirewall } from '@/hooks/useFirewall'
+import { useTranslation } from '@/hooks/useTranslation'
 import type { FirewallRule } from '@/types'
 
 interface RuleListProps {
@@ -37,6 +38,7 @@ export function RuleList({
   loading = false,
 }: RuleListProps) {
   const { checkConflicts } = useFirewall()
+  const { t } = useTranslation()
   const [search, setSearch] = useState('')
   const [actionFilter, setActionFilter] = useState<string[]>([])
   const [directionFilter, setDirectionFilter] = useState<string[]>([])
@@ -70,7 +72,7 @@ export function RuleList({
   const columns: Column<FirewallRule>[] = [
     {
       key: 'priority',
-      header: '#',
+      header: t('firewall.ruleList.columns.priority'),
       accessor: (row, index) => (
         <span className="font-mono text-sm text-gray-400">{index + 1}</span>
       ),
@@ -78,20 +80,20 @@ export function RuleList({
     },
     {
       key: 'enabled',
-      header: 'Status',
+      header: t('firewall.ruleList.columns.status'),
       accessor: (row) => (
         <Switch
           checked={row.enabled}
           onChange={() => onToggle?.(row)}
           size="sm"
-          aria-label={row.enabled ? 'Disable rule' : 'Enable rule'}
+          aria-label={row.enabled ? t('firewall.ruleList.disableRule') : t('firewall.ruleList.enableRule')}
         />
       ),
       width: '60px',
     },
     {
       key: 'name',
-      header: 'Name',
+      header: t('firewall.ruleList.columns.name'),
       accessor: (row) => (
         <div>
           <div className="font-medium text-white">{row.name}</div>
@@ -102,7 +104,7 @@ export function RuleList({
     },
     {
       key: 'action',
-      header: 'Action',
+      header: t('firewall.ruleList.columns.action'),
       accessor: (row) => (
         <Badge
           variant={
@@ -111,7 +113,7 @@ export function RuleList({
           }
           size="sm"
         >
-          {row.action.charAt(0).toUpperCase() + row.action.slice(1)}
+          {t(`firewall.filters.actionOptions.${row.action}`, { defaultValue: row.action.charAt(0).toUpperCase() + row.action.slice(1) })}
         </Badge>
       ),
       sortable: true,
@@ -119,10 +121,10 @@ export function RuleList({
     },
     {
       key: 'direction',
-      header: 'Direction',
+      header: t('firewall.ruleList.columns.direction'),
       accessor: (row) => (
         <Badge variant="info" size="sm">
-          {row.direction.charAt(0).toUpperCase() + row.direction.slice(1)}
+          {t(`firewall.stats.${row.direction}`, { defaultValue: row.direction.charAt(0).toUpperCase() + row.direction.slice(1) })}
         </Badge>
       ),
       sortable: true,
@@ -130,7 +132,7 @@ export function RuleList({
     },
     {
       key: 'protocol',
-      header: 'Protocol',
+      header: t('firewall.ruleList.columns.protocol'),
       accessor: (row) => (
         <Badge variant="neutral" size="sm" className={
           row.protocol === 'TCP' ? 'text-shield-blue-400 bg-shield-blue-500/10 border-shield-blue-500/20' :
@@ -146,20 +148,20 @@ export function RuleList({
     },
     {
       key: 'endpoints',
-      header: 'Endpoints',
+      header: t('firewall.ruleList.columns.endpoints'),
       accessor: (row) => (
         <div className="font-mono text-xs space-y-1">
           <div className="flex items-center gap-1 text-gray-300">
-            <span>Local: </span>
-            <span>{row.localAddress || 'any'}:{row.localPort || 'any'}</span>
+            <span>{t('firewall.ruleList.local')}</span>
+            <span>{row.localAddress || t('firewall.ruleList.any')}:{row.localPort || t('firewall.ruleList.any')}</span>
           </div>
           <div className="flex items-center gap-1 text-gray-300">
-            <span>Remote: </span>
-            <span>{row.remoteAddress || 'any'}:{row.remotePort || 'any'}</span>
+            <span>{t('firewall.ruleList.remote')}</span>
+            <span>{row.remoteAddress || t('firewall.ruleList.any')}:{row.remotePort || t('firewall.ruleList.any')}</span>
           </div>
           {row.processPath && (
             <div className="flex items-center gap-1 text-gray-400">
-              <span>Process: </span>
+              <span>{t('firewall.ruleList.process')}</span>
               <span className="truncate max-w-[200px]">{row.processPath}</span>
             </div>
           )}
@@ -168,23 +170,23 @@ export function RuleList({
     },
     {
       key: 'stats',
-      header: 'Statistics',
+      header: t('firewall.ruleList.columns.statistics'),
       accessor: (row) => (
         <div className="text-right space-y-1">
-          <div className="font-mono text-sm text-shield-blue-400">{row.hitCount.toLocaleString()} hits</div>
+          <div className="font-mono text-sm text-shield-blue-400">{t('firewall.ruleList.hits', { count: row.hitCount.toLocaleString() })}</div>
           {row.lastHit && (
-            <div className="text-xs text-gray-400">Last: {formatDistanceToNow(row.lastHit, { addSuffix: true })}</div>
+            <div className="text-xs text-gray-400">{t('firewall.ruleList.last', { time: formatDistanceToNow(row.lastHit, { addSuffix: true }) })}</div>
           )}
         </div>
       ),
     },
     {
       key: 'conflicts',
-      header: 'Conflicts',
+      header: t('firewall.ruleList.columns.conflicts'),
       accessor: (row) => {
         const conflicts = checkConflicts(row)
         if (conflicts.length === 0) {
-          return <Badge variant="success" size="sm"><CheckCircle className="w-3 h-3 mr-1" /> None</Badge>
+          return <Badge variant="success" size="sm"><CheckCircle className="w-3 h-3 mr-1" /> {t('firewall.ruleList.none')}</Badge>
         }
         return (
           <div className="flex items-center gap-2">
@@ -196,7 +198,7 @@ export function RuleList({
               variant="ghost"
               size="icon"
               onClick={() => { setShowConflicts(prev => ({ ...prev, [row.id]: !prev[row.id] })) }}
-              aria-label="View conflicts"
+              aria-label={t('firewall.ruleList.viewConflicts')}
             >
               <Eye className="w-4 h-4" />
             </Button>
@@ -206,16 +208,16 @@ export function RuleList({
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('firewall.ruleList.columns.actions'),
       accessor: (row) => (
         <div className="flex items-center gap-1">
-          <Button variant="ghost" size="icon" onClick={() => onEdit?.(row)} aria-label="Edit rule">
+          <Button variant="ghost" size="icon" onClick={() => onEdit?.(row)} aria-label={t('firewall.ruleList.editRule')}>
             <Edit className="w-4 h-4" />
           </Button>
-          <Button variant="ghost" size="icon" onClick={() => onViewConflicts?.(row)} aria-label="View conflicts">
+          <Button variant="ghost" size="icon" onClick={() => onViewConflicts?.(row)} aria-label={t('firewall.ruleList.viewConflicts')}>
             <AlertTriangle className="w-4 h-4" />
           </Button>
-          <Button variant="ghost" size="icon" onClick={() => setDeletingRule(row)} aria-label="Delete rule" className="text-shield-red-400 hover:text-shield-red-300">
+          <Button variant="ghost" size="icon" onClick={() => setDeletingRule(row)} aria-label={t('firewall.ruleList.deleteRule')} className="text-shield-red-400 hover:text-shield-red-300">
             <Trash2 className="w-4 h-4" />
           </Button>
         </div>
@@ -231,43 +233,43 @@ export function RuleList({
           <div className="relative w-full sm:w-64">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
             <Input
-              placeholder="Search rules..."
+              placeholder={t('firewall.ruleList.searchPlaceholder')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="pl-10"
             />
           </div>
           <Select
-            placeholder="Action"
-            options={['allow', 'block', 'monitor'].map(a => ({ value: a, label: a.charAt(0).toUpperCase() + a.slice(1) }))}
+            placeholder={t('firewall.filters.action')}
+            options={['allow', 'block', 'monitor'].map(a => ({ value: a, label: t(`firewall.filters.actionOptions.${a}`) }))}
             value={actionFilter.join(',')}
             onChange={(e) => setActionFilter(e.target.value ? e.target.value.split(',') : [])}
             className="w-36"
           />
           <Select
-            placeholder="Direction"
-            options={['inbound', 'outbound', 'both'].map(d => ({ value: d, label: d.charAt(0).toUpperCase() + d.slice(1) }))}
+            placeholder={t('firewall.filters.direction')}
+            options={['inbound', 'outbound', 'both'].map(d => ({ value: d, label: t(`firewall.stats.${d}`) }))}
             value={directionFilter.join(',')}
             onChange={(e) => setDirectionFilter(e.target.value ? e.target.value.split(',') : [])}
             className="w-36"
           />
           <Select
-            placeholder="Protocol"
+            placeholder={t('firewall.ruleList.protocolPlaceholder')}
             options={['TCP', 'UDP', 'ICMP', 'ANY'].map(p => ({ value: p, label: p }))}
             value={protocolFilter.join(',')}
             onChange={(e) => setProtocolFilter(e.target.value ? e.target.value.split(',') : [])}
             className="w-36"
           />
           <Select
-            placeholder="Status"
-            options={[{ value: 'all', label: 'All' }, { value: 'enabled', label: 'Enabled' }, { value: 'disabled', label: 'Disabled' }]}
+            placeholder={t('firewall.ruleList.statusPlaceholder')}
+            options={[{ value: 'all', label: t('firewall.ruleList.statusOptions.all') }, { value: 'enabled', label: t('firewall.ruleList.statusOptions.enabled') }, { value: 'disabled', label: t('firewall.ruleList.statusOptions.disabled') }]}
             value={enabledFilter}
             onChange={(e) => setEnabledFilter(e.target.value as 'all' | 'enabled' | 'disabled')}
             className="w-36"
           />
         </div>
         <Button onClick={() => setEditingRule(null)} leftIcon={<Plus className="w-4 h-4" />}>
-          Add Rule
+          {t('firewall.ruleList.addRule')}
         </Button>
       </div>
 
@@ -276,7 +278,7 @@ export function RuleList({
         columns={columns}
         keyAccessor={(row) => row.id}
         loading={loading}
-        emptyMessage="No firewall rules match the current filters"
+        emptyMessage={t('firewall.ruleList.empty')}
         rowClassName={(row) => !row.enabled ? 'opacity-50' : ''}
       />
 
@@ -285,7 +287,7 @@ export function RuleList({
           <Modal
             isOpen={true}
             onClose={() => setEditingRule(null)}
-            title="Edit Firewall Rule"
+            title={t('firewall.ruleList.editTitle')}
             size="lg"
           >
             <RuleForm
@@ -305,14 +307,14 @@ export function RuleList({
           <Modal
             isOpen={true}
             onClose={() => setDeletingRule(null)}
-            title="Delete Firewall Rule"
+            title={t('firewall.ruleList.deleteTitle')}
             size="sm"
           >
-            <p className="text-gray-300 mb-6">Are you sure you want to delete the rule "<strong>{deletingRule.name}</strong>"? This action cannot be undone.</p>
+            <p className="text-gray-300 mb-6">{t('firewall.ruleList.deleteConfirm', { name: deletingRule.name })}</p>
             <div className="flex justify-end gap-3">
-              <Button variant="secondary" onClick={() => setDeletingRule(null)}>Cancel</Button>
+              <Button variant="secondary" onClick={() => setDeletingRule(null)}>{t('firewall.ruleList.cancel')}</Button>
               <Button variant="danger" onClick={() => { onDelete?.(deletingRule); setDeletingRule(null) }}>
-                Delete
+                {t('firewall.ruleList.delete')}
               </Button>
             </div>
           </Modal>

@@ -4,6 +4,7 @@ import { X } from 'lucide-react'
 import { clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
 import { createPortal } from 'react-dom'
+import { useTranslation } from 'react-i18next'
 
 interface ModalProps {
   isOpen: boolean
@@ -136,12 +137,13 @@ export function ConfirmModal({
   onConfirm,
   title,
   message,
-  confirmText = 'Confirm',
-  cancelText = 'Cancel',
+  confirmText,
+  cancelText,
   variant = 'primary',
   isLoading = false,
   children,
 }: ConfirmModalProps) {
+  const { t } = useTranslation('components')
   const variantClasses = {
     danger: 'btn-danger',
     primary: 'btn-primary',
@@ -154,10 +156,10 @@ export function ConfirmModal({
         {children && <div className="mb-6">{children}</div>}
         <div className="flex justify-end gap-3">
         <Button variant="secondary" onClick={onClose} disabled={isLoading}>
-          {cancelText}
+          {cancelText || t('modal.cancel')}
         </Button>
         <Button variant={variant as any} onClick={onConfirm} loading={isLoading}>
-          {confirmText}
+          {confirmText || t('modal.confirm')}
         </Button>
       </div>
     </Modal>
@@ -188,6 +190,7 @@ export function Drawer({
   size = 'md',
   position = 'right',
 }: DrawerProps) {
+  const { t } = useTranslation('components')
   if (!isOpen) return null
 
   return (
@@ -217,7 +220,7 @@ export function Drawer({
           {(title) && (
             <div className="flex items-center justify-between p-4 border-b border-border-dark/50">
               <h2 id="drawer-title" className="text-lg font-semibold text-white">{title}</h2>
-              <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close drawer">
+              <Button variant="ghost" size="icon" onClick={onClose} aria-label={t('modal.closeDrawer')}>
                 <X className="w-5 h-5" />
               </Button>
             </div>

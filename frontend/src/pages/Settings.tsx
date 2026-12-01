@@ -5,30 +5,32 @@ import { Card, CardContent } from '@/components/ui/Card'
 import { Switch } from '@/components/ui/Switch'
 import { useTheme } from '@/context/ThemeContext'
 import { useConfig } from '@/context/AppContext'
+import { useTranslation } from '@/hooks/useTranslation'
 import type { AppConfig } from '@/types'
 
 const TABS = [
-  { id: 'general', label: 'General', icon: Bell },
-  { id: 'network', label: 'Network', icon: Network },
-  { id: 'firewall', label: 'Firewall', icon: Shield },
-  { id: 'quarantine', label: 'Quarantine', icon: Trash2 },
-  { id: 'voice', label: 'Voice', icon: Volume2 },
-  { id: 'appearance', label: 'Appearance', icon: Palette },
-  { id: 'advanced', label: 'Advanced', icon: SettingsIcon },
-  { id: 'about', label: 'About', icon: Info },
+  { id: 'general', icon: Bell },
+  { id: 'network', icon: Network },
+  { id: 'firewall', icon: Shield },
+  { id: 'quarantine', icon: Trash2 },
+  { id: 'voice', icon: Volume2 },
+  { id: 'appearance', icon: Palette },
+  { id: 'advanced', icon: SettingsIcon },
+  { id: 'about', icon: Info },
 ] as const
 
 type TabId = typeof TABS[number]['id']
 
 const LANGS = ['en', 'fr', 'es', 'de', 'it', 'pt', 'ja', 'zh']
-const DELETE_METHODS = ['Standard', 'DoD', 'Gutmann']
-const LOG_LEVELS = ['Debug', 'Info', 'Warn', 'Error']
-const ANIMATIONS = ['None', 'Reduced', 'Full']
+const DELETE_METHODS = ['standard', 'dod', 'gutmann'] as const
+const LOG_LEVELS = ['debug', 'info', 'warn', 'error'] as const
+const ANIMATIONS = ['none', 'reduced', 'full'] as const
 const ACCENTS = ['#3b82f6', '#22c55e', '#f59e0b', '#ef4444', '#a855f7', '#06b6d4']
 
 export default function Settings() {
   const { theme, setTheme } = useTheme()
   const { config, updateConfig } = useConfig()
+  const { t } = useTranslation()
   const [tab, setTab] = useState<TabId>('general')
   const [dirty, setDirty] = useState(false)
   const [ports, setPorts] = useState<number[]>([80, 443, 53, 22, 3306])
@@ -39,7 +41,7 @@ export default function Settings() {
     return (
       <Card>
         <CardContent className="text-center py-12 text-gray-500">
-          Loading configuration...
+          {t('common.loading')}
         </CardContent>
       </Card>
     )
@@ -59,27 +61,27 @@ export default function Settings() {
         <div>
           <h2 className="text-2xl font-bold text-white flex items-center gap-2">
             <SettingsIcon className="w-6 h-6 text-shield-blue-400" />
-            Settings
+            {t('settings.header.title')}
           </h2>
-          <p className="text-gray-400">Configure the shield to your preferences.</p>
+          <p className="text-gray-400">{t('settings.header.subtitle')}</p>
         </div>
         {dirty && (
           <div className="flex items-center gap-2 text-amber-400 text-sm">
-            <AlertTriangle className="w-4 h-4" /> Unsaved changes
+            <AlertTriangle className="w-4 h-4" /> {t('settings.bottomBar.unsavedChanges')}
           </div>
         )}
       </div>
 
       <div className="flex flex-wrap gap-2">
-        {TABS.map((t) => {
-          const Icon = t.icon
+        {TABS.map((tabItem) => {
+          const Icon = tabItem.icon
           return (
             <button
-              key={t.id}
-              onClick={() => setTab(t.id)}
-              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-all border ${tab === t.id ? 'bg-shield-blue-500/20 text-shield-blue-400 border-shield-blue-500/30' : 'text-gray-400 hover:text-white border-transparent hover:bg-white/5'}`}
+              key={tabItem.id}
+              onClick={() => setTab(tabItem.id)}
+              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-all border ${tab === tabItem.id ? 'bg-shield-blue-500/20 text-shield-blue-400 border-shield-blue-500/30' : 'text-gray-400 hover:text-white border-transparent hover:bg-white/5'}`}
             >
-              <Icon className="w-4 h-4" /> {t.label}
+              <Icon className="w-4 h-4" /> {t(`settings.tabs.${tabItem.id}`)}
             </button>
           )
         })}
@@ -91,39 +93,39 @@ export default function Settings() {
             <CardContent className="space-y-4 p-6">
               {tab === 'general' && (
                 <>
-                  <Switch label="Auto-start monitoring" description="Start monitoring on login" checked={config.general.autoStart} onChange={(e) => patch('general', { autoStart: e.target.checked })} />
-                  <Switch label="Start minimized to tray" description="Minimize to system tray on start" checked={config.general.minimizeToTray} onChange={(e) => patch('general', { minimizeToTray: e.target.checked })} />
-                  <Switch label="Check for updates" description="Automatically check for updates" checked={true} onChange={() => {}} />
+                  <Switch label={t('settings.general.autoStart')} description={t('settings.general.autoStartDesc')} checked={config.general.autoStart} onChange={(e) => patch('general', { autoStart: e.target.checked })} />
+                  <Switch label={t('settings.general.startMinimized')} description={t('settings.general.startMinimizedDesc')} checked={config.general.minimizeToTray} onChange={(e) => patch('general', { minimizeToTray: e.target.checked })} />
+                  <Switch label={t('settings.general.checkUpdates')} description={t('settings.general.checkUpdatesDesc')} checked={true} onChange={() => {}} />
                   <div>
-                    <label className="text-sm text-gray-300">Scan interval (min)</label>
+                    <label className="text-sm text-gray-300">{t('settings.general.scanInterval')}</label>
                     <input type="range" min={1} max={120} value={config.general.updateInterval} onChange={(e) => patch('general', { updateInterval: +e.target.value })} className="w-full" />
-                    <span className="text-xs text-gray-400">{config.general.updateInterval} min</span>
+                    <span className="text-xs text-gray-400">{config.general.updateInterval} {t('settings.general.min')}</span>
                   </div>
                   <div>
-                    <label className="text-sm text-gray-300">Traffic alert threshold (MB)</label>
+                    <label className="text-sm text-gray-300">{t('settings.general.trafficThreshold')}</label>
                     <input type="number" value={config.network.alertThresholds.bandwidthMBps} onChange={(e) => patch('network', { alertThresholds: { ...config.network.alertThresholds, bandwidthMBps: +e.target.value } })} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white" />
                   </div>
                   <div>
-                    <label className="text-sm text-gray-300">Language</label>
+                    <label className="text-sm text-gray-300">{t('settings.general.language')}</label>
                     <select value={config.general.language} onChange={(e) => patch('general', { language: e.target.value })} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white">
-                      {LANGS.map((l) => <option key={l} value={l}>{l}</option>)}
+                      {LANGS.map((l) => <option key={l} value={l}>{t(`settings.general.languages.${l}`)}</option>)}
                     </select>
                   </div>
                 </>
               )}
               {tab === 'network' && (
                 <>
-                  <Switch label="Monitor UDP" description="Monitor UDP traffic" checked={config.network.capturePackets} onChange={(e) => patch('network', { capturePackets: e.target.checked })} />
-                  <Switch label="DNS resolution" description="Resolve hostnames" checked={config.network.resolveHostnames} onChange={(e) => patch('network', { resolveHostnames: e.target.checked })} />
+                  <Switch label={t('settings.network.monitorUdp')} description={t('settings.network.monitorUdpDesc')} checked={config.network.capturePackets} onChange={(e) => patch('network', { capturePackets: e.target.checked })} />
+                  <Switch label={t('settings.network.dnsResolution')} description={t('settings.network.dnsResolutionDesc')} checked={config.network.resolveHostnames} onChange={(e) => patch('network', { resolveHostnames: e.target.checked })} />
                   <div>
-                    <label className="text-sm text-gray-300">DNS cache TTL (s)</label>
+                    <label className="text-sm text-gray-300">{t('settings.network.dnsCacheTtl')}</label>
                     <input type="number" value={(config.network as any).dnsCacheTtl ?? 300} onChange={(e) => patch('network', { dnsCacheTtl: +e.target.value } as any)} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white" />
                   </div>
                   <div>
-                    <label className="text-sm text-gray-300">Known ports</label>
+                    <label className="text-sm text-gray-300">{t('settings.network.knownPorts')}</label>
                     <div className="flex gap-2">
-                      <input value={newPort} onChange={(e) => setNewPort(e.target.value)} className="flex-1 bg-white/5 border border-white/10 rounded p-2 text-white" placeholder="port" />
-                      <button onClick={() => { if (newPort) { setPorts([...ports, +newPort]); setNewPort('') } }} className="px-3 py-2 bg-shield-blue-500 rounded text-white">Add</button>
+                      <input value={newPort} onChange={(e) => setNewPort(e.target.value)} className="flex-1 bg-white/5 border border-white/10 rounded p-2 text-white" placeholder={t('settings.network.portPlaceholder')} />
+                      <button onClick={() => { if (newPort) { setPorts([...ports, +newPort]); setNewPort('') } }} className="px-3 py-2 bg-shield-blue-500 rounded text-white">{t('common.add')}</button>
                     </div>
                     <div className="flex flex-wrap gap-2 mt-2">
                       {ports.map((p, i) => (
@@ -135,7 +137,7 @@ export default function Settings() {
                     </div>
                   </div>
                   <div>
-                    <label className="text-sm text-gray-300">Bandwidth history retention (days)</label>
+                    <label className="text-sm text-gray-300">{t('settings.network.bandwidthRetention')}</label>
                     <input type="number" defaultValue={30} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white" />
                   </div>
                 </>
@@ -143,82 +145,86 @@ export default function Settings() {
               {tab === 'firewall' && (
                 <>
                   <div>
-                    <label className="text-sm text-gray-300">Default action for unknown</label>
+                    <label className="text-sm text-gray-300">{t('settings.firewall.defaultAction')}</label>
                     <select className="w-full bg-white/5 border border-white/10 rounded p-2 text-white">
-                      <option>Allow</option><option>Block</option><option>Ask</option>
+                      <option value="allow">{t('settings.firewall.defaultActionOptions.allow')}</option>
+                      <option value="block">{t('settings.firewall.defaultActionOptions.block')}</option>
+                      <option value="ask">{t('settings.firewall.defaultActionOptions.ask')}</option>
                     </select>
                   </div>
                   <div>
-                    <label className="text-sm text-gray-300">Apply rules to</label>
+                    <label className="text-sm text-gray-300">{t('settings.firewall.applyTo')}</label>
                     <select className="w-full bg-white/5 border border-white/10 rounded p-2 text-white">
-                      <option>Inbound</option><option>Outbound</option><option>Both</option>
+                      <option value="inbound">{t('settings.firewall.applyToOptions.inbound')}</option>
+                      <option value="outbound">{t('settings.firewall.applyToOptions.outbound')}</option>
+                      <option value="both">{t('settings.firewall.applyToOptions.both')}</option>
                     </select>
                   </div>
-                  <Switch label="Auto-clean conflicting rules" description="Remove conflicting rules automatically" checked={false} onChange={() => {}} />
+                  <Switch label={t('settings.firewall.autoClean')} description={t('settings.firewall.autoCleanDesc')} checked={false} onChange={() => {}} />
                   <div>
-                    <label className="text-sm text-gray-300">Rule naming prefix</label>
+                    <label className="text-sm text-gray-300">{t('settings.firewall.namingPrefix')}</label>
                     <input defaultValue="Bouclier" className="w-full bg-white/5 border border-white/10 rounded p-2 text-white" />
                   </div>
-                  <Switch label="Show system rules" description="Display OS-level rules" checked={true} onChange={() => {}} />
+                  <Switch label={t('settings.firewall.showSystem')} description={t('settings.firewall.showSystemDesc')} checked={true} onChange={() => {}} />
                 </>
               )}
               {tab === 'quarantine' && (
                 <>
-                  <Switch label="Auto-quarantine on block" description="Quarantine blocked files automatically" checked={config.quarantine.autoQuarantine} onChange={(e) => patch('quarantine', { autoQuarantine: e.target.checked })} />
+                  <Switch label={t('settings.quarantine.autoQuarantine')} description={t('settings.quarantine.autoQuarantineDesc')} checked={config.quarantine.autoQuarantine} onChange={(e) => patch('quarantine', { autoQuarantine: e.target.checked })} />
                   <div>
-                    <label className="text-sm text-gray-300">Quarantine folder location</label>
+                    <label className="text-sm text-gray-300">{t('settings.quarantine.folderLocation')}</label>
                     <div className="flex gap-2">
                       <input defaultValue="C:\\Quarantine" className="flex-1 bg-white/5 border border-white/10 rounded p-2 text-white" />
-                      <button className="px-3 py-2 bg-white/10 rounded text-white">Browse</button>
+                      <button className="px-3 py-2 bg-white/10 rounded text-white">{t('common.browse')}</button>
                     </div>
                   </div>
                   <div>
-                    <label className="text-sm text-gray-300">Max quarantine size (GB)</label>
+                    <label className="text-sm text-gray-300">{t('settings.quarantine.maxSize')}</label>
                     <input type="number" value={config.quarantine.maxSizeGB} onChange={(e) => patch('quarantine', { maxSizeGB: +e.target.value })} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white" />
                   </div>
                   <div>
-                    <label className="text-sm text-gray-300">Max item age (days)</label>
+                    <label className="text-sm text-gray-300">{t('settings.quarantine.maxAge')}</label>
                     <input type="number" value={config.quarantine.maxAgeDays} onChange={(e) => patch('quarantine', { maxAgeDays: +e.target.value })} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white" />
                   </div>
                   <div>
-                    <label className="text-sm text-gray-300">Secure delete method</label>
+                    <label className="text-sm text-gray-300">{t('settings.quarantine.secureDelete')}</label>
                     <select className="w-full bg-white/5 border border-white/10 rounded p-2 text-white">
-                      {DELETE_METHODS.map((m) => <option key={m}>{m}</option>)}
+                      {DELETE_METHODS.map((m) => <option key={m} value={m}>{t(`settings.quarantine.secureDeleteOptions.${m}`)}</option>)}
                     </select>
                   </div>
-                  <Switch label="Notify on quarantine" description="Notify when item quarantined" checked={true} onChange={() => {}} />
+                  <Switch label={t('settings.quarantine.notify')} description={t('settings.quarantine.notifyDesc')} checked={true} onChange={() => {}} />
                 </>
               )}
               {tab === 'voice' && (
                 <>
-                  <Switch label="Enable voice alerts" description="Spoken announcements" checked={config.voice.enabled} onChange={(e) => patch('voice', { enabled: e.target.checked })} />
+                  <Switch label={t('settings.voice.enable')} description={t('settings.voice.enableDesc')} checked={config.voice.enabled} onChange={(e) => patch('voice', { enabled: e.target.checked })} />
                   <div>
-                    <label className="text-sm text-gray-300">Voice</label>
+                    <label className="text-sm text-gray-300">{t('settings.voice.voice')}</label>
                     <select value={config.voice.voice} onChange={(e) => patch('voice', { voice: e.target.value })} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white">
-                      <option value="system">System default</option>
-                      <option value="female">Female</option>
-                      <option value="male">Male</option>
+                      <option value="system">{t('settings.voice.voiceOptions.system')}</option>
+                      <option value="female">{t('settings.voice.voiceOptions.female')}</option>
+                      <option value="male">{t('settings.voice.voiceOptions.male')}</option>
                     </select>
                   </div>
                   <div>
-                    <label className="text-sm text-gray-300">Volume ({Math.round(config.voice.volume * 100)}%)</label>
+                    <label className="text-sm text-gray-300">{t('settings.voice.volume', { percent: Math.round(config.voice.volume * 100) })}</label>
                     <input type="range" min={0} max={100} value={config.voice.volume * 100} onChange={(e) => patch('voice', { volume: +e.target.value / 100 })} className="w-full" />
                   </div>
                   <div>
-                    <label className="text-sm text-gray-300">Rate ({config.voice.rate.toFixed(2)})</label>
+                    <label className="text-sm text-gray-300">{t('settings.voice.rate', { rate: config.voice.rate.toFixed(2) })}</label>
                     <input type="range" min={0.5} max={2} step={0.05} value={config.voice.rate} onChange={(e) => patch('voice', { rate: +e.target.value })} className="w-full" />
                   </div>
-                  <Switch label="Urgent mode volume boost" description="Boost volume for urgent alerts" checked={true} onChange={() => {}} />
-                  <button className="px-4 py-2 bg-shield-green-500 rounded text-white">Test voice</button>
+                  <Switch label={t('settings.voice.urgentBoost')} description={t('settings.voice.urgentBoostDesc')} checked={true} onChange={() => {}} />
+                  <button className="px-4 py-2 bg-shield-green-500 rounded text-white">{t('settings.voice.test')}</button>
                   <div>
-                    <label className="text-sm text-gray-300">Alert types to announce</label>
+                    <label className="text-sm text-gray-300">{t('settings.voice.announceTypes')}</label>
                     <div className="flex flex-wrap gap-3 mt-1">
                       {['Threats', 'Connections', 'Blocked', 'Quarantine'].map((a) => (
                         <label key={a} className="flex items-center gap-2 text-sm text-gray-300">
                           <input type="checkbox" checked={alertTypes.includes(a.toLowerCase())} onChange={(e) => {
                             setAlertTypes(e.target.checked ? [...alertTypes, a.toLowerCase()] : alertTypes.filter((x) => x !== a.toLowerCase()))
                           }} />
-                          {a}
+                          {t(`settings.voice.announceTypesOptions.${a.toLowerCase()}`)}
                         </label>
                       ))}
                     </div>
@@ -228,17 +234,17 @@ export default function Settings() {
               {tab === 'appearance' && (
                 <>
                   <div>
-                    <label className="text-sm text-gray-300">Theme</label>
+                    <label className="text-sm text-gray-300">{t('settings.appearance.theme')}</label>
                     <div className="grid grid-cols-3 gap-2">
-                      {(['light', 'dark', 'system'] as const).map((t) => (
-                        <button key={t} onClick={() => setTheme(t)} className={`px-3 py-2 rounded border text-sm ${theme === t ? 'bg-shield-blue-500/20 text-shield-blue-400 border-shield-blue-500/30' : 'text-gray-400 border-transparent hover:bg-white/5'}`}>
-                          {t}
+                      {(['light', 'dark', 'system'] as const).map((themeValue) => (
+                        <button key={themeValue} onClick={() => setTheme(themeValue)} className={`px-3 py-2 rounded border text-sm ${theme === themeValue ? 'bg-shield-blue-500/20 text-shield-blue-400 border-shield-blue-500/30' : 'text-gray-400 border-transparent hover:bg-white/5'}`}>
+                          {t(`settings.appearance.themeOptions.${themeValue}`)}
                         </button>
                       ))}
                     </div>
                   </div>
                   <div>
-                    <label className="text-sm text-gray-300">Accent color</label>
+                    <label className="text-sm text-gray-300">{t('settings.appearance.accentColor')}</label>
                     <div className="flex gap-2 mt-1">
                       {ACCENTS.map((c) => (
                         <button key={c} onClick={() => patch('appearance', { accentColor: c })} className="w-8 h-8 rounded-full border-2" style={{ background: c, borderColor: config.appearance.accentColor === c ? 'white' : 'transparent' }} />
@@ -246,44 +252,44 @@ export default function Settings() {
                     </div>
                   </div>
                   <div>
-                    <label className="text-sm text-gray-300">Animation intensity</label>
-                    <select value={config.appearance.animationsEnabled ? 'Full' : 'None'} onChange={(e) => patch('appearance', { animationsEnabled: e.target.value !== 'None' })} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white">
-                      {ANIMATIONS.map((a) => <option key={a}>{a}</option>)}
+                    <label className="text-sm text-gray-300">{t('settings.appearance.animationIntensity')}</label>
+                    <select value={config.appearance.animationsEnabled ? 'full' : 'none'} onChange={(e) => patch('appearance', { animationsEnabled: e.target.value !== 'none' })} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white">
+                      {ANIMATIONS.map((a) => <option key={a} value={a}>{t(`settings.appearance.animationOptions.${a}`)}</option>)}
                     </select>
                   </div>
-                  <Switch label="Particle effects" description="Enable particle effects" checked={config.appearance.showParticles} onChange={(e) => patch('appearance', { showParticles: e.target.checked })} />
-                  <Switch label="Compact mode" description="Denser layout" checked={config.appearance.compactMode} onChange={(e) => patch('appearance', { compactMode: e.target.checked })} />
-                  <Switch label="High contrast" description="High contrast mode" checked={false} onChange={() => {}} />
+                  <Switch label={t('settings.appearance.particleEffects')} description={t('settings.appearance.particleEffectsDesc')} checked={config.appearance.showParticles} onChange={(e) => patch('appearance', { showParticles: e.target.checked })} />
+                  <Switch label={t('settings.appearance.compactMode')} description={t('settings.appearance.compactModeDesc')} checked={config.appearance.compactMode} onChange={(e) => patch('appearance', { compactMode: e.target.checked })} />
+                  <Switch label={t('settings.appearance.highContrast')} description={t('settings.appearance.highContrastDesc')} checked={false} onChange={() => {}} />
                 </>
               )}
               {tab === 'advanced' && (
                 <>
                   <div>
-                    <label className="text-sm text-gray-300">Log level</label>
-                    <select value={config ? 'Info' : 'Info'} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white">
-                      {LOG_LEVELS.map((l) => <option key={l}>{l}</option>)}
+                    <label className="text-sm text-gray-300">{t('settings.advanced.logLevel')}</label>
+                    <select value={config ? 'info' : 'info'} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white">
+                      {LOG_LEVELS.map((l) => <option key={l} value={l}>{t(`settings.advanced.logLevelOptions.${l}`)}</option>)}
                     </select>
                   </div>
                   <div>
-                    <label className="text-sm text-gray-300">Log retention (days)</label>
+                    <label className="text-sm text-gray-300">{t('settings.advanced.logRetention')}</label>
                     <input type="number" defaultValue={14} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white" />
                   </div>
                   <div className="flex gap-2">
-                    <button className="flex items-center gap-2 px-4 py-2 bg-white/10 rounded text-white"><Download className="w-4 h-4" /> Export config</button>
-                    <button className="flex items-center gap-2 px-4 py-2 bg-white/10 rounded text-white"><Upload className="w-4 h-4" /> Import config</button>
+                    <button className="flex items-center gap-2 px-4 py-2 bg-white/10 rounded text-white"><Download className="w-4 h-4" /> {t('settings.advanced.exportConfig')}</button>
+                    <button className="flex items-center gap-2 px-4 py-2 bg-white/10 rounded text-white"><Upload className="w-4 h-4" /> {t('settings.advanced.importConfig')}</button>
                   </div>
-                  <Switch label="Debug mode" description="Enable debug logging" checked={false} onChange={() => {}} />
-                  <Switch label="Developer tools" description="Enable developer tools" checked={false} onChange={() => {}} />
-                  <button onClick={reset} className="flex items-center gap-2 px-4 py-2 bg-red-500/20 text-red-400 rounded"><RotateCcw className="w-4 h-4" /> Reset to defaults</button>
+                  <Switch label={t('settings.advanced.debugMode')} description={t('settings.advanced.debugModeDesc')} checked={false} onChange={() => {}} />
+                  <Switch label={t('settings.advanced.developerTools')} description={t('settings.advanced.developerToolsDesc')} checked={false} onChange={() => {}} />
+                  <button onClick={reset} className="flex items-center gap-2 px-4 py-2 bg-red-500/20 text-red-400 rounded"><RotateCcw className="w-4 h-4" /> {t('settings.advanced.resetDefaults')}</button>
                 </>
               )}
               {tab === 'about' && (
                 <>
-                  <div className="text-white"><span className="text-gray-400">Version:</span> 1.0.0</div>
-                  <div className="text-white"><span className="text-gray-400">License:</span> MIT</div>
-                  <div className="text-white"><span className="text-gray-400">Credits:</span> Bouclier Réseau team</div>
-                  <button className="px-4 py-2 bg-white/10 rounded text-white">System info</button>
-                  <button className="px-4 py-2 bg-shield-blue-500 rounded text-white">Check for updates</button>
+                  <div className="text-white">{t('settings.about.version')}</div>
+                  <div className="text-white">{t('settings.about.license')}</div>
+                  <div className="text-white">{t('settings.about.credits')}</div>
+                  <button className="px-4 py-2 bg-white/10 rounded text-white">{t('settings.about.systemInfo')}</button>
+                  <button className="px-4 py-2 bg-shield-blue-500 rounded text-white">{t('settings.about.checkUpdates')}</button>
                 </>
               )}
             </CardContent>
@@ -292,9 +298,8 @@ export default function Settings() {
       </AnimatePresence>
 
       <div className="flex justify-end gap-2">
-        <button onClick={save} className="flex items-center gap-2 px-4 py-2 bg-shield-blue-500 rounded text-white"><Save className="w-4 h-4" /> Save</button>
+        <button onClick={save} className="flex items-center gap-2 px-4 py-2 bg-shield-blue-500 rounded text-white"><Save className="w-4 h-4" /> {t('settings.bottomBar.save')}</button>
       </div>
     </div>
   )
 }
-

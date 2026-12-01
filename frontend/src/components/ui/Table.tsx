@@ -4,6 +4,7 @@ import { clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
 import { ChevronUp, ChevronDown, ChevronsUpDown, Search, Filter, MoreHorizontal } from 'lucide-react'
 import { Button } from './Button'
+import { useTranslation } from 'react-i18next'
 
 export interface Column<T> {
   key: string
@@ -48,13 +49,14 @@ export function Table<T extends object>({
   pagination = false,
   pageSize = 25,
   loading = false,
-  emptyMessage = 'No data available',
+  emptyMessage,
   className,
   rowClassName,
   stickyHeader = true,
   sortConfig: externalSortConfig,
   onSort: externalOnSort,
 }: TableProps<T>) {
+  const { t } = useTranslation('components')
   const [internalSortConfig, setInternalSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>(null)
   const [filters, setFilters] = useState<Record<string, string>>({})
   const [currentPage, setCurrentPage] = useState(1)
@@ -181,7 +183,7 @@ export function Table<T extends object>({
                     className="w-4 h-4 rounded border-border-light bg-background-card text-shield-blue-500 focus:ring-shield-blue-500"
                     checked={selectedRows.size === paginatedData.length && paginatedData.length > 0}
                     onChange={handleSelectAll}
-                    aria-label="Select all rows"
+                    aria-label={t('table.selectAllRows')}
                   />
                 </th>
               )}
@@ -218,7 +220,7 @@ export function Table<T extends object>({
                   {column.filterable && (
                     <input
                       type="text"
-                      placeholder="Filter..."
+                      placeholder={t('table.filterPlaceholder')}
                       className="absolute right-2 top-1/2 -translate-y-1/2 w-20 px-2 py-1 text-xs bg-background-card border border-border-light rounded focus:border-shield-blue-500 focus:outline-none focus:ring-1 focus:ring-shield-blue-500"
                       value={filters[column.key] || ''}
                       onChange={(e) => handleFilterChange(column.key, e.target.value)}
@@ -233,7 +235,7 @@ export function Table<T extends object>({
             {paginatedData.length === 0 ? (
               <tr>
                 <td colSpan={columns.length + (onSelectionChange ? 1 : 0)} className="px-4 py-12 text-center text-gray-500">
-                  {emptyMessage}
+                  {emptyMessage || t('table.emptyMessage')}
                 </td>
               </tr>
             ) : (
@@ -286,7 +288,7 @@ export function Table<T extends object>({
       {pagination && totalPages > 1 && (
         <div className="flex items-center justify-between p-4 border-t border-border-dark/50">
           <div className="text-sm text-gray-400">
-            Showing {((currentPage - 1) * pageSize) + 1} to {Math.min(currentPage * pageSize, sortedAndFilteredData.length)} of {sortedAndFilteredData.length} results
+            {t('table.showingInfo', { start: ((currentPage - 1) * pageSize) + 1, end: Math.min(currentPage * pageSize, sortedAndFilteredData.length), total: sortedAndFilteredData.length })}
           </div>
           <div className="flex items-center gap-2">
             <Button
@@ -294,19 +296,19 @@ export function Table<T extends object>({
               size="icon"
               onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
               disabled={currentPage === 1}
-              aria-label="Previous page"
+              aria-label={t('table.previousPage')}
             >
               <ChevronUp className="w-5 h-5 rotate-90" />
             </Button>
             <span className="text-sm text-gray-300 w-20 text-center">
-              Page {currentPage} of {totalPages}
+              {t('table.pageInfo', { current: currentPage, total: totalPages })}
             </span>
             <Button
               variant="ghost"
               size="icon"
               onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
               disabled={currentPage === totalPages}
-              aria-label="Next page"
+              aria-label={t('table.nextPage')}
             >
               <ChevronUp className="w-5 h-5 -rotate-90" />
             </Button>
@@ -332,12 +334,13 @@ export function VirtualizedTable<T extends object>({
   sortable = true,
   filterable = true,
   loading = false,
-  emptyMessage = 'No data available',
+  emptyMessage,
   className,
   rowClassName,
   itemHeight = 48,
   overscan = 5,
 }: VirtualizedTableProps<T>) {
+  const { t } = useTranslation('components')
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>(null)
   const [filters, setFilters] = useState<Record<string, string>>({})
   const containerRef = useRef<HTMLDivElement>(null)
@@ -387,7 +390,7 @@ export function VirtualizedTable<T extends object>({
   }
 
   if (loading) {
-    return <div className="table-container h-[400px]">Loading...</div>
+    return <div className="table-container h-[400px]">{t('table.emptyMessage')}</div>
   }
 
   return (
@@ -410,7 +413,7 @@ export function VirtualizedTable<T extends object>({
                     {column.sortable && !sortConfig?.key && <ChevronsUpDown className="w-4 h-4 text-gray-500" />}
                   </div>
                   {column.filterable && (
-                    <input type="text" placeholder="Filter..." className="absolute right-2 top-1/2 -translate-y-1/2 w-20 px-2 py-1 text-xs bg-background-card border border-border-light rounded" value={filters[column.key] || ''} onChange={e => setFilters(prev => ({ ...prev, [column.key]: e.target.value }))} onClick={e => e.stopPropagation()} />
+                    <input type="text" placeholder={t('table.filterPlaceholder')} className="absolute right-2 top-1/2 -translate-y-1/2 w-20 px-2 py-1 text-xs bg-background-card border border-border-light rounded" value={filters[column.key] || ''} onChange={e => setFilters(prev => ({ ...prev, [column.key]: e.target.value }))} onClick={e => e.stopPropagation()} />
                   )}
                 </th>
               ))}
@@ -419,7 +422,7 @@ export function VirtualizedTable<T extends object>({
           <tbody>
             {sortedAndFilteredData.length === 0 ? (
               <tr style={{ height: containerHeight }}>
-                <td colSpan={columns.length + (onSelectionChange ? 1 : 0)} className="px-4 py-12 text-center text-gray-500">{emptyMessage}</td>
+                <td colSpan={columns.length + (onSelectionChange ? 1 : 0)} className="px-4 py-12 text-center text-gray-500">{emptyMessage || t('table.emptyMessage')}</td>
               </tr>
             ) : (
               sortedAndFilteredData.slice(visibleRange.start, visibleRange.end).map((row, index) => (

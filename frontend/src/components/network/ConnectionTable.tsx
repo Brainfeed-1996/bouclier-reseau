@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react'
 import { motion } from 'framer-motion'
+import { useTranslation } from '@/hooks/useTranslation'
 import { clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
 import {
@@ -37,6 +38,7 @@ export function ConnectionTable({
   onViewDetails,
   loading = false,
 }: ConnectionTableProps) {
+  const { t: tNetwork } = useTranslation('network')
   const [search, setSearch] = useState('')
   const [protocolFilter, setProtocolFilter] = useState<string[]>([])
   const [stateFilter, setStateFilter] = useState<string[]>([])
@@ -114,7 +116,7 @@ export function ConnectionTable({
   const columns: Column<NetworkConnection>[] = [
     {
       key: 'process',
-      header: 'Process',
+      header: tNetwork('connectionTable.headers.process'),
       accessor: (row) => (
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-shield-blue-500 to-shield-blue-700 flex items-center justify-center">
@@ -130,7 +132,7 @@ export function ConnectionTable({
     },
     {
       key: 'protocol',
-      header: 'Protocol',
+      header: tNetwork('connectionTable.headers.protocol'),
       accessor: (row) => (
         <Badge variant="neutral" className={
           row.protocol === 'TCP' ? 'text-shield-blue-400 bg-shield-blue-500/10 border-shield-blue-500/20' :
@@ -145,7 +147,7 @@ export function ConnectionTable({
     },
     {
       key: 'state',
-      header: 'State',
+      header: tNetwork('connectionTable.headers.state'),
       accessor: (row) => (
         <StatusBadge
           status={
@@ -161,13 +163,13 @@ export function ConnectionTable({
     },
     {
       key: 'direction',
-      header: 'Direction',
+      header: tNetwork('connectionTable.headers.direction'),
       accessor: (row) => (
         <Badge variant={row.direction === 'inbound' ? 'success' : 'info'} size="sm">
           {row.direction === 'inbound' ? (
-            <span className="flex items-center gap-1"><Wifi className="w-3 h-3" /> Inbound</span>
+            <span className="flex items-center gap-1"><Wifi className="w-3 h-3" /> {tNetwork('connectionTable.direction.inbound')}</span>
           ) : (
-            <span className="flex items-center gap-1"><ExternalLink className="w-3 h-3" /> Outbound</span>
+            <span className="flex items-center gap-1"><ExternalLink className="w-3 h-3" /> {tNetwork('connectionTable.direction.outbound')}</span>
           )}
         </Badge>
       ),
@@ -176,7 +178,7 @@ export function ConnectionTable({
     },
     {
       key: 'endpoints',
-      header: 'Connection',
+      header: tNetwork('connectionTable.headers.connection'),
       accessor: (row) => (
         <div className="font-mono text-sm">
           <div className="flex items-center gap-1 text-gray-300">
@@ -196,7 +198,7 @@ export function ConnectionTable({
     },
     {
       key: 'traffic',
-      header: 'Traffic',
+      header: tNetwork('connectionTable.headers.traffic'),
       accessor: (row) => (
         <div className="space-y-1">
           <div className="flex items-center gap-1 text-xs text-shield-green-400">
@@ -213,7 +215,7 @@ export function ConnectionTable({
     },
     {
       key: 'threatLevel',
-      header: 'Threat',
+      header: tNetwork('connectionTable.headers.threat'),
       accessor: (row) => (
         <Badge
           variant={
@@ -231,7 +233,7 @@ export function ConnectionTable({
     },
     {
       key: 'duration',
-      header: 'Duration',
+      header: tNetwork('connectionTable.headers.duration'),
       accessor: (row) => (
         <span className="font-mono text-sm text-gray-300">
           {formatDistanceToNow(row.startTime, { addSuffix: true })}
@@ -241,7 +243,7 @@ export function ConnectionTable({
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: tNetwork('connectionTable.headers.actions'),
       accessor: (row) => (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -252,20 +254,20 @@ export function ConnectionTable({
           <DropdownMenuContent align="end">
             <DropdownMenuItem onClick={() => onViewDetails?.(row)}>
               <Info className="w-4 h-4 mr-2" />
-              View Details
+              {tNetwork('connectionTable.menu.viewDetails')}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => onBlockConnection?.(row)} className="text-shield-red-400">
               <Shield className="w-4 h-4 mr-2" />
-              Block Connection
+              {tNetwork('connectionTable.menu.block')}
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => onQuarantineProcess?.(row)} className="text-shield-amber-400">
               <AlertTriangle className="w-4 h-4 mr-2" />
-              Quarantine Process
+              {tNetwork('connectionTable.menu.quarantine')}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => navigator.clipboard.writeText(`${row.remoteAddress}:${row.remotePort}`)}>
               <ExternalLink className="w-4 h-4 mr-2" />
-              Copy Remote Address
+              {tNetwork('connectionTable.menu.copyRemote')}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -280,43 +282,43 @@ export function ConnectionTable({
           <div className="relative w-full sm:w-64">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
             <Input
-              placeholder="Search connections..."
+              placeholder={tNetwork('connectionTable.searchPlaceholder')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="pl-10"
             />
           </div>
           <Select
-            placeholder="Protocol"
+            placeholder={tNetwork('connectionTable.filterPlaceholder.protocol')}
             options={protocols.map(p => ({ value: p, label: p }))}
             value={protocolFilter.join(',')}
             onChange={(e) => setProtocolFilter(e.target.value ? e.target.value.split(',') : [])}
             className="w-40"
           />
           <Select
-            placeholder="State"
+            placeholder={tNetwork('connectionTable.filterPlaceholder.state')}
             options={states.map(s => ({ value: s, label: s }))}
             value={stateFilter.join(',')}
             onChange={(e) => setStateFilter(e.target.value ? e.target.value.split(',') : [])}
             className="w-40"
           />
           <Select
-            placeholder="Direction"
-            options={[{ value: 'inbound', label: 'Inbound' }, { value: 'outbound', label: 'Outbound' }]}
+            placeholder={tNetwork('connectionTable.filterPlaceholder.direction')}
+            options={[{ value: 'inbound', label: tNetwork('connectionTable.direction.inbound') }, { value: 'outbound', label: tNetwork('connectionTable.direction.outbound') }]}
             value={directionFilter.join(',')}
             onChange={(e) => setDirectionFilter(e.target.value ? e.target.value.split(',') : [])}
             className="w-40"
           />
           <Select
-            placeholder="Threat"
-            options={['safe', 'suspicious', 'malicious', 'unknown'].map(t => ({ value: t, label: t.charAt(0).toUpperCase() + t.slice(1) }))}
+            placeholder={tNetwork('connectionTable.filterPlaceholder.threat')}
+            options={['safe', 'suspicious', 'malicious', 'unknown'].map(t => ({ value: t, label: tNetwork(`connectionTable.threatLevel.${t}`) }))}
             value={threatFilter.join(',')}
             onChange={(e) => setThreatFilter(e.target.value ? e.target.value.split(',') : [])}
             className="w-40"
           />
         </div>
         <div className="flex items-center gap-2 text-sm text-gray-400">
-          <span>{filteredConnections.length} / {connections.length} connections</span>
+          <span>{tNetwork('connectionTable.stats', { filtered: filteredConnections.length, total: connections.length })}</span>
         </div>
       </div>
 
@@ -331,7 +333,7 @@ export function ConnectionTable({
         sortConfig={sortConfig}
         onSort={handleSort}
         loading={loading}
-        emptyMessage="No connections match the current filters"
+        emptyMessage={tNetwork('connectionTable.empty')}
         rowClassName={(row) => row.threatLevel === 'malicious' ? 'bg-shield-red-500/5' : row.threatLevel === 'suspicious' ? 'bg-shield-amber-500/5' : ''}
       />
     </div>

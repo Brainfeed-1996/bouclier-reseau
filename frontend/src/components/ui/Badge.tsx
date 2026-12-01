@@ -3,6 +3,7 @@ import { motion } from 'framer-motion'
 import { clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
 import { AlertCircle, CheckCircle, AlertTriangle, Info, Shield, Wifi, WifiOff, Lock, Unlock } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   variant?: 'default' | 'success' | 'warning' | 'danger' | 'info' | 'neutral' | 'online' | 'offline' | 'secure' | 'insecure'
@@ -78,11 +79,12 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(
 Badge.displayName = 'Badge'
 
 export const StatusBadge = ({ status, label }: { status: 'online' | 'offline' | 'connecting' | 'error'; label?: string }) => {
+  const { t } = useTranslation('components')
   const variants = {
-    online: { variant: 'online' as const, pulse: true, text: label || 'Online' },
-    offline: { variant: 'offline' as const, pulse: false, text: label || 'Offline' },
-    connecting: { variant: 'warning' as const, pulse: true, text: label || 'Connecting...' },
-    error: { variant: 'danger' as const, pulse: false, text: label || 'Error' },
+    online: { variant: 'online' as const, pulse: true, text: label || t('badge.status.online') },
+    offline: { variant: 'offline' as const, pulse: false, text: label || t('badge.status.offline') },
+    connecting: { variant: 'warning' as const, pulse: true, text: label || t('badge.status.connecting') },
+    error: { variant: 'danger' as const, pulse: false, text: label || t('badge.status.error') },
   }
 
   const config = variants[status]

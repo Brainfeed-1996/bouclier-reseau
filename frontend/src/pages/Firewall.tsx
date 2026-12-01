@@ -31,6 +31,7 @@ import { useFirewallRules, useConnections, useApp } from '@/context/AppContext'
 import { useFirewall } from '@/hooks/useFirewall'
 import { useWebSocket } from '@/context/WebSocketContext'
 import { useToast } from '@/hooks/useToast'
+import { useTranslation } from '@/hooks/useTranslation'
 import { post, put, del } from '@/utils/api'
 import { API_ENDPOINTS } from '@/utils/constants'
 import { formatDate, formatRelativeTime } from '@/utils/formatters'
@@ -132,6 +133,15 @@ const RULE_TEMPLATES: Array<{
   },
 ]
 
+const TEMPLATE_I18N: Record<string, string> = {
+  browser: 'webBrowser',
+  email: 'emailClient',
+  gaming: 'onlineGaming',
+  remote: 'remoteDesktop',
+  filesharing: 'fileSharing',
+  dns: 'dnsClient',
+}
+
 interface WizardData {
   name: string
   description: string
@@ -158,13 +168,13 @@ const DEFAULT_WIZARD: WizardData = {
   enabled: true,
 }
 
-const STEPS: Array<{ id: number; label: string; icon: React.ReactNode }> = [
-  { id: 1, label: 'Program', icon: <Terminal className="w-4 h-4" /> },
-  { id: 2, label: 'Action', icon: <ShieldCheck className="w-4 h-4" /> },
-  { id: 3, label: 'Direction', icon: <LayoutList className="w-4 h-4" /> },
-  { id: 4, label: 'Protocol & Port', icon: <BarChart3 className="w-4 h-4" /> },
-  { id: 5, label: 'Profile', icon: <Shield className="w-4 h-4" /> },
-  { id: 6, label: 'Review & Create', icon: <Eye className="w-4 h-4" /> },
+const STEPS: Array<{ id: number; key: string; icon: React.ReactNode }> = [
+  { id: 1, key: 'firewall.wizard.step1.title', icon: <Terminal className="w-4 h-4" /> },
+  { id: 2, key: 'firewall.wizard.step2.title', icon: <ShieldCheck className="w-4 h-4" /> },
+  { id: 3, key: 'firewall.wizard.step3.title', icon: <LayoutList className="w-4 h-4" /> },
+  { id: 4, key: 'firewall.wizard.step4.title', icon: <BarChart3 className="w-4 h-4" /> },
+  { id: 5, key: 'firewall.wizard.step5.title', icon: <Shield className="w-4 h-4" /> },
+  { id: 6, key: 'firewall.wizard.step6.title', icon: <Eye className="w-4 h-4" /> },
 ]
 
 function parsePort(port: string): number | string | undefined {
@@ -307,6 +317,28 @@ export default function Firewall() {
   const { checkConflicts } = useFirewall()
   const { isConnected: wsConnected } = useWebSocket()
   const { success, error: toastError, info } = useToast()
+  const { t } = useTranslation()
+
+  const actionLabel = useCallback(
+    (action: string) => t(`firewall.filters.actionOptions.${action}`, { defaultValue: directionLabel(action) }),
+    [t],
+  )
+  const directionText = useCallback(
+    (direction: string) => t(`firewall.stats.${direction}`, { defaultValue: directionLabel(direction) }),
+    [t],
+  )
+  const profileText = useCallback(
+    (profile: string) => t(`firewall.stats.${profile}`, { defaultValue: directionLabel(profile) }),
+    [t],
+  )
+  const templateName = useCallback(
+    (id: string) => t(`firewall.templates.items.${TEMPLATE_I18N[id] ?? id}.name`, { defaultValue: id }),
+    [t],
+  )
+  const templateDescription = useCallback(
+    (id: string) => t(`firewall.templates.items.${TEMPLATE_I18N[id] ?? id}.description`, { defaultValue: '' }),
+    [t],
+  )
 
   const [filters, setFilters] = useState<{ action: string; direction: string; program: string; port: string }>({
     action: 'all',
@@ -387,31 +419,31 @@ export default function Firewall() {
   const resolverConflicts = useMemo(() => (resolverRule ? checkConflicts(resolverRule) : []), [resolverRule, checkConflicts])
 
   const reviewRows: [string, string][] = useMemo(() => [
-    ['Program', wizardData.programPath || 'Any'],
-    ['Name', wizardData.name],
-    ['Action', directionLabel(wizardData.action)],
-    ['Direction', directionLabel(wizardData.direction)],
-    ['Protocol', wizardData.protocol],
-    ['Port', wizardData.port || 'Any'],
-    ['Profile', wizardData.profile],
-    ['Enabled', wizardData.enabled ? 'Yes' : 'No'],
-  ], [wizardData])
+    [t('firewall.wizard.step6.program'), wizardData.programPath || t('firewall.common.any')],
+    [t('firewall.wizard.step6.name'), wizardData.name],
+    [t('firewall.wizard.step6.action'), actionLabel(wizardData.action)],
+    [t('firewall.wizard.step6.direction'), directionText(wizardData.direction)],
+    [t('firewall.wizard.step6.protocol'), wizardData.protocol],
+    [t('firewall.wizard.step6.port'), wizardData.port || t('firewall.common.any')],
+    [t('firewall.wizard.step6.profile'), profileText(wizardData.profile)],
+    [t('firewall.wizard.step6.enabled'), wizardData.enabled ? t('firewall.common.yes') : t('firewall.common.no')],
+  ], [wizardData, t, actionLabel, directionText, profileText])
 
   const validateStep = useCallback((step: number, data: WizardData) => {
     const errors: Partial<Record<keyof WizardData, string>> = {}
     if (step === 1) {
-      if (!data.name.trim()) errors.name = 'Rule name is required'
-      if (data.name.length > 64) errors.name = 'Rule name must be 64 characters or less'
-      if (!data.programPath.trim()) errors.programPath = 'Program path is required'
+      if (!data.name.trim()) errors.name = t('firewall.validation.nameRequired')
+      if (data.name.length > 64) errors.name = t('firewall.validation.nameTooLong')
+      if (!data.programPath.trim()) errors.programPath = t('firewall.validation.programPathRequired')
     }
     if (step === 4) {
       if (data.protocol !== 'ANY' && data.port && !PORT_REGEX.test(data.port)) {
-        errors.port = 'Invalid port format (e.g. 80, 80-90, 443)'
+        errors.port = t('firewall.validation.invalidPort')
       }
     }
     setWizardErrors(errors)
     return Object.keys(errors).length === 0
-  }, [])
+  }, [t])
 
   const setWizardField = useCallback((key: keyof WizardData, value: string | boolean) => {
     setWizardData((prev) => ({ ...prev, [key]: value }))
@@ -475,21 +507,21 @@ export default function Firewall() {
       if (editingRule) {
         await put(API_ENDPOINTS.firewallRule(editingRule.id), payload)
         updateRule({ ...rule, id: editingRule.id, updatedAt: new Date() } as FirewallRule)
-        success(`Rule "${rule.name}" updated`)
+        success(t('firewall.toasts.updated', { name: rule.name }))
       } else {
         const created = await post<FirewallRule>(API_ENDPOINTS.firewallRules, payload)
         addRule({ ...rule, id: created.id ?? rule.id, createdAt: new Date(created.createdAt ?? rule.createdAt), updatedAt: new Date() } as FirewallRule)
-        success(`Rule "${rule.name}" created`)
+        success(t('firewall.toasts.created', { name: rule.name }))
       }
       closeWizard()
     } catch (err) {
       const normalized = err instanceof Error ? err : String(err)
-      toastError(String(normalized ?? 'Failed to save rule'))
+      toastError(normalized ? String(normalized) : t('firewall.toasts.saveFailed'))
       try { await fetchData() } catch {}
     } finally {
       setSaving(false)
     }
-  }, [wizardStep, wizardData, validateStep, editingRule, addRule, updateRule, closeWizard, success, toastError, fetchData])
+  }, [wizardStep, wizardData, validateStep, editingRule, addRule, updateRule, closeWizard, success, toastError, fetchData, t])
 
   const handleToggle = useCallback(async (id: string) => {
     const rule = rules.find((r) => r.id === id)
@@ -501,29 +533,29 @@ export default function Firewall() {
       await put(API_ENDPOINTS.firewallRule(id), { enabled: !rule.enabled } as unknown as RuleCreatePayload)
     } catch (err) {
       updateRule(rule)
-      toastError('Failed to toggle rule')
+      toastError(t('firewall.toasts.toggleFailed'))
       try { await fetchData() } catch {}
     } finally {
       setSaving(false)
     }
-  }, [rules, updateRule, toastError, fetchData])
+  }, [rules, updateRule, toastError, fetchData, t])
 
   const handleDelete = useCallback(async (id: string) => {
-    if (!window.confirm('Are you sure you want to delete this rule?')) return
+    if (!window.confirm(t('firewall.modals.deleteConfirmSimple'))) return
     const rule = rules.find((r) => r.id === id)
     removeRule(id)
     setSaving(true)
     try {
       await del(API_ENDPOINTS.firewallRule(id))
-      success('Rule deleted')
+      success(t('firewall.toasts.deleted'))
     } catch (err) {
       if (rule) addRule(rule)
-      toastError('Failed to delete rule')
+      toastError(t('firewall.toasts.deleteFailed'))
       try { await fetchData() } catch {}
     } finally {
       setSaving(false)
     }
-  }, [rules, removeRule, addRule, success, toastError, fetchData])
+  }, [rules, removeRule, addRule, success, toastError, fetchData, t])
 
   const handleBulk = useCallback(async (action: 'enable' | 'disable' | 'delete') => {
     const targets = [...selectedIds].map((id) => rules.find((r) => r.id === id)).filter(Boolean) as FirewallRule[]
@@ -541,12 +573,18 @@ export default function Firewall() {
       }),
     )
     const failed = results.filter((r) => r.status === 'rejected').length
-    if (failed === 0) success(`Bulk ${action} completed for ${targets.length} rule(s)`)
-    else toastError(`Bulk ${action} completed with ${failed} failure(s)`)
+    const actionText =
+      action === 'enable'
+        ? t('firewall.common.enable')
+        : action === 'disable'
+          ? t('firewall.common.disable')
+          : t('firewall.common.delete')
+    if (failed === 0) success(t('firewall.toasts.bulkCompleted', { action: actionText, count: targets.length }))
+    else toastError(t('firewall.toasts.bulkFailed', { action: actionText, count: failed }))
     setSelectedIds(new Set())
     try { await fetchData() } catch {}
     setSaving(false)
-  }, [selectedIds, rules, removeRule, updateRule, success, toastError, fetchData])
+  }, [selectedIds, rules, removeRule, updateRule, success, toastError, fetchData, t])
 
   const handleImport = useCallback(async (file: File) => {
     setImporting(true)
@@ -559,7 +597,7 @@ export default function Firewall() {
       for (const item of items) {
         try {
           const payload: RuleCreatePayload = {
-            name: item.name || 'Imported rule',
+            name: item.name || t('firewall.common.importedRule'),
             action: item.action,
             direction: item.direction,
             program_path: item.program_path ?? null,
@@ -584,13 +622,14 @@ export default function Firewall() {
           failed++
         }
       }
-      info(`Imported ${imported} rule(s)${failed ? `, ${failed} failed` : ''} from ${file.name}`)
+      const failedPart = failed ? `, ${t('firewall.toasts.failedCount', { count: failed })}` : ''
+      info(t('firewall.toasts.imported', { count: imported, failed: failedPart, filename: file.name }))
     } catch (err) {
-      toastError('Failed to parse import file')
+      toastError(t('firewall.toasts.importFailed'))
     } finally {
       setImporting(false)
     }
-  }, [addRule, info, toastError])
+  }, [addRule, info, toastError, t])
 
   const exportRules = useCallback((format: 'json' | 'csv') => {
     if (format === 'json') {
@@ -598,13 +637,13 @@ export default function Firewall() {
     } else {
       downloadBlob(rulesToCSV(rules), 'firewall-rules.csv', 'text/csv')
     }
-    success(`Exported ${rules.length} rule(s) as ${format.toUpperCase()}`)
-  }, [rules, success])
+    success(t('firewall.toasts.exported', { count: rules.length, format: format.toUpperCase() }))
+  }, [rules, success, t])
 
   const columns: Column<FirewallRule>[] = [
     {
       key: 'name',
-      header: 'Name',
+      header: t('firewall.table.columns.name'),
       accessor: (row) => (
         <div className="min-w-0">
           <div className="font-medium text-white truncate">{row.name}</div>
@@ -617,31 +656,31 @@ export default function Firewall() {
     },
     {
       key: 'action',
-      header: 'Action',
+      header: t('firewall.table.columns.action'),
       accessor: (row) => (
         <Badge variant={actionVariant(row.action)} size="sm">
-          {directionLabel(row.action)}
+          {actionLabel(row.action)}
         </Badge>
       ),
     },
     {
       key: 'direction',
-      header: 'Direction',
+      header: t('firewall.table.columns.direction'),
       accessor: (row) => (
         <Badge variant="info" size="sm">
-          {directionLabel(row.direction)}
+          {directionText(row.direction)}
         </Badge>
       ),
     },
     {
       key: 'program',
-      header: 'Program / Path',
-      accessor: (row) => row.processPath ?? 'Any',
+      header: t('firewall.table.columns.program'),
+      accessor: (row) => row.processPath ?? t('firewall.common.any'),
       sortable: true,
     },
     {
       key: 'protocol',
-      header: 'Protocol',
+      header: t('firewall.table.columns.protocol'),
       accessor: (row) => (
         <Badge variant="neutral" size="sm" className={`border ${protocolBadgeStyle(row.protocol)}`}>
           {row.protocol ?? 'ANY'}
@@ -650,36 +689,36 @@ export default function Firewall() {
     },
     {
       key: 'port',
-      header: 'Port',
-      accessor: (row) => String(row.localPort ?? row.remotePort ?? 'Any'),
+      header: t('firewall.table.columns.port'),
+      accessor: (row) => String(row.localPort ?? row.remotePort ?? t('firewall.common.any')),
       sortable: true,
     },
     {
       key: 'profile',
-      header: 'Profile',
+      header: t('firewall.table.columns.profile'),
       accessor: (row) => (
         <Badge variant="neutral" size="sm">
-          {(row.profile ?? 'all').charAt(0).toUpperCase() + (row.profile ?? 'all').slice(1)}
+          {profileText(row.profile ?? 'all')}
         </Badge>
       ),
     },
     {
       key: 'enabled',
-      header: 'Enabled',
+      header: t('firewall.table.columns.enabled'),
       width: '80px',
       accessor: (row) => (
-        <Switch checked={row.enabled} onChange={(e) => { e.stopPropagation(); handleToggle(row.id) }} size="sm" aria-label={`Toggle ${row.name}`} />
+        <Switch checked={row.enabled} onChange={(e) => { e.stopPropagation(); handleToggle(row.id) }} size="sm" aria-label={t('firewall.common.toggle', { name: row.name })} />
       ),
     },
     {
       key: 'created',
-      header: 'Created',
+      header: t('firewall.table.columns.created'),
       accessor: (row) => formatDate(row.createdAt, 'MMM d, yyyy HH:mm'),
       sortable: true,
     },
     {
       key: 'actions',
-      header: 'Actions',
+      header: t('firewall.table.columns.actions'),
       width: '200px',
       accessor: (row) => (
         <div className="flex items-center gap-1">
@@ -694,13 +733,13 @@ export default function Firewall() {
               {conflictCounts[row.id]}
             </Badge>
           )}
-          <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); setDetailRuleId(row.id) }} aria-label="View rule">
+          <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); setDetailRuleId(row.id) }} aria-label={t('firewall.common.viewRule')}>
             <Eye className="w-4 h-4" />
           </Button>
-          <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); openWizard(row) }} aria-label="Edit rule">
+          <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); openWizard(row) }} aria-label={t('firewall.common.editRule')}>
             <Edit className="w-4 h-4" />
           </Button>
-          <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); handleDelete(row.id) }} className="text-shield-red-400 hover:text-shield-red-300" aria-label="Delete rule">
+          <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); handleDelete(row.id) }} className="text-shield-red-400 hover:text-shield-red-300" aria-label={t('firewall.common.deleteRule')}>
             <Trash2 className="w-4 h-4" />
           </Button>
         </div>
@@ -729,36 +768,46 @@ export default function Firewall() {
         <div className="relative w-48">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
           <Input
-            placeholder="Program name..."
+            placeholder={t('firewall.filters.programPlaceholder')}
             value={filters.program}
             onChange={(e) => setFilters((prev) => ({ ...prev, program: e.target.value }))}
             className="pl-10"
           />
         </div>
         <div className="relative w-36">
-          <Input placeholder="Port..." value={filters.port} onChange={(e) => setFilters((prev) => ({ ...prev, port: e.target.value }))} />
+          <Input placeholder={t('firewall.filters.portPlaceholder')} value={filters.port} onChange={(e) => setFilters((prev) => ({ ...prev, port: e.target.value }))} />
         </div>
         <Select
-          placeholder="Action"
-          options={[{ value: 'all', label: 'All' }, { value: 'allow', label: 'Allow' }, { value: 'block', label: 'Block' }, { value: 'monitor', label: 'Monitor' }]}
+          placeholder={t('firewall.filters.action')}
+          options={[
+            { value: 'all', label: t('firewall.filters.actionOptions.all') },
+            { value: 'allow', label: t('firewall.filters.actionOptions.allow') },
+            { value: 'block', label: t('firewall.filters.actionOptions.block') },
+            { value: 'monitor', label: t('firewall.filters.actionOptions.monitor') },
+          ]}
           value={filters.action}
           onChange={(e) => setFilters((prev) => ({ ...prev, action: e.target.value }))}
           className="w-36"
         />
         <Select
-          placeholder="Direction"
-          options={[{ value: 'all', label: 'All' }, { value: 'inbound', label: 'Inbound' }, { value: 'outbound', label: 'Outbound' }, { value: 'both', label: 'Both' }]}
+          placeholder={t('firewall.filters.direction')}
+          options={[
+            { value: 'all', label: t('firewall.filters.directionOptions.all') },
+            { value: 'inbound', label: t('firewall.filters.directionOptions.inbound') },
+            { value: 'outbound', label: t('firewall.filters.directionOptions.outbound') },
+            { value: 'both', label: t('firewall.filters.directionOptions.both') },
+          ]}
           value={filters.direction}
           onChange={(e) => setFilters((prev) => ({ ...prev, direction: e.target.value }))}
           className="w-36"
         />
       </div>
       <div className="flex items-center gap-3">
-        <Switch label="Show only Bouclier_* rules" checked={showBouclierOnly} onChange={() => setShowBouclierOnly((v) => !v)} size="sm" />
+        <Switch label={t('firewall.filters.onlyBouclier')} checked={showBouclierOnly} onChange={() => setShowBouclierOnly((v) => !v)} size="sm" />
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={() => exportRules('csv')} leftIcon={<Download className="w-3 h-3" />}>CSV</Button>
-          <Button variant="outline" size="sm" onClick={() => exportRules('json')} leftIcon={<FileText className="w-3 h-3" />}>JSON</Button>
-          <Button variant="ghost" size="icon" onClick={() => document.getElementById('import-input')?.click()} aria-label="Import rules">
+          <Button variant="outline" size="sm" onClick={() => exportRules('csv')} leftIcon={<Download className="w-3 h-3" />}>{t('firewall.filters.exportCsv')}</Button>
+          <Button variant="outline" size="sm" onClick={() => exportRules('json')} leftIcon={<FileText className="w-3 h-3" />}>{t('firewall.filters.exportJson')}</Button>
+          <Button variant="ghost" size="icon" onClick={() => document.getElementById('import-input')?.click()} aria-label={t('firewall.filters.import')}>
             <Upload className="w-4 h-4" />
           </Button>
           <input id="import-input" type="file" accept=".json,.csv" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleImport(f) }} />
@@ -771,13 +820,13 @@ export default function Firewall() {
     <Card variant="glass" padding="sm" className="flex flex-wrap items-center justify-between gap-3 animate-slide-up">
       <div className="flex items-center gap-2">
         <ShieldAlert className="w-5 h-5 text-shield-amber-400" />
-        <span className="font-medium text-white">{selectedIds.size} rule(s) selected</span>
+        <span className="font-medium text-white">{t('firewall.bulk.selected', { count: selectedIds.size })}</span>
       </div>
       <div className="flex gap-2">
-        <Button size="sm" onClick={() => handleBulk('enable')}>Enable selected</Button>
-        <Button size="sm" variant="outline" onClick={() => handleBulk('disable')}>Disable selected</Button>
-        <Button size="sm" variant="danger" onClick={() => handleBulk('delete')}>Delete selected</Button>
-        <Button size="sm" variant="ghost" onClick={() => setSelectedIds(new Set())}>Clear</Button>
+        <Button size="sm" onClick={() => handleBulk('enable')}>{t('firewall.bulk.enable')}</Button>
+        <Button size="sm" variant="outline" onClick={() => handleBulk('disable')}>{t('firewall.bulk.disable')}</Button>
+        <Button size="sm" variant="danger" onClick={() => handleBulk('delete')}>{t('firewall.bulk.delete')}</Button>
+        <Button size="sm" variant="ghost" onClick={() => setSelectedIds(new Set())}>{t('firewall.bulk.clear')}</Button>
       </div>
     </Card>
   )
@@ -785,14 +834,14 @@ export default function Firewall() {
   const templatesPanel = () => (
     <Card variant="glass" padding="md" className="space-y-3">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-white flex items-center gap-2"><FileText className="w-4 h-4" /> Rule templates</h3>
-        <p className="text-xs text-gray-500">Quick apply a predefined rule</p>
+        <h3 className="text-sm font-semibold text-white flex items-center gap-2"><FileText className="w-4 h-4" /> {t('firewall.templates.panelTitle')}</h3>
+        <p className="text-xs text-gray-500">{t('firewall.templates.subtitle')}</p>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {RULE_TEMPLATES.map((tpl) => {
           const conflict = checkConflicts(mapWizardToRule({
-            name: `Bouclier_${tpl.label}`,
-            description: tpl.description,
+            name: `Bouclier_${templateName(tpl.id)}`,
+            description: templateDescription(tpl.id),
             programPath: tpl.programs[0] || '',
             programName: tpl.programs[0] || '',
             action: tpl.action,
@@ -803,8 +852,8 @@ export default function Firewall() {
             enabled: true,
           } as unknown as WizardData))
           const apply = () => openWizard(mapWizardToRule({
-            name: `Bouclier_${tpl.label}`,
-            description: tpl.description,
+            name: `Bouclier_${templateName(tpl.id)}`,
+            description: templateDescription(tpl.id),
             programPath: tpl.programs[0] || '',
             programName: tpl.programs[0] || '',
             action: tpl.action,
@@ -823,8 +872,8 @@ export default function Firewall() {
             >
               <div className="flex items-start justify-between mb-2">
                 <div>
-                  <h4 className="text-sm font-medium text-white">{tpl.label}</h4>
-                  <p className="text-xs text-gray-400">{tpl.description}</p>
+                  <h4 className="text-sm font-medium text-white">{templateName(tpl.id)}</h4>
+                  <p className="text-xs text-gray-400">{templateDescription(tpl.id)}</p>
                 </div>
                 {conflict.length > 0 && <Badge variant="warning" size="sm"><AlertTriangle className="w-3 h-3 mr-1"/>{conflict.length}</Badge>}
               </div>
@@ -832,14 +881,14 @@ export default function Firewall() {
                 {tpl.programs.map((p) => (
                   <span key={p} className="text-[10px] px-1.5 py-0.5 rounded border border-border-light bg-gray-800/50 text-gray-400">{p}</span>
                 ))}
-                {!tpl.programs.length && <span className="text-[10px] px-1.5 py-0.5 rounded border border-border-light bg-gray-800/50 text-gray-500">Any program</span>}
+                {!tpl.programs.length && <span className="text-[10px] px-1.5 py-0.5 rounded border border-border-light bg-gray-800/50 text-gray-500">{t('firewall.templates.anyProgram')}</span>}
               </div>
               <div className="flex items-center justify-between text-xs text-gray-400 mb-3">
-                <span>{directionLabel(tpl.action)} · {directionLabel(tpl.direction)}</span>
-                <span>{tpl.protocol} {tpl.port ? `· ${tpl.port}` : 'Any port'} · {(tpl.profile).charAt(0).toUpperCase() + tpl.profile.slice(1)}</span>
+                <span>{actionLabel(tpl.action)} · {directionText(tpl.direction)}</span>
+                <span>{tpl.protocol} {tpl.port ? `· ${tpl.port}` : t('firewall.templates.anyPort')} · {profileText(tpl.profile)}</span>
               </div>
               <Button size="sm" fullWidth onClick={apply}>
-                Use template <ArrowRightIcon />
+                {t('firewall.templates.use')} <ArrowRightIcon />
               </Button>
             </motion.div>
           )
@@ -852,11 +901,11 @@ export default function Firewall() {
 
   const processInfo = detailRule ? (
     <Card variant="glass" padding="sm" className="space-y-2">
-      <h4 className="text-xs font-semibold text-white uppercase tracking-wider">Associated process</h4>
+      <h4 className="text-xs font-semibold text-white uppercase tracking-wider">{t('firewall.detail.associatedProcess')}</h4>
       <div className="flex items-center gap-3">
         <Monitor className="w-5 h-5 text-shield-blue-400" />
         <div className="flex-1 min-w-0">
-          <div className="text-sm font-medium text-white">{detailRule.processPath ? detailRule.processPath.split(/[\\/]/).pop() ?? detailRule.processPath : 'Any'}</div>
+          <div className="text-sm font-medium text-white">{detailRule.processPath ? detailRule.processPath.split(/[\\/]/).pop() ?? detailRule.processPath : t('firewall.common.any')}</div>
           <div className="text-xs text-gray-500 truncate">{detailRule.processPath ?? '—'}</div>
         </div>
       </div>
@@ -865,15 +914,15 @@ export default function Firewall() {
 
   const relatedConnections = detailRule ? (
     <Card variant="glass" padding="sm" className="space-y-2">
-      <h4 className="text-xs font-semibold text-white uppercase tracking-wider">Related connections</h4>
+      <h4 className="text-xs font-semibold text-white uppercase tracking-wider">{t('firewall.detail.relatedConnections')}</h4>
       <div className="overflow-x-auto">
         <table className="table text-xs">
           <thead>
             <tr>
-              <th className="text-gray-400 font-semibold text-left">Local</th>
-              <th className="text-gray-400 font-semibold text-left">Remote</th>
-              <th className="text-gray-400 font-semibold text-left">Protocol</th>
-              <th className="text-gray-400 font-semibold text-left">State</th>
+              <th className="text-gray-400 font-semibold text-left">{t('firewall.detail.local')}</th>
+              <th className="text-gray-400 font-semibold text-left">{t('firewall.detail.remote')}</th>
+              <th className="text-gray-400 font-semibold text-left">{t('firewall.detail.protocol')}</th>
+              <th className="text-gray-400 font-semibold text-left">{t('firewall.detail.state')}</th>
             </tr>
           </thead>
           <tbody>
@@ -886,7 +935,7 @@ export default function Firewall() {
               </tr>
             ))}
             {relatedConnectionsList().length === 0 && (
-              <tr><td colSpan={4} className="text-center text-gray-500 py-4">No related connections</td></tr>
+              <tr><td colSpan={4} className="text-center text-gray-500 py-4">{t('firewall.detail.noRelated')}</td></tr>
             )}
           </tbody>
         </table>
@@ -907,54 +956,54 @@ export default function Firewall() {
           <div>
             <h1 className="text-2xl font-bold text-white flex items-center gap-2">
               <Shield className="w-6 h-6 text-shield-blue-400" />
-              Firewall Manager
+              {t('firewall.header.title')}
             </h1>
-            <p className="text-sm text-gray-400">Manage inbound/outbound rules, program access, profiles, and rule conflicts.</p>
+            <p className="text-sm text-gray-400">{t('firewall.header.subtitle')}</p>
           </div>
           <div className="flex items-center gap-3">
-            <Tooltip content={wsConnected ? 'Real-time updates active' : 'WebSocket disconnected — real-time updates unavailable'}>
+            <Tooltip content={wsConnected ? t('firewall.header.liveTooltip') : t('firewall.header.offlineTooltip')}>
               <Badge variant={wsConnected ? 'success' : 'danger'} size="sm" pulse={wsConnected}>
-                {wsConnected ? 'Live' : 'Offline'}
+                {wsConnected ? t('firewall.header.live') : t('firewall.header.offline')}
               </Badge>
             </Tooltip>
             <Button size="sm" onClick={() => { try { fetchData() } catch {} }} disabled={saving} leftIcon={<RefreshCw className="w-4 h-4" />}>
-              Refresh
+              {t('firewall.header.refresh')}
             </Button>
             <Button leftIcon={<Plus className="w-4 h-4" />} onClick={() => openWizard()}>
-              New rule
+              {t('firewall.header.newRule')}
             </Button>
           </div>
         </div>
 
         <Card variant="glass" padding="md" className="mb-6">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2"><Clock className="w-4 h-4" /> Firewall statistics</CardTitle>
+            <CardTitle className="flex items-center gap-2"><Clock className="w-4 h-4" /> {t('firewall.stats.title')}</CardTitle>
           </CardHeader>
           <CardContent className="pt-0">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
-              {statCard({ title: 'Total rules', value: stats.total, icon: <Shield className="w-5 h-5 text-white" />, accent: 'shield-blue' })}
-              {statCard({ title: 'Allow (enabled)', value: stats.allow, icon: <CheckCircle className="w-5 h-5 text-white" />, accent: 'shield-green' })}
-              {statCard({ title: 'Block (enabled)', value: stats.block, icon: <AlertTriangle className="w-5 h-5 text-white" />, accent: 'shield-red' })}
-              {statCard({ title: 'Enabled', value: stats.enabled, icon: <Monitor className="w-5 h-5 text-white" />, accent: 'shield-amber' })}
+              {statCard({ title: t('firewall.stats.totalRules'), value: stats.total, icon: <Shield className="w-5 h-5 text-white" />, accent: 'shield-blue' })}
+              {statCard({ title: t('firewall.stats.allowEnabled'), value: stats.allow, icon: <CheckCircle className="w-5 h-5 text-white" />, accent: 'shield-green' })}
+              {statCard({ title: t('firewall.stats.blockEnabled'), value: stats.block, icon: <AlertTriangle className="w-5 h-5 text-white" />, accent: 'shield-red' })}
+              {statCard({ title: t('firewall.stats.enabled'), value: stats.enabled, icon: <Monitor className="w-5 h-5 text-white" />, accent: 'shield-amber' })}
             </div>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <div className="glass rounded-xl p-3 border border-border-dark/50">
-                <h4 className="text-xs font-semibold text-gray-400 uppercase mb-2">By direction</h4>
+                <h4 className="text-xs font-semibold text-gray-400 uppercase mb-2">{t('firewall.stats.byDirection')}</h4>
                 <div className="space-y-1.5">
                   {['inbound', 'outbound', 'both'].map((d) => (
                     <div key={d} className="flex items-center justify-between text-sm">
-                      <span className="text-gray-300">{directionLabel(d)}</span>
+                      <span className="text-gray-300">{directionText(d)}</span>
                       <span className="font-mono text-white">{stats.byDirection[d] ?? 0}</span>
                     </div>
                   ))}
                 </div>
               </div>
               <div className="glass rounded-xl p-3 border border-border-dark/50">
-                <h4 className="text-xs font-semibold text-gray-400 uppercase mb-2">By profile</h4>
+                <h4 className="text-xs font-semibold text-gray-400 uppercase mb-2">{t('firewall.stats.byProfile')}</h4>
                 <div className="space-y-1.5">
                   {['all', 'domain', 'private', 'public'].map((p) => (
                     <div key={p} className="flex items-center justify-between text-sm">
-                      <span className="text-gray-300 capitalize">{p}</span>
+                      <span className="text-gray-300">{profileText(p)}</span>
                       <span className="font-mono text-white">{stats.byProfile[p] ?? 0}</span>
                     </div>
                   ))}
@@ -962,18 +1011,18 @@ export default function Firewall() {
               </div>
             </div>
             <div className="mt-4 glass rounded-xl p-3 border border-border-dark/50">
-              <h4 className="text-xs font-semibold text-gray-400 uppercase mb-2">Recently modified</h4>
+              <h4 className="text-xs font-semibold text-gray-400 uppercase mb-2">{t('firewall.stats.recentlyModified')}</h4>
               <div className="space-y-1">
                 {stats.recentlyModified.map((r) => (
                   <div key={r.id} className="flex items-center justify-between text-sm">
                     <div className="flex items-center gap-2">
-                      <Badge variant={actionVariant(r.action)} size="sm" className="mr-2">{directionLabel(r.action)}</Badge>
+                      <Badge variant={actionVariant(r.action)} size="sm" className="mr-2">{actionLabel(r.action)}</Badge>
                       <span className="text-gray-300 truncate max-w-[160px]">{r.name}</span>
                     </div>
                     <span className="text-xs text-gray-500 font-mono">{formatRelativeTime(r.updatedAt ?? r.createdAt)}</span>
                   </div>
                 ))}
-                {stats.recentlyModified.length === 0 && <div className="text-xs text-gray-500 text-center py-2">No rules yet</div>}
+                {stats.recentlyModified.length === 0 && <div className="text-xs text-gray-500 text-center py-2">{t('firewall.stats.noRules')}</div>}
               </div>
             </div>
           </CardContent>
@@ -996,7 +1045,7 @@ export default function Firewall() {
                 filterable={false}
                 pagination
                 pageSize={25}
-                emptyMessage="No firewall rules match the current filters"
+                emptyMessage={t('firewall.table.empty')}
                 rowClassName={(row) => `group ${!row.enabled ? 'opacity-60' : ''} ${conflictCounts[row.id] ? 'border-l-2 border-l-shield-amber-500' : ''}`}
               />
             </div>
@@ -1005,15 +1054,15 @@ export default function Firewall() {
 
         <div className="mt-6 flex items-center gap-3">
           <Card variant="glass" padding="sm" className="flex-1">
-            <h3 className="text-xs font-semibold text-gray-400 uppercase mb-2">Rule templates — quick apply</h3>
+            <h3 className="text-xs font-semibold text-gray-400 uppercase mb-2">{t('firewall.templates.title')}</h3>
             <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
               {RULE_TEMPLATES.map((tpl) => (
                 <motion.button
                   key={tpl.id}
                   whileTap={{ scale: 0.95 }}
                   onClick={() => openWizard(mapWizardToRule({
-                    name: `Bouclier_${tpl.label}`,
-                    description: tpl.description,
+                    name: `Bouclier_${templateName(tpl.id)}`,
+                    description: templateDescription(tpl.id),
                     programPath: tpl.programs[0] || '',
                     programName: tpl.programs[0] || '',
                     action: tpl.action,
@@ -1028,18 +1077,18 @@ export default function Firewall() {
                   <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: tpl.action === 'allow' ? 'shield-green/20' : 'shield-red/20' }}>
                     {tpl.action === 'allow' ? <ShieldCheck className="w-4 h-4 text-shield-green-400" /> : <AlertTriangle className="w-4 h-4 text-shield-red-400" />}
                   </div>
-                  <span className="text-xs font-medium text-white">{tpl.label}</span>
+                  <span className="text-xs font-medium text-white">{templateName(tpl.id)}</span>
                   <span className="text-[10px] text-gray-500">{tpl.protocol} {tpl.port}</span>
                 </motion.button>
               ))}
             </div>
           </Card>
           <Card variant="glass" padding="sm" className="w-64">
-            <h3 className="text-xs font-semibold text-gray-400 uppercase mb-2">Quick actions</h3>
+            <h3 className="text-xs font-semibold text-gray-400 uppercase mb-2">{t('firewall.quickActions.title')}</h3>
             <div className="space-y-2">
-              <Button size="sm" fullWidth variant="outline" onClick={() => setWizardOpen(true)} leftIcon={<Plus className="w-3 h-3" />}>Create rule</Button>
-              <Button size="sm" fullWidth variant="outline" onClick={() => exportRules('json')} leftIcon={<Download className="w-3 h-3" />}>Export all (JSON)</Button>
-              <Button size="sm" fullWidth variant="outline" onClick={() => exportRules('csv')} leftIcon={<Download className="w-3 h-3" />}>Export all (CSV)</Button>
+              <Button size="sm" fullWidth variant="outline" onClick={() => setWizardOpen(true)} leftIcon={<Plus className="w-3 h-3" />}>{t('firewall.quickActions.createRule')}</Button>
+              <Button size="sm" fullWidth variant="outline" onClick={() => exportRules('json')} leftIcon={<Download className="w-3 h-3" />}>{t('firewall.quickActions.exportAllJson')}</Button>
+              <Button size="sm" fullWidth variant="outline" onClick={() => exportRules('csv')} leftIcon={<Download className="w-3 h-3" />}>{t('firewall.quickActions.exportAllCsv')}</Button>
             </div>
           </Card>
         </div>
@@ -1047,13 +1096,13 @@ export default function Firewall() {
 
       <AnimatePresence>
         {wizardOpen && (
-          <Modal isOpen={wizardOpen} onClose={closeWizard} title={editingRule ? 'Edit firewall rule' : 'Create firewall rule'} size="lg">
+          <Modal isOpen={wizardOpen} onClose={closeWizard} title={editingRule ? t('firewall.modals.editTitle') : t('firewall.modals.createTitle')} size="lg">
             <div className="space-y-4">
               <div className="flex items-center gap-2 text-xs text-gray-500">
-                <span>Step {wizardStep} of 6</span>
+                <span>{t('firewall.common.step', { current: wizardStep, total: 6 })}</span>
                 {STEPS.map((step) => (
                   <span key={step.id} className={clsxStep(step.id, wizardStep)}>
-                    {step.icon} {step.label}
+                    {step.icon} {t(step.key)}
                   </span>
                 ))}
               </div>
@@ -1070,19 +1119,19 @@ export default function Firewall() {
               {wizardStep === 1 && (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                   <div className="space-y-3">
-                    <Input label="Rule name" value={wizardData.name} onChange={(e) => setWizardField('name', e.target.value)} error={wizardErrors.name} />
-                    <Input label="Description" value={wizardData.description} onChange={(e) => setWizardField('description', e.target.value)} />
+                    <Input label={t('firewall.wizard.step1.ruleName')} value={wizardData.name} onChange={(e) => setWizardField('name', e.target.value)} error={wizardErrors.name} />
+                    <Input label={t('firewall.wizard.step1.description')} value={wizardData.description} onChange={(e) => setWizardField('description', e.target.value)} />
                   </div>
                   <div className="space-y-3">
                     <div className="flex items-center gap-2 mb-1">
-                      <Input label="Program path" value={wizardData.programPath} onChange={(e) => setWizardField('programPath', e.target.value)} error={wizardErrors.programPath} />
-                      <Button size="sm" onClick={() => document.getElementById('browse-input')?.click()}>Browse</Button>
+                      <Input label={t('firewall.wizard.step1.programPath')} value={wizardData.programPath} onChange={(e) => setWizardField('programPath', e.target.value)} error={wizardErrors.programPath} />
+                      <Button size="sm" onClick={() => document.getElementById('browse-input')?.click()}>{t('firewall.common.browse')}</Button>
                       <input id="browse-input" type="file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) setWizardField('programPath', `C:\\Program Files\\${f.name}`) }} />
                     </div>
-                    <Input label="Program name (derived)" value={wizardData.programName} onChange={(e) => setWizardField('programName', e.target.value)} disabled />
+                    <Input label={t('firewall.wizard.step1.programName')} value={wizardData.programName} onChange={(e) => setWizardField('programName', e.target.value)} disabled />
                     <div className="border border-border-dark/50 rounded-xl p-3 bg-gray-900/30">
-                      <p className="text-xs font-medium text-white mb-2">Running processes</p>
-                      <Input placeholder="Search processes..." value="" onChange={() => {}} />
+                      <p className="text-xs font-medium text-white mb-2">{t('firewall.wizard.step1.runningProcesses')}</p>
+                      <Input placeholder={t('firewall.common.searchProcesses')} value="" onChange={() => {}} />
                       <div className="max-h-48 overflow-y-auto space-y-1">
                         {RUNNING_PROCESSES.map((proc) => (
                           <Button key={proc.pid} variant="ghost" size="sm" fullWidth className="text-left text-sm text-gray-300 hover:text-white hover:bg-white/5" onClick={() => selectProcess(proc)}>
@@ -1108,11 +1157,11 @@ export default function Firewall() {
                         disabled={saving}
                       >
                         {action === 'allow' ? <ShieldCheck className="w-5 h-5" /> : <AlertTriangle className="w-5 h-5" />}
-                        <span>{directionLabel(action)}</span>
+                        <span>{actionLabel(action)}</span>
                       </Button>
                     ))}
                   </div>
-                  <p className="text-xs text-gray-500 mt-3">Allow or block network traffic for the selected program.</p>
+                  <p className="text-xs text-gray-500 mt-3">{t('firewall.wizard.step2.description')}</p>
                 </>
               )}
 
@@ -1130,11 +1179,11 @@ export default function Firewall() {
                         <div className="flex items-center justify-center gap-2">
                           {direction === 'inbound' ? <ArrowIn /> : direction === 'outbound' ? <ArrowOut /> : <ArrowBoth />}
                         </div>
-                        <span>{directionLabel(direction)}</span>
+                        <span>{directionText(direction)}</span>
                       </Button>
                     ))}
                   </div>
-                  <p className="text-xs text-gray-500 mt-3">Inbound controls incoming connections, outbound controls outgoing connections.</p>
+                  <p className="text-xs text-gray-500 mt-3">{t('firewall.wizard.step3.description')}</p>
                 </>
               )}
 
@@ -1150,20 +1199,20 @@ export default function Firewall() {
                         disabled={saving}
                       >
                         {protocol === 'ANY' ? <Link className="w-5 h-5" /> : protocol === 'TCP' ? <Monitor className="w-5 h-5" /> : <WifiOff className="w-5 h-5" />}
-                        <span>{protocol}</span>
+                        <span>{protocol === 'ANY' ? t('firewall.wizard.step4.any') : protocol === 'TCP' ? t('firewall.wizard.step4.tcp') : t('firewall.wizard.step4.udp')}</span>
                       </Button>
                     ))}
                   </div>
                   <Input
-                    label="Port(s)"
-                    placeholder="e.g. 80, 443, 8000-9000"
+                    label={t('firewall.wizard.step4.port')}
+                    placeholder={t('firewall.wizard.step4.portPlaceholder')}
                     value={wizardData.port}
                     onChange={(e) => setWizardField('port', e.target.value)}
                     disabled={wizardData.protocol === 'ANY'}
                     error={wizardErrors.port}
-                    hint="Leave empty for any port"
+                    hint={t('firewall.wizard.step4.portHint')}
                   />
-                  <p className="text-xs text-gray-500">Port ranges and comma-separated lists are supported.</p>
+                  <p className="text-xs text-gray-500">{t('firewall.wizard.step4.description')}</p>
                 </div>
               )}
 
@@ -1179,11 +1228,11 @@ export default function Firewall() {
                         disabled={saving}
                       >
                         <Shield className="w-5 h-5" />
-                        <span className="capitalize">{profile}</span>
+                        <span>{profileText(profile)}</span>
                       </Button>
                     ))}
                   </div>
-                  <p className="text-xs text-gray-500 mt-3">Network location profile the rule applies to.</p>
+                  <p className="text-xs text-gray-500 mt-3">{t('firewall.wizard.step5.description')}</p>
                 </>
               )}
 
@@ -1202,7 +1251,7 @@ export default function Firewall() {
                     <div className="flex items-start gap-2">
                       <AlertTriangle className="w-4 h-4 text-shield-amber-400 shrink-0 mt-0.5" />
                       <div className="text-sm text-gray-300">
-                        Review the rule above. Creating a rule with the same program, protocol, port, and direction as an existing enabled rule with a different action may cause conflicts.
+                        {t('firewall.wizard.step6.warning')}
                       </div>
                     </div>
                   </div>
@@ -1214,12 +1263,12 @@ export default function Firewall() {
                 {wizardErrors.port && <span className="text-shield-red-400"><AlertTriangle className="w-3 h-3 mr-1" />{wizardErrors.port}</span>}
               </div>
               <div className="flex items-center gap-3">
-                <Button variant="secondary" size="sm" onClick={goPrev} disabled={wizardStep === 1 || saving}>Back</Button>
+                <Button variant="secondary" size="sm" onClick={goPrev} disabled={wizardStep === 1 || saving}>{t('firewall.wizard.step6.back')}</Button>
                 {wizardStep === 6 ? (
-                  <Button onClick={handleSubmitWizard} loading={saving} disabled={saving}>Create rule</Button>
+                  <Button onClick={handleSubmitWizard} loading={saving} disabled={saving}>{editingRule ? t('firewall.wizard.step6.update') : t('firewall.wizard.step6.create')}</Button>
                 ) : (
                   <Button variant="secondary" size="sm" onClick={goNext} disabled={wizardStep === 6 || saving}>
-                    Next <ChevronRight className="w-3 h-3 ml-1" />
+                    {t('firewall.common.next')} <ChevronRight className="w-3 h-3 ml-1" />
                   </Button>
                 )}
               </div>
@@ -1230,54 +1279,54 @@ export default function Firewall() {
 
       <AnimatePresence>
         {detailRule && (
-          <Drawer isOpen={!!detailRule} onClose={() => setDetailRuleId(null)} title={`Rule: ${detailRule.name}`} size="lg" position="right">
+          <Drawer isOpen={!!detailRule} onClose={() => setDetailRuleId(null)} title={t('firewall.detail.title', { name: detailRule.name })} size="lg" position="right">
             <div className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="glass rounded-xl p-3 border border-border-dark/50">
-                  <p className="text-xs text-gray-500">Action</p>
-                  <Badge variant={actionVariant(detailRule.action)} className="mt-1">{directionLabel(detailRule.action)}</Badge>
+                  <p className="text-xs text-gray-500">{t('firewall.detail.action')}</p>
+                  <Badge variant={actionVariant(detailRule.action)} className="mt-1">{actionLabel(detailRule.action)}</Badge>
                 </div>
                 <div className="glass rounded-xl p-3 border border-border-dark/50">
-                  <p className="text-xs text-gray-500">Direction</p>
-                  <Badge variant="info" className="mt-1">{directionLabel(detailRule.direction)}</Badge>
+                  <p className="text-xs text-gray-500">{t('firewall.detail.direction')}</p>
+                  <Badge variant="info" className="mt-1">{directionText(detailRule.direction)}</Badge>
                 </div>
                 <div className="glass rounded-xl p-3 border border-border-dark/50">
-                  <p className="text-xs text-gray-500">Protocol</p>
+                  <p className="text-xs text-gray-500">{t('firewall.detail.protocol')}</p>
                   <span className="mt-1 font-mono text-white">{detailRule.protocol}</span>
                 </div>
                 <div className="glass rounded-xl p-3 border border-border-dark/50">
-                  <p className="text-xs text-gray-500">Port</p>
-                  <span className="mt-1 font-mono text-white">{detailRule.localPort ?? detailRule.remotePort ?? 'Any'}</span>
+                  <p className="text-xs text-gray-500">{t('firewall.detail.port')}</p>
+                  <span className="mt-1 font-mono text-white">{detailRule.localPort ?? detailRule.remotePort ?? t('firewall.common.any')}</span>
                 </div>
                 <div className="glass rounded-xl p-3 border border-border-dark/50">
-                  <p className="text-xs text-gray-500">Profile</p>
-                  <Badge variant="neutral" className="mt-1 capitalize">{detailRule.profile ?? 'all'}</Badge>
+                  <p className="text-xs text-gray-500">{t('firewall.detail.profile')}</p>
+                  <Badge variant="neutral" className="mt-1">{profileText(detailRule.profile ?? 'all')}</Badge>
                 </div>
                 <div className="glass rounded-xl p-3 border border-border-dark/50">
-                  <p className="text-xs text-gray-500">Program</p>
-                  <span className="mt-1 text-xs text-gray-300 truncate block">{detailRule.processPath ?? 'Any'}</span>
+                  <p className="text-xs text-gray-500">{t('firewall.detail.program')}</p>
+                  <span className="mt-1 text-xs text-gray-300 truncate block">{detailRule.processPath ?? t('firewall.common.any')}</span>
                 </div>
                 <div className="glass rounded-xl p-3 border border-border-dark/50">
-                  <p className="text-xs text-gray-500">Hit count</p>
+                  <p className="text-xs text-gray-500">{t('firewall.detail.hitCount')}</p>
                   <span className="mt-1 font-mono text-shield-blue-400 text-lg">{detailRule.hitCount ?? 0}</span>
                 </div>
                 <div className="glass rounded-xl p-3 border border-border-dark/50">
-                  <p className="text-xs text-gray-500">Last hit</p>
+                  <p className="text-xs text-gray-500">{t('firewall.detail.lastHit')}</p>
                   <span className="mt-1 text-xs text-gray-400">{detailRule.lastHit ? formatRelativeTime(detailRule.lastHit) : '—'}</span>
                 </div>
                 <div className="glass rounded-xl p-3 border border-border-dark/50">
-                  <p className="text-xs text-gray-500">Created</p>
+                  <p className="text-xs text-gray-500">{t('firewall.detail.created')}</p>
                   <span className="mt-1 text-xs text-gray-400">{formatDate(detailRule.createdAt, 'MMM d, yyyy HH:mm')}</span>
                 </div>
                 <div className="glass rounded-xl p-3 border border-border-dark/50">
-                  <p className="text-xs text-gray-500">Updated</p>
+                  <p className="text-xs text-gray-500">{t('firewall.detail.updated')}</p>
                   <span className="mt-1 text-xs text-gray-400">{formatRelativeTime(detailRule.updatedAt ?? detailRule.createdAt)}</span>
                 </div>
               </div>
 
               {detailRule.description && (
                 <Card variant="glass" padding="sm">
-                  <p className="text-xs font-semibold text-gray-400 uppercase mb-1">Description</p>
+                  <p className="text-xs font-semibold text-gray-400 uppercase mb-1">{t('firewall.detail.description')}</p>
                   <p className="text-sm text-gray-300">{detailRule.description}</p>
                 </Card>
               )}
@@ -1286,11 +1335,11 @@ export default function Firewall() {
               {relatedConnections}
 
               <div className="pt-4 border-t border-border-dark/50 flex items-center justify-between gap-3">
-                <Button variant="ghost" size="sm" onClick={() => { openWizard(detailRule); setDetailRuleId(null) }} leftIcon={<Edit className="w-3 h-3" />}>Edit rule</Button>
+                <Button variant="ghost" size="sm" onClick={() => { openWizard(detailRule); setDetailRuleId(null) }} leftIcon={<Edit className="w-3 h-3" />}>{t('firewall.common.editRule')}</Button>
                 <Button size="sm" onClick={() => handleToggle(detailRule.id)} disabled={saving}>
-                  {detailRule.enabled ? 'Disable' : 'Enable'}
+                  {detailRule.enabled ? t('firewall.common.disable') : t('firewall.common.enable')}
                 </Button>
-                <Button variant="danger" size="sm" onClick={() => { setDetailRuleId(null); handleDelete(detailRule.id) }} disabled={saving}>Delete</Button>
+                <Button variant="danger" size="sm" onClick={() => { setDetailRuleId(null); handleDelete(detailRule.id) }} disabled={saving}>{t('firewall.common.delete')}</Button>
               </div>
             </div>
           </Drawer>
@@ -1299,28 +1348,28 @@ export default function Firewall() {
 
       <AnimatePresence>
         {resolverRule && (
-          <Modal isOpen={resolverRuleId !== null} onClose={() => setResolverRuleId(null)} title="Conflict resolver" size="lg">
+          <Modal isOpen={resolverRuleId !== null} onClose={() => setResolverRuleId(null)} title={t('firewall.conflict.title')} size="lg">
             <div className="space-y-4">
               <p className="text-sm text-gray-300">
-                The rule <strong>{resolverRule.name}</strong> conflicts with <strong>{resolverConflicts.length}</strong> enabled rule(s) with a different action.
+                {t('firewall.conflict.description', { name: resolverRule.name, count: resolverConflicts.length })}
               </p>
               <Card variant="glass" padding="sm">
-                <p className="text-xs font-semibold text-gray-400 uppercase mb-2">Selected rule</p>
+                <p className="text-xs font-semibold text-gray-400 uppercase mb-2">{t('firewall.conflict.selectedRule')}</p>
                 <div className="flex items-center gap-3">
-                  <Badge variant={actionVariant(resolverRule.action)} size="sm">{directionLabel(resolverRule.action)}</Badge>
+                  <Badge variant={actionVariant(resolverRule.action)} size="sm">{actionLabel(resolverRule.action)}</Badge>
                   <span className="text-sm text-white truncate">{resolverRule.name}</span>
-                  <span className="text-xs text-gray-500 ml-auto">{resolverRule.processPath ?? 'Any'}</span>
+                  <span className="text-xs text-gray-500 ml-auto">{resolverRule.processPath ?? t('firewall.common.any')}</span>
                 </div>
               </Card>
-              <p className="text-xs font-semibold text-gray-400 uppercase mb-2">Conflicting rules</p>
+              <p className="text-xs font-semibold text-gray-400 uppercase mb-2">{t('firewall.conflict.conflictingRules')}</p>
               <div className="space-y-2">
                 {resolverConflicts.map((c) => (
                   <Card key={c.id} variant="glass" padding="sm" className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3 flex-1 min-w-0">
-                      <Badge variant={actionVariant(c.action)} size="sm">{directionLabel(c.action)}</Badge>
+                      <Badge variant={actionVariant(c.action)} size="sm">{actionLabel(c.action)}</Badge>
                       <div className="min-w-0">
                         <span className="text-sm text-white truncate block">{c.name}</span>
-                        <span className="text-xs text-gray-500 truncate">{c.processPath ?? 'Any'}</span>
+                        <span className="text-xs text-gray-500 truncate">{c.processPath ?? t('firewall.common.any')}</span>
                       </div>
                     </div>
                     <Button variant="danger" size="sm" onClick={() => {
@@ -1328,19 +1377,19 @@ export default function Firewall() {
                       setSaving(true)
                       put(API_ENDPOINTS.firewallRule(c.id), { enabled: false } as RuleCreatePayload).catch(() => {
                         updateRule(c)
-                        toastError('Failed to disable conflicting rule')
+                        toastError(t('firewall.conflict.disableFailed'))
                       }).finally(() => setSaving(false))
-                    }}>Disable</Button>
+                    }}>{t('firewall.common.disable')}</Button>
                   </Card>
                 ))}
               </div>
               <div className="flex items-center gap-3 mt-2">
-                <Switch label="Auto-resolve: disable all conflicting rules" checked={false} onChange={() => {}} size="sm" disabled />
-                <p className="text-xs text-gray-500">When enabled, conflicting rules are disabled automatically.</p>
+                <Switch label={t('firewall.conflict.autoResolve')} checked={false} onChange={() => {}} size="sm" disabled />
+                <p className="text-xs text-gray-500">{t('firewall.conflict.autoResolveHint')}</p>
               </div>
               <div className="pt-4 border-t border-border-dark/50 flex items-center justify-end gap-3">
-                <Button variant="secondary" onClick={() => setResolverRuleId(null)}>Close</Button>
-                <Button onClick={() => { setResolverRuleId(null) }}>Apply changes</Button>
+                <Button variant="secondary" onClick={() => setResolverRuleId(null)}>{t('firewall.common.close')}</Button>
+                <Button onClick={() => { setResolverRuleId(null) }}>{t('firewall.common.applyChanges')}</Button>
               </div>
             </div>
           </Modal>

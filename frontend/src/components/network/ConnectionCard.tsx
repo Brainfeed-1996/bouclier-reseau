@@ -1,4 +1,5 @@
 import { motion, AnimatePresence } from 'framer-motion'
+import { useTranslation } from '@/hooks/useTranslation'
 import { clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
 import {
@@ -51,6 +52,7 @@ export function ConnectionCard({
   showDetails = true,
   compact = false,
 }: ConnectionCardProps) {
+  const { t } = useTranslation('network')
   const [isExpanded, setIsExpanded] = useState(false)
   const protocolColor = protocolColors[connection.protocol] || protocolColors.TCP
   const stateColor = stateColors[connection.state] || stateColors.UNKNOWN
@@ -176,17 +178,17 @@ export function ConnectionCard({
         </div>
         <div className="flex flex-col items-end gap-2 flex-shrink-0">
           <div className="text-right">
-            <div className="text-xs text-gray-400">Upload</div>
+            <div className="text-xs text-gray-400">{t('connectionCard.compact.upload')}</div>
             <div className="font-mono text-shield-green-400">{formatBytes(connection.bytesSent)}</div>
             <div className="text-xs text-gray-500">{upRate}</div>
           </div>
           <div className="text-right">
-            <div className="text-xs text-gray-400">Download</div>
+            <div className="text-xs text-gray-400">{t('connectionCard.compact.download')}</div>
             <div className="font-mono text-shield-blue-400">{formatBytes(connection.bytesReceived)}</div>
             <div className="text-xs text-gray-500">{downRate}</div>
           </div>
           <div className="text-right">
-            <div className="text-xs text-gray-400">Duration</div>
+            <div className="text-xs text-gray-400">{t('connectionCard.compact.duration')}</div>
             <div className="font-mono text-white">{formatDistanceToNow(connection.startTime, { addSuffix: true })}</div>
           </div>
         </div>
@@ -202,14 +204,14 @@ export function ConnectionCard({
               className="mt-4 pt-4 border-t border-border-dark/50"
             >
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <DetailItem label="PID" value={connection.pid} icon={<Cpu className="w-4 h-4" />} />
-                <DetailItem label="Process Path" value={connection.processPath} icon={<Server className="w-4 h-4" />} />
-                <DetailItem label="State" value={connection.state} icon={<Info className="w-4 h-4" />} color={stateColor} />
-                <DetailItem label="Threat Level" value={connection.threatLevel} icon={<Shield className="w-4 h-4" />} color={threatColor} />
-                <DetailItem label="Packets Sent" value={connection.packetsSent.toLocaleString()} icon={<Upload className="w-4 h-4" />} />
-                <DetailItem label="Packets Received" value={connection.packetsReceived.toLocaleString()} icon={<Download className="w-4 h-4" />} />
-                <DetailItem label="Started" value={format(connection.startTime, 'PPpp')} icon={<Clock className="w-4 h-4" />} />
-                <DetailItem label="Last Activity" value={formatDistanceToNow(connection.lastActivity, { addSuffix: true })} icon={<Clock className="w-4 h-4" />} />
+                <DetailItem label={t('connectionCard.detail.pid')} value={connection.pid} icon={<Cpu className="w-4 h-4" />} />
+                <DetailItem label={t('connectionCard.detail.processPath')} value={connection.processPath} icon={<Server className="w-4 h-4" />} />
+                <DetailItem label={t('connectionCard.detail.state')} value={connection.state} icon={<Info className="w-4 h-4" />} color={stateColor} />
+                <DetailItem label={t('connectionCard.detail.threatLevel')} value={connection.threatLevel} icon={<Shield className="w-4 h-4" />} color={threatColor} />
+                <DetailItem label={t('connectionCard.detail.packetsSent')} value={connection.packetsSent.toLocaleString()} icon={<Upload className="w-4 h-4" />} />
+                <DetailItem label={t('connectionCard.detail.packetsReceived')} value={connection.packetsReceived.toLocaleString()} icon={<Download className="w-4 h-4" />} />
+                <DetailItem label={t('connectionCard.detail.started')} value={format(connection.startTime, 'PPpp')} icon={<Clock className="w-4 h-4" />} />
+                <DetailItem label={t('connectionCard.detail.lastActivity')} value={formatDistanceToNow(connection.lastActivity, { addSuffix: true })} icon={<Clock className="w-4 h-4" />} />
               </div>
               {connection.tags.length > 0 && (
                 <div className="mt-3 flex flex-wrap gap-2">

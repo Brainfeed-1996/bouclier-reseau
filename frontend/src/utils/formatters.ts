@@ -2,27 +2,31 @@
  * Formatting helpers shared across the UI.
  */
 import { format, formatDistanceToNow, parseISO } from 'date-fns'
+import i18n from '@/i18n'
 
-const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB', 'PB'] as const
+const BYTE_UNITS = ['bytes', 'kb', 'mb', 'gb', 'tb', 'pb'] as const
+
+const t = (key: string) => i18n.t(key, { ns: 'formatters' })
 
 /**
  * Format a byte count into a human readable string (base 1024).
  * @example formatBytes(1536) -> "1.5 KB"
  */
 export function formatBytes(bytes: number, decimals = 1): string {
-  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B'
+  if (!Number.isFinite(bytes) || bytes <= 0) return `0 ${t('units.bytes')}`
   const exponent = Math.min(
     Math.floor(Math.log(bytes) / Math.log(1024)),
     BYTE_UNITS.length - 1,
   )
   const value = bytes / Math.pow(1024, exponent)
   const precision = exponent === 0 ? 0 : decimals
-  return `${value.toFixed(precision)} ${BYTE_UNITS[exponent]}`
+  const unit = t(`units.${BYTE_UNITS[exponent]}`)
+  return `${value.toFixed(precision)} ${unit}`
 }
 
 /** Format a bits-per-second value into a human readable rate. */
 export function formatRate(bitsPerSecond: number, decimals = 1): string {
-  return `${formatBytes(bitsPerSecond, decimals)}/s`
+  return `${formatBytes(bitsPerSecond, decimals)}${t('rateSuffix')}`
 }
 
 /**
@@ -34,14 +38,14 @@ export function formatDate(
   pattern = 'MMM d, yyyy HH:mm',
 ): string {
   const date = toDate(value)
-  if (!date || Number.isNaN(date.getTime())) return '—'
+  if (!date || Number.isNaN(date.getTime())) return t('invalidDate')
   return format(date, pattern)
 }
 
 /** Format a Date as a relative "time ago" string. */
 export function formatRelativeTime(value: Date | string | number): string {
   const date = toDate(value)
-  if (!date || Number.isNaN(date.getTime())) return '—'
+  if (!date || Number.isNaN(date.getTime())) return t('invalidDate')
   return formatDistanceToNow(date, { addSuffix: true })
 }
 
@@ -50,15 +54,15 @@ export function formatRelativeTime(value: Date | string | number): string {
  * @example formatDuration(3671) -> "1h 1m 11s"
  */
 export function formatDuration(totalSeconds: number): string {
-  if (!Number.isFinite(totalSeconds) || totalSeconds < 0) return '0s'
+  if (!Number.isFinite(totalSeconds) || totalSeconds < 0) return t('durationFallback')
   const seconds = Math.floor(totalSeconds % 60)
   const minutes = Math.floor((totalSeconds / 60) % 60)
   const hours = Math.floor(totalSeconds / 3600)
 
   const parts: string[] = []
-  if (hours > 0) parts.push(`${hours}h`)
-  if (minutes > 0) parts.push(`${minutes}m`)
-  if (seconds > 0 || parts.length === 0) parts.push(`${seconds}s`)
+  if (hours > 0) parts.push(`${hours}${t('duration.hours')}`)
+  if (minutes > 0) parts.push(`${minutes}${t('duration.minutes')}`)
+  if (seconds > 0 || parts.length === 0) parts.push(`${seconds}${t('duration.seconds')}`)
   return parts.join(' ')
 }
 
@@ -85,15 +89,15 @@ export function formatCompact(value: number, decimals = 1): string {
 
 /** Format a 0..1 ratio (or 0..100 percentage) as a percent string. */
 export function formatPercent(value: number, decimals = 0, isRatio = false): string {
-  if (!Number.isFinite(value)) return '0%'
+  if (!Number.isFinite(value)) return `0${t('percent')}`
   const percent = isRatio ? value * 100 : value
-  return `${percent.toFixed(decimals)}%`
+  return `${percent.toFixed(decimals)}${t('percent')}`
 }
 
 /** Truncate a string with an ellipsis when longer than `max`. */
 export function truncate(value: string, max = 40): string {
   if (!value) return ''
-  return value.length > max ? `${value.slice(0, max - 1)}…` : value
+  return value.length > max ? `${value.slice(0, max - 1)}${t('ellipsis')}` : value
 }
 
 /** Coerce a Date | string | number into a Date (null when invalid input). */
