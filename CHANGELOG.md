@@ -1,0 +1,35 @@
+# Changelog
+
+Toutes les modifications notables de Bouclier Réseau sont consignées dans ce fichier.
+Le format s'inspire de Keep a Changelog et du versionnage sémantique.
+
+## [1.1.1] - 2026-12-01
+### Ajouté
+- Aides au survol (tooltips riches et animés) sur l'ensemble des éléments interactifs de toutes les pages (Dashboard, Network Monitor, Firewall, Quarantine, Alerts, Reports, Settings) ainsi que la barre latérale, les tableaux et les graphiques.
+- Curseur de souris cyberpunk sci-fi repensé : réticule segmenté rotatif, halo lumineux, noyau néon et traînée de particules, avec états survol / clic / texte.
+- Guide débutant détaillé en français (docs/GUIDE_DEBUTANT.md) pour installer et utiliser l'application depuis le téléchargement du dépôt.
+- README entièrement traduit en français avec une section « Démarrage rapide (débutant) ».
+
+### Corrigé
+- Page Network Monitor : correction de l'erreur « Cannot access 'getValue' before initialization » (TDZ) dans ConnectionTable.
+- Suppression de l'avertissement d'animation borderRadius du curseur.
+
+### Vérifié
+- Build frontend (tsc + vite build) réussi.
+
+## [1.1.0] - 2026-12-01
+### Ajouté
+- Traduction française complète (fr.json, 1000+ clés) et infrastructure i18n (i18next / react-i18next), français par défaut.
+- Sélecteur de langue dans la barre latérale.
+- Système d'aide / tooltips (HelpTooltip + HelpContext).
+- Curseur personnalisé, fond de particules, transitions de page, animations au défilement, compteurs animés, squelettes de chargement, glassmorphism.
+- Micro-interactions et accessibilité (prefers-reduced-motion).
+
+### Corrigé
+- Bug de tri getValue sur la page Network.
+- Boucle de re-rendu / scintillement sur la page Quarantine.
+
+## [1.0.0] - 2026-11-01
+### Ajouté
+- Première version : backend FastAPI (monitoring réseau, pare-feu, quarantaine, alertes, TTS, plateau système) et frontend React (Dashboard, Network, Firewall, Quarantine, Alerts, Reports, Settings).
+- Installateur one-click (scripts/install.ps1) et build PyInstaller one-file.
