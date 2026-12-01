@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useWebSocket } from '@/context/WebSocketContext'
-import { useApp } from '@/context/AppContext'
-import type { NetworkConnection, NetworkStats } from '@/types'
+import { useApp, convertBackendConnection } from '@/context/AppContext'
+import type { NetworkConnection, NetworkStats, BackendNetworkConnection } from '@/types'
 
 interface UseNetworkDataOptions {
   autoRefresh?: boolean
@@ -26,7 +26,7 @@ export function useNetworkData(options: UseNetworkDataOptions = {}) {
       const response = await fetch('/api/connections')
       if (response.ok) {
         const data = await response.json()
-        dispatch({ type: 'SET_CONNECTIONS', payload: data.slice(0, maxConnections) })
+        dispatch({ type: 'SET_CONNECTIONS', payload: (data as BackendNetworkConnection[]).slice(0, maxConnections).map(convertBackendConnection) })
       }
     } catch (error) {
       console.error('Failed to fetch connections:', error)
@@ -93,7 +93,7 @@ export function useNetworkData(options: UseNetworkDataOptions = {}) {
       .slice(0, limit)
   }, [connections])
 
-  const getBandwidthHistory = useCallback((duration = 3600000) => {
+const getBandwidthHistory = useCallback((duration = 3600000) => {
     const now = Date.now()
     const history: { time: number; up: number; down: number }[] = []
     
@@ -101,7 +101,8 @@ export function useNetworkData(options: UseNetworkDataOptions = {}) {
       const time = now - i * 60000
       let up = 0, down = 0
       connections.forEach(conn => {
-        if (conn.lastActivity.getTime() >= time - 60000 && conn.lastActivity.getTime() <= time) {
+        const lastActivity = conn.lastActivity instanceof Date ? conn.lastActivity.getTime() : new Date(conn.lastActivity).getTime()
+        if (lastActivity >= time - 60000 && lastActivity <= time) {
           up += conn.bytesSent / 60
           down += conn.bytesReceived / 60
         }
