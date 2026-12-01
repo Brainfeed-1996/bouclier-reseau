@@ -30,7 +30,7 @@ import { AnimatedCounter } from '@/components/ui/AnimatedCounter'
 import { Reveal } from '@/components/ui/Reveal'
 import { Tooltip } from '@/components/ui/Tooltip'
 import { Modal } from '@/components/ui/Modal'
-import { useConnections, useAlerts, useQuarantine, useStats, useConfig, useApp } from '@/context/AppContext'
+import { useConnections, useAlerts, useQuarantine, useStats, useConfig, useApp, convertBackendConnection } from '@/context/AppContext'
 import { useWebSocket } from '@/context/WebSocketContext'
 import { useTheme } from '@/context/ThemeContext'
 import { useNetworkData } from '@/hooks'
@@ -1042,7 +1042,7 @@ export default function Dashboard() {
   const [selectedCard, setSelectedCard] = useState<string | null>(null)
 
   const intervalMs = config?.general?.updateInterval ?? 5000
-  const showParticles = config?.appearance?.showParticles ?? true
+  const showParticles = false // désactivé: le fond de particules est trop gourmand
   const prefersReduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
   const bandwidthHistory = useMemo(() => getBandwidthHistory(3600000), [connections, stats])
@@ -1072,8 +1072,8 @@ export default function Dashboard() {
     if (refreshInterval) clearInterval(refreshInterval)
     const id = setInterval(() => {
       // Use a silent fetch that doesn't trigger loading state
-      fetch('/api/connections').then(r => r.json()).then(data => {
-        dispatch({ type: 'SET_CONNECTIONS', payload: data })
+      fetch('/api/connections').then(r => r.json()).then((data: any[]) => {
+        dispatch({ type: 'SET_CONNECTIONS', payload: data.map(convertBackendConnection) })
       }).catch(() => {})
       fetch('/api/stats').then(r => r.json()).then(data => {
         dispatch({ type: 'SET_STATS', payload: data })
@@ -1144,8 +1144,8 @@ export default function Dashboard() {
             formatter={formatNumber}
             icon={<Activity className="w-5 h-5 text-shield-blue-400" />}
             accent="from-shield-blue-500/20"
-            hint={`${activeConnections} {t('dashboard.stats.active')}`}
-            trend={{ label: `${blockedConnections} {t('dashboard.stats.blocked')}`, up: blockedConnections === 0 }}
+            hint={`${activeConnections} ${t('dashboard.stats.active')}`}
+            trend={{ label: `${blockedConnections} ${t('dashboard.stats.blocked')}`, up: blockedConnections === 0 }}
             sparklineData={sparklineData}
             helpKey="dashboard.stats.totalConnections"
             onClick={() => setSelectedCard('totalConnections')}
@@ -1168,9 +1168,9 @@ export default function Dashboard() {
             formatter={formatNumber}
             icon={<Bell className="w-5 h-5 text-shield-amber-400" />}
             accent="from-shield-amber-500/20"
-            hint={`${criticalAlerts} {t('dashboard.stats.critical')}`}
+            hint={`${criticalAlerts} ${t('dashboard.stats.critical')}`}
             trend={{
-              label: `${alerts.filter((a) => a.severity === 'warning' && !a.dismissed).length} {t('dashboard.stats.warnings')}`,
+              label: `${alerts.filter((a) => a.severity === 'warning' && !a.dismissed).length} ${t('dashboard.stats.warnings')}`,
               up: criticalAlerts === 0,
             }}
             helpKey="dashboard.stats.activeAlerts"
@@ -1182,7 +1182,7 @@ export default function Dashboard() {
             formatter={formatNumber}
             icon={<Archive className="w-5 h-5 text-shield-red-400" />}
             accent="from-shield-red-500/20"
-            hint={`${lockedQuarantine} {t('dashboard.stats.locked')}`}
+            hint={`${lockedQuarantine} ${t('dashboard.stats.locked')}`}
             trend={{ label: t('dashboard.stats.threatsIsolated'), up: true }}
             helpKey="dashboard.stats.quarantinedItems"
             onClick={() => setSelectedCard('quarantine')}
