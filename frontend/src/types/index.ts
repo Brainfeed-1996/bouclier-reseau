@@ -1,0 +1,355 @@
+export interface NetworkConnection {
+  id: string
+  pid: number
+  processName: string
+  processPath: string
+  localAddress: string
+  localPort: number
+  remoteAddress: string
+  remotePort: number
+  protocol: 'TCP' | 'UDP' | 'TCP6' | 'UDP6'
+  state: 'ESTABLISHED' | 'LISTENING' | 'SYN_SENT' | 'SYN_RECV' | 'FIN_WAIT' | 'TIME_WAIT' | 'CLOSE_WAIT' | 'CLOSED' | 'UNKNOWN'
+  direction: 'inbound' | 'outbound'
+  bytesSent: number
+  bytesReceived: number
+  packetsSent: number
+  packetsReceived: number
+  startTime: Date
+  lastActivity: Date
+  country?: string
+  city?: string
+  isp?: string
+  threatLevel: 'safe' | 'suspicious' | 'malicious' | 'unknown'
+  tags: string[]
+}
+
+export interface FirewallRule {
+  id: string
+  name: string
+  description: string
+  enabled: boolean
+  action: 'allow' | 'block' | 'monitor'
+  direction: 'inbound' | 'outbound' | 'both'
+  protocol: 'TCP' | 'UDP' | 'ICMP' | 'ANY'
+  localPort?: number | string
+  remotePort?: number | string
+  localAddress?: string
+  remoteAddress?: string
+  processPath?: string
+  profile?: 'domain' | 'private' | 'public' | 'all'
+  priority: number
+  createdAt: Date
+  updatedAt: Date
+  hitCount: number
+  lastHit?: Date
+  tags: string[]
+  conflicts: string[]
+}
+
+export interface QuarantineItem {
+  id: string
+  fileName: string
+  filePath: string
+  fileSize: number
+  fileHash: string
+  threatName: string
+  threatType: 'virus' | 'trojan' | 'worm' | 'ransomware' | 'spyware' | 'adware' | 'rootkit' | 'keylogger' | 'exploit' | 'suspicious'
+  severity: 'low' | 'medium' | 'high' | 'critical'
+  detectedAt: Date
+  quarantinedAt: Date
+  originalLocation: string
+  processName?: string
+  processId?: number
+  signature: string
+  engineVersion: string
+  canRestore: boolean
+  isFalsePositive: boolean
+  scanResults: ScanEngineResult[]
+  reason?: string
+  sha256?: string
+}
+
+export interface ScanEngineResult {
+  engine: string
+  detected: boolean
+  threatName?: string
+  confidence: number
+}
+
+export interface Alert {
+  id: string
+  type: 'connection' | 'firewall' | 'quarantine' | 'system' | 'network' | 'threat'
+  severity: 'info' | 'warning' | 'critical'
+  title: string
+  message: string
+  source: string
+  timestamp: Date
+  acknowledged: boolean
+  dismissed: boolean
+  metadata: Record<string, unknown>
+  actions: AlertAction[]
+}
+
+export interface AlertAction {
+  label: string
+  action: string
+  variant: 'primary' | 'secondary' | 'danger'
+}
+
+export interface NetworkStats {
+  totalConnections: number
+  activeConnections: number
+  blockedConnections: number
+  totalBandwidthUp: number
+  totalBandwidthDown: number
+  connectionsByProtocol: Record<string, number>
+  connectionsByCountry: Record<string, number>
+  topProcesses: ProcessStats[]
+  suspiciousActivity: number
+  threatsDetected: number
+}
+
+export interface ProcessStats {
+  pid: number
+  name: string
+  path: string
+  connections: number
+  bandwidthUp: number
+  bandwidthDown: number
+  threatLevel: 'safe' | 'suspicious' | 'malicious' | 'unknown'
+}
+
+export interface SystemStats {
+  cpuUsage: number
+  memoryUsage: number
+  diskUsage: number
+  networkInterfaces: NetworkInterface[]
+  uptime: number
+}
+
+export interface NetworkInterface {
+  name: string
+  ipAddress: string
+  macAddress: string
+  speed: number
+  bytesSent: number
+  bytesReceived: number
+  isUp: boolean
+}
+
+export interface AppConfig {
+  general: {
+    autoStart: boolean
+    minimizeToTray: boolean
+    notificationsEnabled: boolean
+    language: string
+    theme: 'light' | 'dark' | 'system'
+    updateInterval: number
+  }
+  network: {
+    monitorInterfaces: string[]
+    capturePackets: boolean
+    resolveHostnames: boolean
+    geoIpEnabled: boolean
+    maxConnections: number
+    alertThresholds: {
+      connectionsPerSecond: number
+      bandwidthMBps: number
+      suspiciousPorts: number[]
+    }
+  }
+  firewall: {
+    enabled: boolean
+    defaultInbound: 'allow' | 'block'
+    defaultOutbound: 'allow' | 'block'
+    logBlocked: boolean
+    logAllowed: boolean
+    autoBlockThreats: boolean
+    blockLists: string[]
+  }
+  quarantine: {
+    autoQuarantine: boolean
+    maxSizeGB: number
+    maxAgeDays: number
+    scanOnRestore: boolean
+    deleteAfterDays: number
+    excludedPaths: string[]
+  }
+  voice: {
+    enabled: boolean
+    voice: string
+    rate: number
+    pitch: number
+    volume: number
+    announceThreats: boolean
+    announceConnections: boolean
+    announceBlocked: boolean
+    language: string
+  }
+  appearance: {
+    theme: 'dark' | 'light' | 'system'
+    accentColor: string
+    animationsEnabled: boolean
+    compactMode: boolean
+    showParticles: boolean
+    chartAnimationDuration: number
+  }
+}
+
+export interface WebSocketMessage {
+  type: 'connection' | 'disconnection' | 'stats' | 'alert' | 'firewall' | 'quarantine' | 'config' | 'ping' | 'pong'
+  payload: unknown
+  timestamp: Date
+}
+
+export interface ApiResponse<T> {
+  data: T
+  success: boolean
+  message?: string
+  error?: string
+}
+
+export interface PaginatedResponse<T> {
+  data: T[]
+  total: number
+  page: number
+  pageSize: number
+  totalPages: number
+}
+
+export type TimeRange = '1h' | '6h' | '24h' | '7d' | '30d' | 'all'
+
+export type ConnectionState = 'ESTABLISHED' | 'LISTENING' | 'SYN_SENT' | 'SYN_RECV' | 'FIN_WAIT' | 'TIME_WAIT' | 'CLOSE_WAIT' | 'CLOSED' | 'UNKNOWN'
+
+export type ThreatLevel = 'safe' | 'suspicious' | 'malicious' | 'unknown'
+
+export type AlertSeverity = 'info' | 'warning' | 'critical'
+
+export type FirewallAction = 'allow' | 'block' | 'monitor'
+
+export type QuarantineSeverity = 'low' | 'medium' | 'high' | 'critical'
+
+export type ThemeMode = 'light' | 'dark' | 'system'
+
+// =========================================================================== //
+// Backend DTOs — exact shapes returned by the FastAPI backend (snake_case).
+// These mirror app/models/*.py and app/api/routes.py request schemas.
+// =========================================================================== //
+
+export interface BackendNetworkConnection {
+  pid: number | null
+  process_name: string | null
+  protocol: string
+  local_addr: string
+  remote_addr: string
+  local_port: number
+  remote_port: number
+  state: string
+  direction: string
+  timestamp: string
+}
+
+export interface BackendFirewallRule {
+  id: string
+  name: string
+  action: string
+  direction: string
+  program_path: string | null
+  protocol: string | null
+  port: number | null
+  enabled: boolean
+  created_at: string
+}
+
+export interface BackendQuarantineItem {
+  id: string
+  original_path: string
+  quarantine_path: string
+  timestamp: string
+  process_name: string | null
+  reason: string | null
+  size_bytes: number
+  restored: boolean
+}
+
+export interface BackendAlert {
+  id: string
+  type: string
+  severity: string
+  message: string
+  process_name: string | null
+  timestamp: string
+  acknowledged: boolean
+}
+
+export interface BackendSystemStats {
+  bytes_sent: number
+  bytes_recv: number
+  packets_sent: number
+  packets_recv: number
+  connections: number
+  timestamp: string
+}
+
+export interface BackendAppConfig {
+  monitor_interval: number
+  bandwidth_window: number
+  port_scan_threshold: number
+  dns_cache_ttl: number
+  voice_enabled: boolean
+  voice_rate: number
+  voice_volume: number
+  voice_name: string | null
+  firewall_enabled: boolean
+  log_level: string
+  cors_origins: string[]
+}
+
+export interface BackendBandwidthSample {
+  timestamp: string
+  sent_bps: number
+  recv_bps: number
+}
+
+export interface BackendConnectionsHistory {
+  count: number
+  snapshots: BackendNetworkConnection[][]
+}
+
+// --- Request payloads ----------------------------------------------------- //
+
+export interface RuleCreatePayload {
+  name: string
+  action?: string
+  direction?: string
+  program_path?: string | null
+  protocol?: string | null
+  port?: number | null
+  enabled?: boolean
+}
+
+export interface RestoreRequestPayload {
+  id: string
+}
+
+export interface AcknowledgeRequestPayload {
+  id: string
+}
+
+export interface ScanRequestPayload {
+  reason?: string | null
+}
+
+// --- WebSocket payloads emitted by the backend ---------------------------- //
+
+export interface WsSnapshotMessage {
+  type: 'snapshot'
+  connections: BackendNetworkConnection[]
+}
+
+export interface WsAlertMessage {
+  type: 'alert'
+  alert: BackendAlert
+}
+
+export type BackendWsMessage = WsSnapshotMessage | WsAlertMessage | { type: string; [key: string]: unknown }
