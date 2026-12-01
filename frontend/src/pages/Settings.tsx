@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Settings as SettingsIcon, Palette, Volume2, Shield, Bell, Globe, Network, Lock, Trash2, Info, Save, RotateCcw, Download, Upload, AlertTriangle } from 'lucide-react'
+import { Settings as SettingsIcon, Palette, Volume2, Shield, Bell, Globe, Network, Lock, Trash2, Info, Save, RotateCcw, Download, Upload, AlertTriangle, HelpCircle } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/Card'
 import { Switch } from '@/components/ui/Switch'
+import { Tooltip } from '@/components/ui/Tooltip'
 import { PageLoader } from '@/components/ui/PageLoader'
 import { Reveal } from '@/components/ui/Reveal'
 import { HelpTooltip } from '@/components/ui/HelpTooltip'
@@ -106,20 +107,41 @@ export default function Settings() {
             <CardContent className="space-y-4 p-6">
               {tab === 'general' && (
                 <>
-                  <Switch label={t('settings.general.autoStart')} description={t('settings.general.autoStartDesc')} checked={config.general.autoStart} onChange={(e) => patch('general', { autoStart: e.target.checked })} />
-                  <Switch label={t('settings.general.startMinimized')} description={t('settings.general.startMinimizedDesc')} checked={config.general.minimizeToTray} onChange={(e) => patch('general', { minimizeToTray: e.target.checked })} />
-                  <Switch label={t('settings.general.checkUpdates')} description={t('settings.general.checkUpdatesDesc')} checked={true} onChange={() => {}} />
+                  <Tooltip title="Démarrage automatique" description="Lance Bouclier Réseau automatiquement à l'ouverture de session Windows. Désactivez cette option si vous préférez lancer l'application manuellement.">
+                    <Switch label={t('settings.general.autoStart')} description={t('settings.general.autoStartDesc')} checked={config.general.autoStart} onChange={(e) => patch('general', { autoStart: e.target.checked })} />
+                  </Tooltip>
+                  <Tooltip title="Démarrer minimisé" description="Ouvre l'application réduite dans la zone de notification (barre des tâches) au lieu d'afficher la fenêtre principale. Le pare-feu reste actif en arrière-plan.">
+                    <Switch label={t('settings.general.startMinimized')} description={t('settings.general.startMinimizedDesc')} checked={config.general.minimizeToTray} onChange={(e) => patch('general', { minimizeToTray: e.target.checked })} />
+                  </Tooltip>
+                  <Tooltip title="Vérifier les mises à jour" description="Recherche automatiquement les nouvelles versions de l'application au démarrage. Les mises à jour ne s'installent jamais sans votre accord.">
+                    <Switch label={t('settings.general.checkUpdates')} description={t('settings.general.checkUpdatesDesc')} checked={true} onChange={() => {}} />
+                  </Tooltip>
                   <div>
-                    <label className="text-sm text-gray-300">{t('settings.general.scanInterval')}</label>
+                    <div className="flex items-center gap-1.5">
+                      <label className="text-sm text-gray-300">{t('settings.general.scanInterval')}</label>
+                      <Tooltip title="Intervalle d'analyse" description="Fréquence à laquelle le réseau est analysé et les statistiques actualisées. Une valeur basse augmente la réactivité mais consomme plus de ressources.">
+                        <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+                      </Tooltip>
+                    </div>
                     <input type="range" min={1} max={120} value={config.general.updateInterval} onChange={(e) => patch('general', { updateInterval: +e.target.value })} className="w-full" />
                     <span className="text-xs text-gray-400">{config.general.updateInterval} {t('settings.general.min')}</span>
                   </div>
                   <div>
-                    <label className="text-sm text-gray-300">{t('settings.general.trafficThreshold')}</label>
+                    <div className="flex items-center gap-1.5">
+                      <label className="text-sm text-gray-300">{t('settings.general.trafficThreshold')}</label>
+                      <Tooltip title="Seuil d'alerte de trafic" description="Volume de trafic (en Mo/s) au-delà duquel une alerte est déclenchée. Ajustez-le selon la capacité de votre connexion pour éviter les fausses alertes.">
+                        <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+                      </Tooltip>
+                    </div>
                     <input type="number" value={config.network.alertThresholds.bandwidthMBps} onChange={(e) => patch('network', { alertThresholds: { ...config.network.alertThresholds, bandwidthMBps: +e.target.value } })} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white" />
                   </div>
                   <div>
-                    <label className="text-sm text-gray-300">{t('settings.general.language')}</label>
+                    <div className="flex items-center gap-1.5">
+                      <label className="text-sm text-gray-300">{t('settings.general.language')}</label>
+                      <Tooltip title="Langue de l'interface" description="Sélectionne la langue d'affichage de l'application. Le changement s'applique immédiatement à tous les écrans.">
+                        <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+                      </Tooltip>
+                    </div>
                     <select value={config.general.language} onChange={(e) => patch('general', { language: e.target.value })} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white">
                       {LANGS.map((l) => <option key={l} value={l}>{t(`settings.general.languages.${l}`)}</option>)}
                     </select>
@@ -128,29 +150,52 @@ export default function Settings() {
               )}
               {tab === 'network' && (
                 <>
-                  <Switch label={t('settings.network.monitorUdp')} description={t('settings.network.monitorUdpDesc')} checked={config.network.capturePackets} onChange={(e) => patch('network', { capturePackets: e.target.checked })} />
-                  <Switch label={t('settings.network.dnsResolution')} description={t('settings.network.dnsResolutionDesc')} checked={config.network.resolveHostnames} onChange={(e) => patch('network', { resolveHostnames: e.target.checked })} />
+                  <Tooltip title="Surveiller l'UDP" description="Capture et analyse le trafic UDP (streaming, jeux, DNS). Désactivez pour réduire la charge sur les connexions non critiques.">
+                    <Switch label={t('settings.network.monitorUdp')} description={t('settings.network.monitorUdpDesc')} checked={config.network.capturePackets} onChange={(e) => patch('network', { capturePackets: e.target.checked })} />
+                  </Tooltip>
+                  <Tooltip title="Résolution DNS" description="Convertit les adresses IP en noms d'hôtes lisibles. Désactivez pour accélérer l'affichage au prix de noms moins explicites.">
+                    <Switch label={t('settings.network.dnsResolution')} description={t('settings.network.dnsResolutionDesc')} checked={config.network.resolveHostnames} onChange={(e) => patch('network', { resolveHostnames: e.target.checked })} />
+                  </Tooltip>
                   <div>
-                    <label className="text-sm text-gray-300">{t('settings.network.dnsCacheTtl')}</label>
+                    <div className="flex items-center gap-1.5">
+                      <label className="text-sm text-gray-300">{t('settings.network.dnsCacheTtl')}</label>
+                      <Tooltip title="Durée du cache DNS" description="Temps (en secondes) pendant lequel un nom résolu est conservé en mémoire. Une valeur élevée accélère l'affichage mais retarde les changements d'adresse.">
+                        <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+                      </Tooltip>
+                    </div>
                     <input type="number" value={(config.network as any).dnsCacheTtl ?? 300} onChange={(e) => patch('network', { dnsCacheTtl: +e.target.value } as any)} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white" />
                   </div>
                   <div>
-                    <label className="text-sm text-gray-300">{t('settings.network.knownPorts')}</label>
+                    <div className="flex items-center gap-1.5">
+                      <label className="text-sm text-gray-300">{t('settings.network.knownPorts')}</label>
+                      <Tooltip title="Ports connus" description="Liste des ports applicatifs reconnus pour identifier les services (80 = HTTP, 443 = HTTPS, etc.). Ajoutez ou retirez des ports pour affiner l'analyse.">
+                        <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+                      </Tooltip>
+                    </div>
                     <div className="flex gap-2">
                       <input value={newPort} onChange={(e) => setNewPort(e.target.value)} className="flex-1 bg-white/5 border border-white/10 rounded p-2 text-white" placeholder={t('settings.network.portPlaceholder')} />
-                      <button onClick={() => { if (newPort) { setPorts([...ports, +newPort]); setNewPort('') } }} className="px-3 py-2 bg-shield-blue-500 rounded text-white">{t('common.add')}</button>
+                      <Tooltip title="Ajouter le port" description="Ajoute le port saisi à la liste des ports connus. Saisissez un numéro de port valide (1 à 65535).">
+                        <button onClick={() => { if (newPort) { setPorts([...ports, +newPort]); setNewPort('') } }} className="px-3 py-2 bg-shield-blue-500 rounded text-white">{t('common.add')}</button>
+                      </Tooltip>
                     </div>
                     <div className="flex flex-wrap gap-2 mt-2">
                       {ports.map((p, i) => (
                         <span key={i} className="px-2 py-1 bg-white/10 rounded text-xs text-white flex items-center gap-1">
                           {p}
-                          <button onClick={() => setPorts(ports.filter((_, j) => j !== i))} className="text-red-400">×</button>
+                          <Tooltip title="Retirer le port" description="Supprime ce port de la liste des ports connus.">
+                            <button onClick={() => setPorts(ports.filter((_, j) => j !== i))} className="text-red-400">×</button>
+                          </Tooltip>
                         </span>
                       ))}
                     </div>
                   </div>
                   <div>
-                    <label className="text-sm text-gray-300">{t('settings.network.bandwidthRetention')}</label>
+                    <div className="flex items-center gap-1.5">
+                      <label className="text-sm text-gray-300">{t('settings.network.bandwidthRetention')}</label>
+                      <Tooltip title="Rétention de la bande passante" description="Nombre de jours d'historique de bande passante conservé. Les données plus anciennes sont purgées automatiquement.">
+                        <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+                      </Tooltip>
+                    </div>
                     <input type="number" defaultValue={30} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white" />
                   </div>
                 </>
@@ -158,7 +203,12 @@ export default function Settings() {
               {tab === 'firewall' && (
                 <>
                   <div>
-                    <label className="text-sm text-gray-300">{t('settings.firewall.defaultAction')}</label>
+                    <div className="flex items-center gap-1.5">
+                      <label className="text-sm text-gray-300">{t('settings.firewall.defaultAction')}</label>
+                      <Tooltip title="Action par défaut" description="Comportement appliqué au trafic non couvert par une règle : autoriser, bloquer ou demander une confirmation à chaque fois.">
+                        <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+                      </Tooltip>
+                    </div>
                     <select className="w-full bg-white/5 border border-white/10 rounded p-2 text-white">
                       <option value="allow">{t('settings.firewall.defaultActionOptions.allow')}</option>
                       <option value="block">{t('settings.firewall.defaultActionOptions.block')}</option>
@@ -166,53 +216,100 @@ export default function Settings() {
                     </select>
                   </div>
                   <div>
-                    <label className="text-sm text-gray-300">{t('settings.firewall.applyTo')}</label>
+                    <div className="flex items-center gap-1.5">
+                      <label className="text-sm text-gray-300">{t('settings.firewall.applyTo')}</label>
+                      <Tooltip title="Appliquer à" description="Sens du trafic concerné par les règles : entrant, sortant ou les deux. Choisissez « les deux » pour une protection complète.">
+                        <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+                      </Tooltip>
+                    </div>
                     <select className="w-full bg-white/5 border border-white/10 rounded p-2 text-white">
                       <option value="inbound">{t('settings.firewall.applyToOptions.inbound')}</option>
                       <option value="outbound">{t('settings.firewall.applyToOptions.outbound')}</option>
                       <option value="both">{t('settings.firewall.applyToOptions.both')}</option>
                     </select>
                   </div>
-                  <Switch label={t('settings.firewall.autoClean')} description={t('settings.firewall.autoCleanDesc')} checked={false} onChange={() => {}} />
+                  <Tooltip title="Nettoyage automatique" description="Supprime périodiquement les règles obsolètes ou inactives. Activez pour garder une liste de règles lisible dans le temps.">
+                    <Switch label={t('settings.firewall.autoClean')} description={t('settings.firewall.autoCleanDesc')} checked={false} onChange={() => {}} />
+                  </Tooltip>
                   <div>
-                    <label className="text-sm text-gray-300">{t('settings.firewall.namingPrefix')}</label>
+                    <div className="flex items-center gap-1.5">
+                      <label className="text-sm text-gray-300">{t('settings.firewall.namingPrefix')}</label>
+                      <Tooltip title="Préfixe de nommage" description="Préfixe ajouté aux règles créées par Bouclier Réseau, pour les repérer facilement parmi les règles système.">
+                        <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+                      </Tooltip>
+                    </div>
                     <input defaultValue="Bouclier" className="w-full bg-white/5 border border-white/10 rounded p-2 text-white" />
                   </div>
-                  <Switch label={t('settings.firewall.showSystem')} description={t('settings.firewall.showSystemDesc')} checked={true} onChange={() => {}} />
+                  <Tooltip title="Afficher les règles système" description="Affiche aussi les règles du pare-feu Windows/tiers. Désactivez pour ne voir que les règles gérées par Bouclier Réseau.">
+                    <Switch label={t('settings.firewall.showSystem')} description={t('settings.firewall.showSystemDesc')} checked={true} onChange={() => {}} />
+                  </Tooltip>
                 </>
               )}
               {tab === 'quarantine' && (
                 <>
-                  <Switch label={t('settings.quarantine.autoQuarantine')} description={t('settings.quarantine.autoQuarantineDesc')} checked={config.quarantine.autoQuarantine} onChange={(e) => patch('quarantine', { autoQuarantine: e.target.checked })} />
+                  <Tooltip title="Quarantaine automatique" description="Met automatiquement en quarantaine les fichiers détectés comme menaçants, sans attendre votre confirmation. Les fichiers restent récupérables.">
+                    <Switch label={t('settings.quarantine.autoQuarantine')} description={t('settings.quarantine.autoQuarantineDesc')} checked={config.quarantine.autoQuarantine} onChange={(e) => patch('quarantine', { autoQuarantine: e.target.checked })} />
+                  </Tooltip>
                   <div>
-                    <label className="text-sm text-gray-300">{t('settings.quarantine.folderLocation')}</label>
+                    <div className="flex items-center gap-1.5">
+                      <label className="text-sm text-gray-300">{t('settings.quarantine.folderLocation')}</label>
+                      <Tooltip title="Emplacement de la quarantaine" description="Dossier où sont stockés les fichiers isolés. Choisissez un emplacement sur un disque disposant d'assez d'espace.">
+                        <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+                      </Tooltip>
+                    </div>
                     <div className="flex gap-2">
                       <input defaultValue="C:\\Quarantine" className="flex-1 bg-white/5 border border-white/10 rounded p-2 text-white" />
-                      <button className="px-3 py-2 bg-white/10 rounded text-white">{t('common.browse')}</button>
+                      <Tooltip title="Parcourir" description="Ouvre l'explorateur de fichiers pour sélectionner le dossier de quarantaine.">
+                        <button className="px-3 py-2 bg-white/10 rounded text-white">{t('common.browse')}</button>
+                      </Tooltip>
                     </div>
                   </div>
                   <div>
-                    <label className="text-sm text-gray-300">{t('settings.quarantine.maxSize')}</label>
+                    <div className="flex items-center gap-1.5">
+                      <label className="text-sm text-gray-300">{t('settings.quarantine.maxSize')}</label>
+                      <Tooltip title="Taille maximale" description="Taille maximale (en Go) de la quarantaine. Au-delà, les plus anciens fichiers sont supprimés pour libérer de l'espace.">
+                        <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+                      </Tooltip>
+                    </div>
                     <input type="number" value={config.quarantine.maxSizeGB} onChange={(e) => patch('quarantine', { maxSizeGB: +e.target.value })} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white" />
                   </div>
                   <div>
-                    <label className="text-sm text-gray-300">{t('settings.quarantine.maxAge')}</label>
+                    <div className="flex items-center gap-1.5">
+                      <label className="text-sm text-gray-300">{t('settings.quarantine.maxAge')}</label>
+                      <Tooltip title="Ancienneté maximale" description="Nombre de jours après lequel un fichier en quarantaine est automatiquement supprimé, même s'il n'a pas été restauré.">
+                        <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+                      </Tooltip>
+                    </div>
                     <input type="number" value={config.quarantine.maxAgeDays} onChange={(e) => patch('quarantine', { maxAgeDays: +e.target.value })} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white" />
                   </div>
                   <div>
-                    <label className="text-sm text-gray-300">{t('settings.quarantine.secureDelete')}</label>
+                    <div className="flex items-center gap-1.5">
+                      <label className="text-sm text-gray-300">{t('settings.quarantine.secureDelete')}</label>
+                      <Tooltip title="Suppression sécurisée" description="Méthode d'effacement des fichiers supprimés : standard (rapide), DoD ou Gutmann (plusieurs passes, plus sûr mais plus lent).">
+                        <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+                      </Tooltip>
+                    </div>
                     <select className="w-full bg-white/5 border border-white/10 rounded p-2 text-white">
                       {DELETE_METHODS.map((m) => <option key={m} value={m}>{t(`settings.quarantine.secureDeleteOptions.${m}`)}</option>)}
                     </select>
                   </div>
-                  <Switch label={t('settings.quarantine.notify')} description={t('settings.quarantine.notifyDesc')} checked={true} onChange={() => {}} />
+                  <Tooltip title="Notification de quarantaine" description="Affiche une notification à chaque fichier mis en quarantaine, pour vous tenir informé des menaces interceptées.">
+                    <Switch label={t('settings.quarantine.notify')} description={t('settings.quarantine.notifyDesc')} checked={true} onChange={() => {}} />
+                  </Tooltip>
                 </>
               )}
               {tab === 'voice' && (
                 <>
-                  <Switch label={t('settings.voice.enable')} description={t('settings.voice.enableDesc')} checked={config.voice.enabled} onChange={(e) => patch('voice', { enabled: e.target.checked })} />
+                  <Tooltip title="Activer la voix" description="Active les annonces vocales des événements de sécurité importants. Désactivez pour une utilisation totalement silencieuse.">
+                    <Switch label={t('settings.voice.enable')} description={t('settings.voice.enableDesc')} checked={config.voice.enabled} onChange={(e) => patch('voice', { enabled: e.target.checked })} />
+                  </Tooltip>
                   <div>
-                    <label className="text-sm text-gray-300">{t('settings.voice.voice')}</label>
+                    <div className="flex items-center gap-1.5">
+                      <label className="text-sm text-gray-300">{t('settings.voice.voice')}</label>
+                      <Tooltip title="Type de voix" description="Choisit la voix utilisée pour les annonces : système (selon Windows), féminine ou masculine.">
+                        <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+                      </Tooltip>
+                    </div>
                     <select value={config.voice.voice} onChange={(e) => patch('voice', { voice: e.target.value })} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white">
                       <option value="system">{t('settings.voice.voiceOptions.system')}</option>
                       <option value="female">{t('settings.voice.voiceOptions.female')}</option>
@@ -220,25 +317,46 @@ export default function Settings() {
                     </select>
                   </div>
                   <div>
-                    <label className="text-sm text-gray-300">{t('settings.voice.volume', { percent: Math.round(config.voice.volume * 100) })}</label>
+                    <div className="flex items-center gap-1.5">
+                      <label className="text-sm text-gray-300">{t('settings.voice.volume', { percent: Math.round(config.voice.volume * 100) })}</label>
+                      <Tooltip title="Volume de la voix" description="Règle le volume des annonces vocales, indépendamment du volume général de Windows.">
+                        <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+                      </Tooltip>
+                    </div>
                     <input type="range" min={0} max={100} value={config.voice.volume * 100} onChange={(e) => patch('voice', { volume: +e.target.value / 100 })} className="w-full" />
                   </div>
                   <div>
-                    <label className="text-sm text-gray-300">{t('settings.voice.rate', { rate: config.voice.rate.toFixed(2) })}</label>
+                    <div className="flex items-center gap-1.5">
+                      <label className="text-sm text-gray-300">{t('settings.voice.rate', { rate: config.voice.rate.toFixed(2) })}</label>
+                      <Tooltip title="Vitesse de parole" description="Vitesse de débit des annonces : 1 = normal, moins = plus lent, plus = plus rapide. Ajustez selon votre confort d'écoute.">
+                        <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+                      </Tooltip>
+                    </div>
                     <input type="range" min={0.5} max={2} step={0.05} value={config.voice.rate} onChange={(e) => patch('voice', { rate: +e.target.value })} className="w-full" />
                   </div>
-                  <Switch label={t('settings.voice.urgentBoost')} description={t('settings.voice.urgentBoostDesc')} checked={true} onChange={() => {}} />
-                  <button className="px-4 py-2 bg-shield-green-500 rounded text-white">{t('settings.voice.test')}</button>
+                  <Tooltip title="Priorité aux urgences" description="Accélère et met en avant les annonces critiques pour qu'elles soient entendues immédiatement, avant les messages secondaires.">
+                    <Switch label={t('settings.voice.urgentBoost')} description={t('settings.voice.urgentBoostDesc')} checked={true} onChange={() => {}} />
+                  </Tooltip>
+                  <Tooltip title="Tester la voix" description="Joue un échantillon vocal avec les réglages actuels (voix, volume, vitesse) pour vérifier le rendu avant de valider.">
+                    <button className="px-4 py-2 bg-shield-green-500 rounded text-white">{t('settings.voice.test')}</button>
+                  </Tooltip>
                   <div>
-                    <label className="text-sm text-gray-300">{t('settings.voice.announceTypes')}</label>
+                    <div className="flex items-center gap-1.5">
+                      <label className="text-sm text-gray-300">{t('settings.voice.announceTypes')}</label>
+                      <Tooltip title="Types d'annonces" description="Choisit les catégories d'événements à annoncer vocalement : menaces, connexions, blocages, quarantaine. Cochez uniquement ce qui vous intéresse.">
+                        <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+                      </Tooltip>
+                    </div>
                     <div className="flex flex-wrap gap-3 mt-1">
                       {['Threats', 'Connections', 'Blocked', 'Quarantine'].map((a) => (
-                        <label key={a} className="flex items-center gap-2 text-sm text-gray-300">
-                          <input type="checkbox" checked={alertTypes.includes(a.toLowerCase())} onChange={(e) => {
-                            setAlertTypes(e.target.checked ? [...alertTypes, a.toLowerCase()] : alertTypes.filter((x) => x !== a.toLowerCase()))
-                          }} />
-                          {t(`settings.voice.announceTypesOptions.${a.toLowerCase()}`)}
-                        </label>
+                        <Tooltip key={a} title="Annonce vocale" description={`Active ou désactive l'annonce vocale pour : ${t(`settings.voice.announceTypesOptions.${a.toLowerCase()}`)}.`}>
+                          <label className="flex items-center gap-2 text-sm text-gray-300">
+                            <input type="checkbox" checked={alertTypes.includes(a.toLowerCase())} onChange={(e) => {
+                              setAlertTypes(e.target.checked ? [...alertTypes, a.toLowerCase()] : alertTypes.filter((x) => x !== a.toLowerCase()))
+                            }} />
+                            {t(`settings.voice.announceTypesOptions.${a.toLowerCase()}`)}
+                          </label>
+                        </Tooltip>
                       ))}
                     </div>
                   </div>
@@ -247,53 +365,98 @@ export default function Settings() {
               {tab === 'appearance' && (
                 <>
                   <div>
-                    <label className="text-sm text-gray-300">{t('settings.appearance.theme')}</label>
+                    <div className="flex items-center gap-1.5">
+                      <label className="text-sm text-gray-300">{t('settings.appearance.theme')}</label>
+                      <Tooltip title="Thème" description="Choisit l'apparence : clair, sombre ou automatique (suit le réglage de Windows). Le thème s'applique à toute l'interface.">
+                        <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+                      </Tooltip>
+                    </div>
                     <div className="grid grid-cols-3 gap-2">
                       {(['light', 'dark', 'system'] as const).map((themeValue) => (
-                        <button key={themeValue} onClick={() => setTheme(themeValue)} className={`px-3 py-2 rounded border text-sm ${theme === themeValue ? 'bg-shield-blue-500/20 text-shield-blue-400 border-shield-blue-500/30' : 'text-gray-400 border-transparent hover:bg-white/5'}`}>
-                          {t(`settings.appearance.themeOptions.${themeValue}`)}
-                        </button>
+                        <Tooltip key={themeValue} title="Thème" description={`Applique le thème : ${t(`settings.appearance.themeOptions.${themeValue}`)}.`}>
+                          <button onClick={() => setTheme(themeValue)} className={`px-3 py-2 rounded border text-sm ${theme === themeValue ? 'bg-shield-blue-500/20 text-shield-blue-400 border-shield-blue-500/30' : 'text-gray-400 border-transparent hover:bg-white/5'}`}>
+                            {t(`settings.appearance.themeOptions.${themeValue}`)}
+                          </button>
+                        </Tooltip>
                       ))}
                     </div>
                   </div>
                   <div>
-                    <label className="text-sm text-gray-300">{t('settings.appearance.accentColor')}</label>
+                    <div className="flex items-center gap-1.5">
+                      <label className="text-sm text-gray-300">{t('settings.appearance.accentColor')}</label>
+                      <Tooltip title="Couleur d'accent" description="Couleur principale utilisée pour les boutons, liens et éléments actifs. Cliquez sur une pastille pour l'appliquer.">
+                        <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+                      </Tooltip>
+                    </div>
                     <div className="flex gap-2 mt-1">
                       {ACCENTS.map((c) => (
-                        <button key={c} onClick={() => patch('appearance', { accentColor: c })} className="w-8 h-8 rounded-full border-2" style={{ background: c, borderColor: config.appearance.accentColor === c ? 'white' : 'transparent' }} />
+                        <Tooltip key={c} title="Couleur d'accent" description="Applique cette couleur d'accent à l'ensemble de l'interface.">
+                          <button onClick={() => patch('appearance', { accentColor: c })} className="w-8 h-8 rounded-full border-2" style={{ background: c, borderColor: config.appearance.accentColor === c ? 'white' : 'transparent' }} />
+                        </Tooltip>
                       ))}
                     </div>
                   </div>
                   <div>
-                    <label className="text-sm text-gray-300">{t('settings.appearance.animationIntensity')}</label>
+                    <div className="flex items-center gap-1.5">
+                      <label className="text-sm text-gray-300">{t('settings.appearance.animationIntensity')}</label>
+                      <Tooltip title="Intensité des animations" description="Règle les animations de l'interface : aucune, réduite (accessibilité) ou complète. Choisissez « réduite » pour limiter les mouvements.">
+                        <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+                      </Tooltip>
+                    </div>
                     <select value={config.appearance.animationsEnabled ? 'full' : 'none'} onChange={(e) => patch('appearance', { animationsEnabled: e.target.value !== 'none' })} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white">
                       {ANIMATIONS.map((a) => <option key={a} value={a}>{t(`settings.appearance.animationOptions.${a}`)}</option>)}
                     </select>
                   </div>
-                  <Switch label={t('settings.appearance.particleEffects')} description={t('settings.appearance.particleEffectsDesc')} checked={config.appearance.showParticles} onChange={(e) => patch('appearance', { showParticles: e.target.checked })} />
-                  <Switch label={t('settings.appearance.compactMode')} description={t('settings.appearance.compactModeDesc')} checked={config.appearance.compactMode} onChange={(e) => patch('appearance', { compactMode: e.target.checked })} />
-                  <Switch label={t('settings.appearance.highContrast')} description={t('settings.appearance.highContrastDesc')} checked={false} onChange={() => {}} />
+                  <Tooltip title="Effets de particules" description="Affiche des particules animées en arrière-plan. Désactivez pour améliorer les performances sur les machines peu puissantes.">
+                    <Switch label={t('settings.appearance.particleEffects')} description={t('settings.appearance.particleEffectsDesc')} checked={config.appearance.showParticles} onChange={(e) => patch('appearance', { showParticles: e.target.checked })} />
+                  </Tooltip>
+                  <Tooltip title="Mode compact" description="Réduit les espacements et la taille des éléments pour afficher davantage d'informations à l'écran.">
+                    <Switch label={t('settings.appearance.compactMode')} description={t('settings.appearance.compactModeDesc')} checked={config.appearance.compactMode} onChange={(e) => patch('appearance', { compactMode: e.target.checked })} />
+                  </Tooltip>
+                  <Tooltip title="Contraste élevé" description="Renforce les contrastes de l'interface pour une meilleure lisibilité, utile en cas de faible vision.">
+                    <Switch label={t('settings.appearance.highContrast')} description={t('settings.appearance.highContrastDesc')} checked={false} onChange={() => {}} />
+                  </Tooltip>
                 </>
               )}
               {tab === 'advanced' && (
                 <>
                   <div>
-                    <label className="text-sm text-gray-300">{t('settings.advanced.logLevel')}</label>
+                    <div className="flex items-center gap-1.5">
+                      <label className="text-sm text-gray-300">{t('settings.advanced.logLevel')}</label>
+                      <Tooltip title="Niveau de journal" description="Verbosité des journaux : debug (très détaillé), info, avertissement ou erreur. Un niveau bas (debug) génère plus de fichiers et peut ralentir l'application.">
+                        <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+                      </Tooltip>
+                    </div>
                     <select value={config ? 'info' : 'info'} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white">
                       {LOG_LEVELS.map((l) => <option key={l} value={l}>{t(`settings.advanced.logLevelOptions.${l}`)}</option>)}
                     </select>
                   </div>
                   <div>
-                    <label className="text-sm text-gray-300">{t('settings.advanced.logRetention')}</label>
+                    <div className="flex items-center gap-1.5">
+                      <label className="text-sm text-gray-300">{t('settings.advanced.logRetention')}</label>
+                      <Tooltip title="Rétention des journaux" description="Nombre de jours pendant lequel les journaux sont conservés avant purge automatique. Évite l'accumulation de fichiers volumineux.">
+                        <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+                      </Tooltip>
+                    </div>
                     <input type="number" defaultValue={14} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white" />
                   </div>
                   <div className="flex gap-2">
-                    <button className="flex items-center gap-2 px-4 py-2 bg-white/10 rounded text-white"><Download className="w-4 h-4" /> {t('settings.advanced.exportConfig')}</button>
-                    <button className="flex items-center gap-2 px-4 py-2 bg-white/10 rounded text-white"><Upload className="w-4 h-4" /> {t('settings.advanced.importConfig')}</button>
+                    <Tooltip title="Exporter la configuration" description="Enregistre tous vos réglages dans un fichier pour les sauvegarder ou les transférer sur un autre poste.">
+                      <button className="flex items-center gap-2 px-4 py-2 bg-white/10 rounded text-white"><Download className="w-4 h-4" /> {t('settings.advanced.exportConfig')}</button>
+                    </Tooltip>
+                    <Tooltip title="Importer la configuration" description="Charge un fichier de configuration précédemment exporté, remplaçant les réglages actuels.">
+                      <button className="flex items-center gap-2 px-4 py-2 bg-white/10 rounded text-white"><Upload className="w-4 h-4" /> {t('settings.advanced.importConfig')}</button>
+                    </Tooltip>
                   </div>
-                  <Switch label={t('settings.advanced.debugMode')} description={t('settings.advanced.debugModeDesc')} checked={false} onChange={() => {}} />
-                  <Switch label={t('settings.advanced.developerTools')} description={t('settings.advanced.developerToolsDesc')} checked={false} onChange={() => {}} />
-                  <button onClick={reset} className="flex items-center gap-2 px-4 py-2 bg-red-500/20 text-red-400 rounded"><RotateCcw className="w-4 h-4" /> {t('settings.advanced.resetDefaults')}</button>
+                  <Tooltip title="Mode débogage" description="Active des diagnostics avancés et des informations techniques supplémentaires. À réserver aux utilisateurs expérimentés.">
+                    <Switch label={t('settings.advanced.debugMode')} description={t('settings.advanced.debugModeDesc')} checked={false} onChange={() => {}} />
+                  </Tooltip>
+                  <Tooltip title="Outils développeur" description="Affiche les outils techniques internes (console, inspection). N'affecte pas la protection mais peut exposer des détails sensibles.">
+                    <Switch label={t('settings.advanced.developerTools')} description={t('settings.advanced.developerToolsDesc')} checked={false} onChange={() => {}} />
+                  </Tooltip>
+                  <Tooltip title="Réinitialiser les réglages" description="Restaure tous les paramètres par défaut de l'application. Les rapports et la quarantaine existants ne sont pas supprimés.">
+                    <button onClick={reset} className="flex items-center gap-2 px-4 py-2 bg-red-500/20 text-red-400 rounded"><RotateCcw className="w-4 h-4" /> {t('settings.advanced.resetDefaults')}</button>
+                  </Tooltip>
                 </>
               )}
               {tab === 'about' && (
@@ -301,8 +464,12 @@ export default function Settings() {
                   <div className="text-white">{t('settings.about.version')}</div>
                   <div className="text-white">{t('settings.about.license')}</div>
                   <div className="text-white">{t('settings.about.credits')}</div>
-                  <button className="px-4 py-2 bg-white/10 rounded text-white">{t('settings.about.systemInfo')}</button>
-                  <button className="px-4 py-2 bg-shield-blue-500 rounded text-white">{t('settings.about.checkUpdates')}</button>
+                  <Tooltip title="Informations système" description="Affiche les détails de votre machine (OS, processeur, mémoire) utiles pour le support technique.">
+                    <button className="px-4 py-2 bg-white/10 rounded text-white">{t('settings.about.systemInfo')}</button>
+                  </Tooltip>
+                  <Tooltip title="Rechercher des mises à jour" description="Vérifie en ligne l'existence d'une version plus récente de Bouclier Réseau.">
+                    <button className="px-4 py-2 bg-shield-blue-500 rounded text-white">{t('settings.about.checkUpdates')}</button>
+                  </Tooltip>
                 </>
               )}
             </CardContent>
@@ -311,7 +478,9 @@ export default function Settings() {
       </AnimatePresence>
 
       <div className="flex justify-end gap-2">
-        <button onClick={save} className="flex items-center gap-2 px-4 py-2 bg-shield-blue-500 rounded text-white"><Save className="w-4 h-4" /> {t('settings.bottomBar.save')}</button>
+        <Tooltip title="Enregistrer les modifications" description="Valide et applique l'ensemble des réglages modifiés. Sans cette étape, les changements restent non enregistrés.">
+          <button onClick={save} className="flex items-center gap-2 px-4 py-2 bg-shield-blue-500 rounded text-white"><Save className="w-4 h-4" /> {t('settings.bottomBar.save')}</button>
+        </Tooltip>
       </div>
     </div>
   )
