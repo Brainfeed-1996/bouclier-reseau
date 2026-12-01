@@ -10,6 +10,9 @@ Le format s'inspire de Keep a Changelog et du versionnage sémantique.
 - Guide débutant détaillé en français (docs/GUIDE_DEBUTANT.md) pour installer et utiliser l'application depuis le téléchargement du dépôt.
 - README entièrement traduit en français avec une section « Démarrage rapide (débutant) ».
 
+### Modifié
+- Curseur de souris réécrit sur un seul canvas avec une boucle requestAnimationFrame (aucun re-render React par frame) : beaucoup moins gourmand en CPU/GPU, plus rapide et fluide, tout en gardant le style moderne cyberpunk science-fiction (réticule rotatif, halo, noyau néon, traînée de particules).
+
 ### Corrigé
 - Page Network Monitor : correction de l'erreur « Cannot access 'getValue' before initialization » (TDZ) dans ConnectionTable.
 - Suppression de l'avertissement d'animation borderRadius du curseur.
