@@ -1,0 +1,22 @@
+# Web framework
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+python-multipart==0.0.20
+websockets==14.1
+
+# Data validation / settings
+pydantic==2.10.4
+pydantic-settings==2.7.0
+
+# System / network monitoring
+psutil==6.1.1
+pywin32==308
+
+# Text to speech
+pyttsx3==2.98
+
+# File watching
+watchdog==6.0.0
+
+# Utilities
+aiofiles==24.1.0

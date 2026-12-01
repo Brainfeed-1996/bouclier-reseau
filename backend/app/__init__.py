@@ -1,0 +1,1 @@
+"""Bouclier Reseau FastAPI backend package."""
