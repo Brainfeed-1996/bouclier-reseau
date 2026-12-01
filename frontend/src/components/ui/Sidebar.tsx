@@ -82,29 +82,31 @@ export function Sidebar({ isCollapsed, onToggle }: { isCollapsed: boolean; onTog
         </Tooltip>
       </div>
 
-      <nav className="flex-1 overflow-y-auto p-4 space-y-1" role="navigation" aria-label="Main navigation">
-        <AnimatePresence mode="popLayout">
-          {!isCollapsed && (
-            <motion.div
-              key="nav-items"
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-            >
-              {navItems.map((item) => (
-                <NavLink key={item.path} item={item} isActive={location.pathname === item.path} />
-              ))}
-            </motion.div>
-          )}
-        </AnimatePresence>
+      <nav className="flex-1 overflow-visible p-4 space-y-1" role="navigation" aria-label="Main navigation">
+        <div className="overflow-y-auto h-full">
+          <AnimatePresence mode="popLayout">
+            {!isCollapsed && (
+              <motion.div
+                key="nav-items"
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+              >
+                {navItems.map((item) => (
+                  <NavLink key={item.path} item={item} isActive={location.pathname === item.path} />
+                ))}
+              </motion.div>
+            )}
+          </AnimatePresence>
 
-        {isCollapsed && (
-          <div className="space-y-1">
-            {navItems.map((item) => (
-              <CollapsedNavLink key={item.path} item={item} isActive={location.pathname === item.path} />
-            ))}
-          </div>
-        )}
+          {isCollapsed && (
+            <div className="space-y-1">
+              {navItems.map((item) => (
+                <CollapsedNavLink key={item.path} item={item} isActive={location.pathname === item.path} />
+              ))}
+            </div>
+          )}
+        </div>
       </nav>
 
       <div className="p-4 border-t border-border-light/50">
