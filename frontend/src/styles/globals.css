@@ -282,11 +282,7 @@
   }
 }
 
-/* Hide the native cursor only when the custom cursor is active (desktop) */
-.custom-cursor-active,
-.custom-cursor-active * {
-  cursor: none !important;
-}
+/* Curseur natif du système (curseur personnalisé désactivé). */
 
 /* Smooth theme switching: a short-lived class toggles colour transitions. */
 .theme-transition,
