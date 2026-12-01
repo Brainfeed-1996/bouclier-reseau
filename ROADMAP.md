@@ -123,6 +123,7 @@
 - Correction du bug TDZ `getValue` dans `ConnectionTable`
 - Curseur réécrit en canvas (un seul canvas, une boucle rAF, zéro setState par frame) pour une fluidité et une consommation CPU/GPU minimales, tout en conservant le style cyberpunk sci-fi.
 - Build `tsc` + `vite` OK
+- Passe de performance: suppression du blur() dans les transitions de page, animations Recharts désactivées, backdrop-filter/animations CSS lourdes réduites, ParticleNetwork rendu opt-in (desactive par defaut) et curseur minimal sans animation — pour une application plus fluide et moins gourmande.
 
 ### Tooling / packaging
 - `scripts\install.ps1` one-click installer (version checks, venv, deps, frontend build, firewall exception, shortcut)
