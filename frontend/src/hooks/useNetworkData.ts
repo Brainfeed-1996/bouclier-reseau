@@ -1,0 +1,164 @@
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { useWebSocket } from '@/context/WebSocketContext'
+import { useApp } from '@/context/AppContext'
+import type { NetworkConnection, NetworkStats } from '@/types'
+
+interface UseNetworkDataOptions {
+  autoRefresh?: boolean
+  refreshInterval?: number
+  maxConnections?: number
+}
+
+export function useNetworkData(options: UseNetworkDataOptions = {}) {
+  const { autoRefresh = true, refreshInterval = 5000, maxConnections = 1000 } = options
+  const { isConnected } = useWebSocket()
+  const { state, dispatch } = useApp()
+  const [isPolling, setIsPolling] = useState(false)
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
+
+  const connections = state.connections.slice(0, maxConnections)
+  const stats = state.stats
+
+  const fetchConnections = useCallback(async () => {
+    if (isPolling) return
+    setIsPolling(true)
+    try {
+      const response = await fetch('/api/connections')
+      if (response.ok) {
+        const data = await response.json()
+        dispatch({ type: 'SET_CONNECTIONS', payload: data.slice(0, maxConnections) })
+      }
+    } catch (error) {
+      console.error('Failed to fetch connections:', error)
+    } finally {
+      setIsPolling(false)
+    }
+  }, [dispatch, isPolling, maxConnections])
+
+  const fetchStats = useCallback(async () => {
+    try {
+      const response = await fetch('/api/stats')
+      if (response.ok) {
+        const data = await response.json()
+        dispatch({ type: 'SET_STATS', payload: data })
+      }
+    } catch (error) {
+      console.error('Failed to fetch stats:', error)
+    }
+  }, [dispatch])
+
+  useEffect(() => {
+    if (!isConnected && autoRefresh) {
+      fetchConnections()
+      fetchStats()
+      intervalRef.current = setInterval(() => {
+        fetchConnections()
+        fetchStats()
+      }, refreshInterval)
+    }
+    return () => {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current)
+      }
+    }
+  }, [isConnected, autoRefresh, refreshInterval, fetchConnections, fetchStats])
+
+  const getConnectionsByState = useCallback((stateFilter: NetworkConnection['state']) => {
+    return connections.filter(c => c.state === stateFilter)
+  }, [connections])
+
+  const getConnectionsByProtocol = useCallback((protocol: NetworkConnection['protocol']) => {
+    return connections.filter(c => c.protocol === protocol)
+  }, [connections])
+
+  const getConnectionsByThreatLevel = useCallback((level: NetworkConnection['threatLevel']) => {
+    return connections.filter(c => c.threatLevel === level)
+  }, [connections])
+
+  const getTopProcesses = useCallback((limit = 10) => {
+    const processMap = new Map<string, { name: string; path: string; connections: number; bandwidthUp: number; bandwidthDown: number }>()
+    
+    connections.forEach(conn => {
+      const key = `${conn.pid}-${conn.processName}`
+      const existing = processMap.get(key) || { name: conn.processName, path: conn.processPath, connections: 0, bandwidthUp: 0, bandwidthDown: 0 }
+      existing.connections++
+      existing.bandwidthUp += conn.bytesSent
+      existing.bandwidthDown += conn.bytesReceived
+      processMap.set(key, existing)
+    })
+
+    return Array.from(processMap.entries())
+      .map(([key, value]) => ({ pid: parseInt(key.split('-')[0]), ...value }))
+      .sort((a, b) => b.connections - a.connections)
+      .slice(0, limit)
+  }, [connections])
+
+  const getBandwidthHistory = useCallback((duration = 3600000) => {
+    const now = Date.now()
+    const history: { time: number; up: number; down: number }[] = []
+    
+    for (let i = 59; i >= 0; i--) {
+      const time = now - i * 60000
+      let up = 0, down = 0
+      connections.forEach(conn => {
+        if (conn.lastActivity.getTime() >= time - 60000 && conn.lastActivity.getTime() <= time) {
+          up += conn.bytesSent / 60
+          down += conn.bytesReceived / 60
+        }
+      })
+      history.push({ time, up, down })
+    }
+    
+    return history
+  }, [connections])
+
+  return {
+    connections,
+    stats,
+    isConnected,
+    isPolling,
+    fetchConnections,
+    fetchStats,
+    getConnectionsByState,
+    getConnectionsByProtocol,
+    getConnectionsByThreatLevel,
+    getTopProcesses,
+    getBandwidthHistory,
+  }
+}
+
+export function useConnectionFilters() {
+  const [filters, setFilters] = useState<{
+    search: string
+    protocol: string[]
+    state: string[]
+    direction: string[]
+    threatLevel: string[]
+    country: string[]
+  }>({
+    search: '',
+    protocol: [],
+    state: [],
+    direction: [],
+    threatLevel: [],
+    country: [],
+  })
+
+  const applyFilters = useCallback((connections: NetworkConnection[]) => {
+    return connections.filter(conn => {
+      if (filters.search && !conn.processName.toLowerCase().includes(filters.search.toLowerCase()) &&
+          !conn.remoteAddress.includes(filters.search) &&
+          !conn.localAddress.includes(filters.search)) {
+        return false
+      }
+      if (filters.protocol.length && !filters.protocol.includes(conn.protocol)) return false
+      if (filters.state.length && !filters.state.includes(conn.state)) return false
+      if (filters.direction.length && !filters.direction.includes(conn.direction)) return false
+      if (filters.threatLevel.length && !filters.threatLevel.includes(conn.threatLevel)) return false
+      if (filters.country.length && conn.country && !filters.country.includes(conn.country)) return false
+      return true
+    })
+  }, [filters])
+
+  return { filters, setFilters, applyFilters }
+}
