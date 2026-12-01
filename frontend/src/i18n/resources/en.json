@@ -1533,6 +1533,35 @@
       "unsavedChanges": "Unsaved changes"
     }
   },
+  "help": {
+    "readMore": "Read more",
+    "sidebar": {
+      "dashboard": "Security overview with live metrics, charts and recent activity.",
+      "network": "Monitor live connections, bandwidth and processes across interfaces.",
+      "firewall": "Create and manage inbound/outbound firewall rules and profiles.",
+      "quarantine": "Review isolated threats and restore or delete quarantined files.",
+      "alerts": "Real-time security events with acknowledge, dismiss and bulk actions.",
+      "reports": "Build, preview and export aggregated activity reports.",
+      "settings": "Configure monitoring, appearance, voice and advanced preferences."
+    },
+    "settings": {
+      "general": "Startup behaviour, update checks, scan interval and language.",
+      "network": "Packet capture, DNS resolution and known-port configuration.",
+      "firewall": "Default actions, rule application scope and system rules.",
+      "quarantine": "Auto-quarantine, storage limits and secure delete method.",
+      "voice": "Spoken alert preferences, voice selection and volume.",
+      "appearance": "Theme, accent colour, animation intensity and contrast.",
+      "advanced": "Logging, config import/export and developer options.",
+      "about": "Version, license and system information."
+    },
+    "dashboard": {
+      "scanNow": "Trigger a fresh network scan and refresh all metrics.",
+      "openFirewall": "Jump to the firewall rule manager.",
+      "viewQuarantine": "Open the quarantine vault to review isolated files.",
+      "settings": "Open application settings.",
+      "theme": "Switch between light, dark and system themes."
+    }
+  },
   "components": {
     "button": {
       "loading": "Loading..."
@@ -1573,7 +1602,12 @@
       "appearance": "Appearance",
       "light": "light",
       "dark": "dark",
-      "system": "system"
+      "system": "system",
+      "language": "Language",
+      "languages": {
+        "en": "English",
+        "fr": "French"
+      }
     },
     "charts": {
       "loading": "Loading chart...",

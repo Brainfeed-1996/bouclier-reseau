@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Toaster } from 'react-hot-toast'
 import { ThemeProvider } from '@/context/ThemeContext'
 import { AppProvider } from '@/context/AppContext'
+import { HelpProvider } from '@/context/HelpContext'
 import { WebSocketProvider } from '@/context/WebSocketContext'
 import { I18nextProvider } from 'react-i18next'
 import i18n from '@/i18n'
@@ -28,7 +29,9 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
         <AppProvider>
           <WebSocketProvider>
             <I18nextProvider i18n={i18n}>
-              <App />
+              <HelpProvider>
+                <App />
+              </HelpProvider>
             </I18nextProvider>
             <Toaster
               position="top-right"

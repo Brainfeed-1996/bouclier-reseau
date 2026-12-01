@@ -1076,6 +1076,11 @@ export default function Quarantine() {
     }
   }
 
+  const busyIds = useMemo(
+    () => new Set([...(restoreConfirm ? [restoreConfirm.id] : []), ...(deleteConfirm ? deleteConfirm.ids : [])]),
+    [restoreConfirm, deleteConfirm],
+  )
+
   const handleAction = useCallback((action: string, item: QuarantineItem) => {
     switch (action) {
       case 'restore':
@@ -1411,7 +1416,7 @@ export default function Quarantine() {
                           selected={selectedIds.has(item.id)}
                           onSelect={handleSelect}
                           onAction={handleAction}
-                          busyIds={new Set([...(restoreConfirm ? [restoreConfirm.id] : []), ...(deleteConfirm ? deleteConfirm.ids : [])])}
+                          busyIds={busyIds}
                         />
                       ))}
                     </tbody>

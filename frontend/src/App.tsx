@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
-import { AnimatePresence, motion } from 'framer-motion'
-import { Sidebar, Navbar } from '@/components/ui'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { Sidebar, Navbar, CustomCursor } from '@/components/ui'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import {
   Dashboard,
@@ -31,10 +31,16 @@ const ROUTE_META: Record<string, RouteMeta> = {
 function Layout() {
   const location = useLocation()
   const [isCollapsed, setIsCollapsed] = useState(false)
+  const reduce = useReducedMotion()
   const meta = ROUTE_META[location.pathname] ?? ROUTE_META['/']
+
+  const pageTransition = reduce
+    ? { duration: 0 }
+    : { duration: 0.28, ease: [0.22, 1, 0.36, 1] as const }
 
   return (
     <div className="min-h-screen bg-background-dark">
+      <CustomCursor />
       <Sidebar isCollapsed={isCollapsed} onToggle={() => setIsCollapsed((v) => !v)} />
 
       <div
@@ -48,10 +54,10 @@ function Layout() {
         <AnimatePresence mode="wait">
           <motion.main
             key={location.pathname}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.22, ease: 'easeOut' }}
+            initial={reduce ? { opacity: 0 } : { opacity: 0, y: 12, filter: 'blur(6px)' }}
+            animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, filter: 'blur(0px)' }}
+            exit={reduce ? { opacity: 0 } : { opacity: 0, y: -8, filter: 'blur(4px)' }}
+            transition={pageTransition}
             className="flex-1 p-4 sm:p-6"
           >
             <ErrorBoundary resetKey={location.pathname}>

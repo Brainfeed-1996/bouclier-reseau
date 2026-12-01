@@ -27,6 +27,7 @@ import {
 } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle, Badge, Input, Select, Switch, Modal, Drawer, Tooltip } from '@/components/ui'
 import { Table, type Column } from '@/components/ui/Table'
+import { PageLoader } from '@/components/ui/PageLoader'
 import { useFirewallRules, useConnections, useApp } from '@/context/AppContext'
 import { useFirewall } from '@/hooks/useFirewall'
 import { useWebSocket } from '@/context/WebSocketContext'
@@ -313,7 +314,7 @@ function parseCSV(text: string): Partial<FirewallRule>[] {
 export default function Firewall() {
   const { rules, addRule, updateRule, removeRule } = useFirewallRules()
   const { connections } = useConnections()
-  const { fetchData } = useApp()
+  const { state, fetchData } = useApp()
   const { checkConflicts } = useFirewall()
   const { isConnected: wsConnected } = useWebSocket()
   const { success, error: toastError, info } = useToast()
@@ -947,6 +948,10 @@ export default function Firewall() {
     if (!detailRule || !detailRule.processPath) return []
     const name = detailRule.processPath.split(/[\\/]/).pop() ?? ''
     return connections.filter((c) => c.processPath === detailRule.processPath || c.processName === name)
+  }
+
+  if (state.isLoading && rules.length === 0) {
+    return <PageLoader variant="table" title={t('firewall.header.title')} subtitle={t('firewall.header.subtitle')} />
   }
 
   return (

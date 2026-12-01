@@ -23,6 +23,7 @@ import { Select } from '@/components/ui/Input'
 import { Modal, Drawer } from '@/components/ui/Modal'
 import { Tooltip } from '@/components/ui/Modal'
 import { Tabs } from '@/components/ui/Sidebar'
+import { PageLoader } from '@/components/ui/PageLoader'
 import { ConnectionTable } from '@/components/network/ConnectionTable'
 import { BandwidthChart, ProtocolDistribution, TopProcesses, GeoMap, PortScanner, DNSResolver } from '@/components/network/Charts'
 import { ConnectionCard } from '@/components/network/ConnectionCard'
@@ -82,6 +83,28 @@ export default function Network() {
   const { getBandwidthHistory, getTopProcesses } = useNetworkData({ autoRefresh: true, refreshInterval: 5000 })
   const { filters, setFilters, applyFilters } = useConnectionFilters()
 
+  const getValue = (connection: NetworkConnection, key: string) => {
+    switch (key) {
+      case 'processName': return connection.processName
+      case 'pid': return connection.pid
+      case 'protocol': return connection.protocol
+      case 'state': return connection.state
+      case 'direction': return connection.direction
+      case 'threatLevel': return connection.threatLevel
+      case 'localAddress': return connection.localAddress
+      case 'localPort': return connection.localPort
+      case 'remoteAddress': return connection.remoteAddress
+      case 'remotePort': return connection.remotePort
+      case 'bytesSent': return connection.bytesSent
+      case 'bytesReceived': return connection.bytesReceived
+      case 'packetsSent': return connection.packetsSent
+      case 'packetsReceived': return connection.packetsReceived
+      case 'lastActivity': return new Date(connection.lastActivity).getTime()
+      case 'startTime': return new Date(connection.startTime).getTime()
+      default: return ''
+    }
+  }
+
   const [search, setSearch] = useState('')
   const [protocolFilter, setProtocolFilter] = useState<string[]>([])
   const [stateFilter, setStateFilter] = useState<string[]>([])
@@ -134,28 +157,6 @@ export default function Network() {
 
     return result
   }, [connections, search, protocolFilter, stateFilter, directionFilter, threatFilter, showOnlySuspicious, sortConfig])
-
-  const getValue = (connection: NetworkConnection, key: string) => {
-    switch (key) {
-      case 'processName': return connection.processName
-      case 'pid': return connection.pid
-      case 'protocol': return connection.protocol
-      case 'state': return connection.state
-      case 'direction': return connection.direction
-      case 'threatLevel': return connection.threatLevel
-      case 'localAddress': return connection.localAddress
-      case 'localPort': return connection.localPort
-      case 'remoteAddress': return connection.remoteAddress
-      case 'remotePort': return connection.remotePort
-      case 'bytesSent': return connection.bytesSent
-      case 'bytesReceived': return connection.bytesReceived
-      case 'packetsSent': return connection.packetsSent
-      case 'packetsReceived': return connection.packetsReceived
-      case 'lastActivity': return new Date(connection.lastActivity).getTime()
-      case 'startTime': return new Date(connection.startTime).getTime()
-      default: return ''
-    }
-  }
 
   const handleSort = (key: string) => {
     setSortConfig(prev => ({
@@ -293,6 +294,18 @@ export default function Network() {
     return () => document.removeEventListener('keydown', handleKeyDown)
   }, [detailConnection, showExportModal, showShortcuts, keyboardNavigation, focusedRowIndex, filteredConnections, handleViewDetails, setSelectedConnection])
 
+  const downloadFile = (content: string, filename: string, mimeType: string) => {
+    const blob = new Blob([content], { type: mimeType })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = filename
+    document.body.appendChild(a)
+    a.click()
+    document.body.removeChild(a)
+    URL.revokeObjectURL(url)
+  }
+
   const exportData = useCallback(() => {
     const data = filteredConnections.map(c => ({
       process: c.processName,
@@ -321,18 +334,6 @@ export default function Network() {
     }
     setShowExportModal(false)
   }, [filteredConnections, exportFormat])
-
-  const downloadFile = (content: string, filename: string, mimeType: string) => {
-    const blob = new Blob([content], { type: mimeType })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = filename
-    document.body.appendChild(a)
-    a.click()
-    document.body.removeChild(a)
-    URL.revokeObjectURL(url)
-  }
 
   const getProcessFirewallRules = (processPath: string) => {
     return firewallRules.filter(r => r.processPath === processPath)
@@ -378,6 +379,10 @@ export default function Network() {
       .sort(([, a], [, b]) => b - a)
       .slice(0, 10)
   }, [connections])
+
+  if (state.isLoading && connections.length === 0) {
+    return <PageLoader variant="table" title="Network Monitor" subtitle="Loading live connections…" />
+  }
 
   return (
     <div className="space-y-6">

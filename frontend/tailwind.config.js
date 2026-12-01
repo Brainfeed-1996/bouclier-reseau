@@ -129,6 +129,7 @@ const config = {
         'rotate-in': 'rotateIn 0.5s ease-out',
         'network-pulse': 'networkPulse 3s ease-in-out infinite',
         'connection-flow': 'connectionFlow 2s linear infinite',
+        'gradient-shift': 'gradientShift 8s ease infinite',
         'accordion-down': 'accordionDown 0.3s ease-out',
         'accordion-up': 'accordionUp 0.3s ease-out',
       },
@@ -178,6 +179,10 @@ const config = {
           '0%': { strokeDashoffset: '100' },
           '100%': { strokeDashoffset: '0' },
         },
+        gradientShift: {
+          '0%, 100%': { backgroundPosition: '0% 50%' },
+          '50%': { backgroundPosition: '100% 50%' },
+        },
         accordionDown: {
           '0%': { height: '0' },
           '100%': { height: 'var(--radix-accordion-content-height)' },
@@ -195,7 +200,11 @@ const config = {
         'glow-red': '0 0 20px rgba(239, 68, 68, 0.4)',
         'glow-green': '0 0 20px rgba(34, 197, 94, 0.4)',
         'glow-amber': '0 0 20px rgba(245, 158, 11, 0.4)',
+        'glow-purple': '0 0 20px rgba(168, 85, 247, 0.4)',
         'inner-glow': 'inset 0 0 20px rgba(59, 130, 246, 0.1)',
+        'card-hover': '0 20px 40px -12px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(59, 130, 246, 0.15)',
+        'glass': '0 8px 32px -8px rgba(0, 0, 0, 0.45), inset 0 1px 0 0 rgba(255, 255, 255, 0.05)',
+        'glass-lg': '0 24px 60px -16px rgba(0, 0, 0, 0.6), inset 0 1px 0 0 rgba(255, 255, 255, 0.07)',
       },
       backgroundImage: {
         'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
@@ -210,24 +219,29 @@ const config = {
     plugin(({ addComponents }) => {
       addComponents({
         '.glass': {
-          backgroundColor: 'rgba(17, 24, 39, 0.8)',
-          backdropFilter: 'blur(24px)',
-          WebkitBackdropFilter: 'blur(24px)',
+          backgroundColor: 'rgba(17, 24, 39, 0.72)',
+          backdropFilter: 'blur(20px) saturate(140%)',
+          WebkitBackdropFilter: 'blur(20px) saturate(140%)',
           border: '1px solid rgba(51, 65, 85, 0.5)',
+          boxShadow: '0 8px 32px -8px rgba(0, 0, 0, 0.45), inset 0 1px 0 0 rgba(255, 255, 255, 0.05)',
         },
         '.glass-strong': {
-          backgroundColor: 'rgba(17, 24, 39, 0.9)',
-          backdropFilter: 'blur(48px)',
-          WebkitBackdropFilter: 'blur(48px)',
+          backgroundColor: 'rgba(17, 24, 39, 0.88)',
+          backdropFilter: 'blur(40px) saturate(160%)',
+          WebkitBackdropFilter: 'blur(40px) saturate(160%)',
           border: '1px solid rgba(51, 65, 85, 0.3)',
+          boxShadow: '0 24px 60px -16px rgba(0, 0, 0, 0.6), inset 0 1px 0 0 rgba(255, 255, 255, 0.07)',
         },
         '.glass-card': {
-          backgroundColor: 'rgba(17, 24, 39, 0.8)',
-          backdropFilter: 'blur(24px)',
-          WebkitBackdropFilter: 'blur(24px)',
+          backgroundColor: 'rgba(17, 24, 39, 0.72)',
+          backdropFilter: 'blur(20px) saturate(140%)',
+          WebkitBackdropFilter: 'blur(20px) saturate(140%)',
           border: '1px solid rgba(51, 65, 85, 0.5)',
           borderRadius: '1rem',
           padding: '1.5rem',
+          backgroundImage:
+            'linear-gradient(135deg, rgba(59, 130, 246, 0.06) 0%, rgba(168, 85, 247, 0.04) 55%, rgba(34, 197, 94, 0.05) 100%)',
+          boxShadow: '0 8px 32px -8px rgba(0, 0, 0, 0.45), inset 0 1px 0 0 rgba(255, 255, 255, 0.06)',
         },
       })
     }),

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react'
+import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react'
 import type { ThemeMode } from '@/types'
 
 interface ThemeContextType {
@@ -18,6 +18,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     return 'system'
   })
   const [resolvedTheme, setResolvedTheme] = useState<'light' | 'dark'>('dark')
+  const isFirstRun = useRef(true)
+  const transitionTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const updateResolvedTheme = useCallback((newTheme: ThemeMode) => {
     let resolved: 'light' | 'dark' = 'dark'
@@ -26,9 +28,26 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     } else {
       resolved = newTheme
     }
+
+    const root = document.documentElement
+    const prefersReduced =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    // Enable a brief colour-transition window so the switch animates smoothly.
+    if (!isFirstRun.current && !prefersReduced) {
+      root.classList.add('theme-transition')
+      if (transitionTimer.current) clearTimeout(transitionTimer.current)
+      transitionTimer.current = setTimeout(() => {
+        root.classList.remove('theme-transition')
+        transitionTimer.current = null
+      }, 400)
+    }
+    isFirstRun.current = false
+
     setResolvedTheme(resolved)
-    document.documentElement.classList.toggle('dark', resolved === 'dark')
-    document.documentElement.setAttribute('data-theme', resolved)
+    root.classList.toggle('dark', resolved === 'dark')
+    root.setAttribute('data-theme', resolved)
   }, [])
 
   useEffect(() => {
@@ -46,6 +65,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     mediaQuery.addEventListener('change', handleChange)
     return () => mediaQuery.removeEventListener('change', handleChange)
   }, [theme, updateResolvedTheme])
+
+  // Clean up any pending transition timer on unmount.
+  useEffect(() => {
+    return () => {
+      if (transitionTimer.current) clearTimeout(transitionTimer.current)
+    }
+  }, [])
 
   const setTheme = useCallback((newTheme: ThemeMode) => {
     setThemeState(newTheme)

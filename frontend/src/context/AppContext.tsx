@@ -96,7 +96,7 @@ function convertBackendAlert(b: BackendAlert): Alert {
 
 function convertBackendConfig(b: BackendAppConfig): AppConfig {
   const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
-  const lang = (typeof localStorage !== 'undefined' && localStorage.getItem('language')) || 'en'
+  const lang = (typeof localStorage !== 'undefined' && localStorage.getItem('language')) || 'fr'
   return {
     general: {
       autoStart: false,
@@ -416,11 +416,11 @@ export function useQuarantine() {
   return {
     items: state.quarantineItems,
     selectedItem: state.selectedQuarantineItem,
-    setItems: (items: QuarantineItem[]) => dispatch({ type: 'SET_QUARANTINE_ITEMS', payload: items }),
-    addItem: (item: QuarantineItem) => dispatch({ type: 'ADD_QUARANTINE_ITEM', payload: item }),
-    updateItem: (item: QuarantineItem) => dispatch({ type: 'UPDATE_QUARANTINE_ITEM', payload: item }),
-    removeItem: (id: string) => dispatch({ type: 'REMOVE_QUARANTINE_ITEM', payload: id }),
-    setSelectedItem: (item: QuarantineItem | null) => dispatch({ type: 'SET_SELECTED_QUARANTINE_ITEM', payload: item }),
+    setItems: useCallback((items: QuarantineItem[]) => dispatch({ type: 'SET_QUARANTINE_ITEMS', payload: items }), []),
+    addItem: useCallback((item: QuarantineItem) => dispatch({ type: 'ADD_QUARANTINE_ITEM', payload: item }), []),
+    updateItem: useCallback((item: QuarantineItem) => dispatch({ type: 'UPDATE_QUARANTINE_ITEM', payload: item }), []),
+    removeItem: useCallback((id: string) => dispatch({ type: 'REMOVE_QUARANTINE_ITEM', payload: id }), []),
+    setSelectedItem: useCallback((item: QuarantineItem | null) => dispatch({ type: 'SET_SELECTED_QUARANTINE_ITEM', payload: item }), []),
   }
 }
 

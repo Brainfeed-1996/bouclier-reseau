@@ -48,6 +48,7 @@ import {
   AreaChartComponent,
   BarChartComponent,
   PieChartComponent,
+  PageLoader,
 } from '@/components/ui'
 import {
   useConnections,
@@ -55,6 +56,7 @@ import {
   useFirewallRules,
   useQuarantine as useQuarantineContext,
   useStats,
+  useApp,
 } from '@/context/AppContext'
 import { useTheme } from '@/hooks'
 import { useTranslation } from '@/hooks/useTranslation'
@@ -1692,6 +1694,7 @@ export default function Reports() {
   const { rules } = useFirewallRules()
   const { items: quarantine } = useQuarantineContext()
   const { stats, systemStats } = useStats()
+  const { state: appState } = useApp()
   const { isDark } = useTheme()
   const { t } = useTranslation()
   const toast = useToast()
@@ -1830,6 +1833,10 @@ export default function Reports() {
     },
     [toast, t],
   )
+
+  if (appState.isLoading && !stats) {
+    return <PageLoader variant="charts" title={t('reports.header.title')} subtitle={t('reports.header.subtitle')} />;
+  }
 
   return (
     <div className="space-y-6">

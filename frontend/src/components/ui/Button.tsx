@@ -1,5 +1,5 @@
 import { forwardRef, type ButtonHTMLAttributes } from 'react'
-import { motion, type HTMLMotionProps } from 'framer-motion'
+import { motion, useReducedMotion, type HTMLMotionProps } from 'framer-motion'
 import { clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
 import { Loader2 } from 'lucide-react'
@@ -33,7 +33,9 @@ const sizes = {
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = 'primary', size = 'md', loading, leftIcon, rightIcon, fullWidth, animate = true, disabled, children, ...props }, ref) => {
     const { t } = useTranslation('components')
+    const reduce = useReducedMotion()
     const isDisabled = disabled || loading
+    const motionEnabled = animate && !reduce && !isDisabled
 
     return (
       <motion.button
@@ -49,8 +51,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         disabled={isDisabled}
         aria-busy={loading}
         aria-disabled={isDisabled}
-        whileTap={animate && !isDisabled ? { scale: 0.98 } : undefined}
-        whileHover={animate && !isDisabled ? { scale: 1.02 } : undefined}
+        whileTap={motionEnabled ? { scale: 0.97 } : undefined}
+        whileHover={motionEnabled ? { scale: 1.02 } : undefined}
+        transition={{ type: 'spring', stiffness: 400, damping: 22 }}
         {...(props as any)}
       >
         {loading ? (

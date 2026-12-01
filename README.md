@@ -7,7 +7,7 @@ manages firewall rules, and quarantines suspicious files — all streamed live t
 an interactive React dashboard over WebSocket.
 
 > **Author:** Xavier — Brainfeed-1996
-> **Version:** 1.0.0
+> **Version:** 1.1.0
 > **Platform:** Windows 10 (build ≥ 17763) / Windows 11
 
 ---
@@ -22,10 +22,12 @@ an interactive React dashboard over WebSocket.
 6. [Configuration](#6-configuration)
 7. [Features](#7-features)
 8. [Internationalization](#8-internationalization)
-9. [WebSocket API](#9-websocket-api)
-10. [Troubleshooting](#10-troubleshooting)
-11. [Development](#11-development)
-12. [License](#12-license)
+9. [Accessibility](#9-accessibility)
+10. [Visual Design & Motion](#10-visual-design--motion)
+11. [WebSocket API](#11-websocket-api)
+12. [Troubleshooting](#12-troubleshooting)
+13. [Development](#13-development)
+14. [License](#14-license)
 
 ---
 
@@ -69,9 +71,13 @@ Bouclier_Reseau/
 │   │   ├── pages/           # Dashboard, Network, Firewall, Quarantine,
 │   │   │                    #   Alerts, Reports, Settings
 │   │   ├── components/      # UI kit + network/firewall widgets
-│   │   ├── context/         # App, Theme, WebSocket providers
-│   │   ├── hooks/           # Data + WebSocket + i18n + voice hooks
-│   │   ├── i18n/            # fr.json / en.json resources
+│   │   │   └── ui/          # CustomCursor, HelpTooltip, LanguageSwitcher,
+│   │   │                    #   ParticleNetwork, PageLoader, Reveal,
+│   │   │                    #   AnimatedCounter, Skeleton, Sidebar, …
+│   │   ├── context/         # App, Theme, WebSocket, Help providers
+│   │   ├── hooks/           # Data + WebSocket + i18n + voice + scroll-reveal
+│   │   ├── i18n/            # fr.json (default) / en.json resources
+│   │   ├── styles/          # globals.css, tailwind.css, animations.css
 │   │   └── utils/           # API client, constants, formatters
 │   ├── vite.config.ts       # Dev server + /api proxy
 │   └── package.json
@@ -97,8 +103,9 @@ Bouclier_Reseau/
 - **Vite 5**, **TypeScript 5.2**
 - **Tailwind CSS 3.4**, **PostCSS**, **Autoprefixer**
 - **@tanstack/react-query 5** (server state), **zustand 4** (client state)
-- **recharts** (charts), **framer-motion** (animation), **lucide-react** (icons)
-- **i18next / react-i18next** (translations), **axios** (HTTP), **react-hot-toast**
+- **recharts** (charts), **framer-motion 11** (animation & transitions), **lucide-react** (icons)
+- **i18next 27 / react-i18next 18** (translations), **axios** (HTTP), **react-hot-toast**
+- **clsx** + **tailwind-merge** (conditional classes), **date-fns** (date formatting)
 
 ### Real-time communication
 
@@ -140,7 +147,8 @@ From an **elevated** PowerShell prompt in the project root:
 ```
 
 The script verifies Windows/Python/Node versions, creates the backend virtual
-environment, installs backend + frontend dependencies, builds the frontend,
+environment, installs backend + frontend dependencies (including
+**framer-motion**, **i18next**, **react-i18next**), builds the frontend,
 registers a Windows Firewall exception for port 8000, and creates a desktop
 shortcut.
 
@@ -177,6 +185,11 @@ npm install
 # or pnpm
 pnpm install
 ```
+
+`npm install` pulls the full UI stack, including **framer-motion** (animation,
+transitions, custom cursor, counters), **i18next** + **react-i18next**
+(translations), **recharts**, **@tanstack/react-query**, **zustand**, and
+**react-hot-toast**.
 
 ### 4.4 Configure the Vite dev proxy
 
@@ -237,7 +250,7 @@ defaults.
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `BOUCLIER_APP_NAME` | `Bouclier Reseau` | Application name |
-| `BOUCLIER_APP_VERSION` | `1.0.0` | Application version |
+| `BOUCLIER_APP_VERSION` | `1.1.0` | Application version |
 | `BOUCLIER_API_PREFIX` | `/api` | REST/WebSocket route prefix |
 | `BOUCLIER_DEBUG` | `true` | Debug mode (disables tray) |
 | `BOUCLIER_HOST` | `127.0.0.1` | Bind host |
@@ -292,14 +305,19 @@ Runtime configuration can also be read/updated live via `GET /api/config` and
 | Area | Description |
 |------|-------------|
 | **Dashboard** | At-a-glance stats, live bandwidth/connection charts, recent alerts. |
-| **Network Monitor** | Live connection table with process attribution, state, direction, DNS resolution; per-connection cards and charts; manual scan trigger. |
+| **Network Monitor** | Live connection table with process attribution, state, direction, DNS resolution; per-connection cards and charts; manual scan trigger; sortable columns. |
 | **Firewall** | List, create, and delete firewall rules (action, direction, protocol, port, program path). |
-| **Quarantine** | List quarantined items, restore, or delete permanently (optionally secure delete). |
+| **Quarantine** | List quarantined items, restore, or delete permanently (optionally secure delete); drag-and-drop import; detail panel with SHA256, process and network context. |
 | **Alerts** | Alert feed with severity/ack filtering and acknowledgment; optional voice announcements. |
 | **Reports** | Historical connection snapshots and bandwidth reports. |
-| **Settings** | Live-editable configuration (monitor interval, voice, firewall, logging, CORS). |
+| **Settings** | Live-editable configuration (monitor interval, voice, firewall, logging, CORS, language). |
+| **Internationalization** | Full French (default, 1000+ keys) + English UI with a sidebar language switcher; runtime switch persisted. |
+| **Help & tooltips** | Contextual, accessible help tooltips with rich content (title, description, shortcut, docs link), globally toggleable. |
+| **Custom cursor** | Spring-smoothed desktop cursor with `default` / `hover` / `click` / `text` states; auto-disabled on touch devices. |
+| **Animations** | Page transitions, scroll-reveal, animated counters, skeleton loaders, particle background, micro-interactions. |
+| **Accessibility** | Respects `prefers-reduced-motion`; ARIA roles/labels, keyboard navigation, screen-reader-only loaders. |
 | **System Tray** | Tray icon (non-debug) with dashboard, scan-now, toggle monitoring, firewall, quarantine, and settings actions. |
-| **Theming** | Light/dark theme toggle. |
+| **Theming** | Light/dark/system theme toggle. |
 
 REST endpoints (all under `/api`): `GET /connections`,
 `GET /connections/history`, `GET|POST /firewall/rules`,
@@ -313,18 +331,63 @@ REST endpoints (all under `/api`): `GET /connections`,
 
 The UI is fully internationalized with **i18next** + **react-i18next**.
 
-- Default language: **French (`fr`)**; fallback: **English (`en`)**.
-- Resources: `frontend/src/i18n/resources/fr.json` and `en.json`.
-- Initialization: `frontend/src/i18n/index.ts` (reads `localStorage.language`).
-- Language can be switched at runtime from Settings; the choice persists in
-  `localStorage`.
+- Default language: **French (`fr`)** — **1000+ keys** (`frontend/src/i18n/resources/fr.json`).
+- Fallback language: **English (`en`)** (`frontend/src/i18n/resources/en.json`).
+- Initialization: `frontend/src/i18n/index.ts` (reads `localStorage.language`, defaults to `fr`).
+- **Language switcher**: `frontend/src/components/ui/LanguageSwitcher.tsx`, embedded in the **Sidebar**
+  (flag grid 🇬🇧 / 🇫🇷, `aria-pressed`, animated). The choice persists in `localStorage`.
+- All pages, navigation, settings, tooltips and help content resolve strings through `t()`.
 
-To add a language, drop a new JSON resource in `i18n/resources/` and register
-it in `i18n/index.ts`.
+To add a language:
+
+1. Copy `frontend/src/i18n/resources/fr.json` to `<lang>.json` and translate all values.
+2. Register the resource in `frontend/src/i18n/index.ts` (add to the `resources` map).
+3. Add the language to the `LANGS` array in `LanguageSwitcher.tsx`.
+4. Update this section.
 
 ---
 
-## 9. WebSocket API
+## 9. Accessibility
+
+Bouclier Réseau aims for WCAG-conscious behaviour across the UI:
+
+- **Reduced motion**: a global `@media (prefers-reduced-motion: reduce)` rule
+  disables/shortens CSS animations and transitions, and JS-driven motion
+  (page transitions, particle background, scroll-reveal, animated counters)
+  checks `prefers-reduced-motion` and renders a static / immediate state.
+- **Keyboard & focus**: interactive elements are reachable by keyboard with
+  visible focus; the custom cursor never interferes with focus rings.
+- **ARIA**: navigation uses `role`/`aria-current`, the language switcher and
+  theme toggle expose `aria-pressed`, tooltips wire `aria-describedby`, and
+  loading skeletons use `role="status"` / `aria-live` / `aria-busy`.
+- **Screen readers**: decorative canvases are `aria-hidden`, and loaders
+  include screen-reader-only status text.
+
+---
+
+## 10. Visual Design & Motion
+
+The interface is a dark, glassmorphic security console with a layered motion
+system (all motion respects reduced-motion preferences):
+
+- **Particle background** — `ParticleNetwork` canvas with DPR-aware rendering,
+  spatial-grid neighbour search, offscreen glow sprites, and tab-visibility
+  pausing.
+- **Page transitions** — route changes fade/slide/blur via `AnimatePresence`.
+- **Scroll animations** — `Reveal` + `useScrollReveal` (IntersectionObserver)
+  fade/slide content in as it enters the viewport.
+- **Animated counters** — `AnimatedCounter` eases numbers up with `requestAnimationFrame`.
+- **Skeleton loaders** — `Skeleton` primitives and `PageLoader` layout variants
+  (dashboard / table / charts / list / form) minimise layout shift.
+- **Glassmorphism** — `glass`, `glass-strong`, `glass-card` utilities layer
+  backdrop blur, translucent fills, and subtle borders.
+- **Custom cursor** — `CustomCursor` spring ring + dot with contextual states.
+- **Micro-interactions** — hover/active/focus transitions, stagger delays,
+  status pulses, glow/shake feedback, and animated network flows.
+
+---
+
+## 11. WebSocket API
 
 **Endpoint:** `ws://<host>:8000/api/ws` (default `ws://localhost:8000/api/ws`).
 
@@ -359,7 +422,7 @@ ws.onmessage = (e) => {
 
 ---
 
-## 10. Troubleshooting
+## 12. Troubleshooting
 
 **WebSocket connection fails / closes with 4008**
 The `Origin` must match an allowed origin. Ensure the frontend runs on
@@ -402,9 +465,20 @@ Confirm the backend `/health` responds, the Vite proxy targets the right port,
 and the WebSocket is connected (see browser console logs from
 `WebSocketProvider`).
 
+**Language switch does not persist / UI stays in English**
+The app defaults to **French**. Use the **language switcher in the sidebar** to
+change language; the choice is stored under `localStorage.language`. Clear that
+key (or use a private window) to reset to the French default.
+
+**Animations or cursor feel wrong / unwanted**
+The app honours `prefers-reduced-motion` (enable "Reduce motion" in Windows
+Settings to disable animations). The custom cursor is automatically disabled on
+touch / coarse-pointer devices. Help tooltips can be toggled from the Help
+settings (persisted in `localStorage.helpEnabled`).
+
 ---
 
-## 11. Development
+## 13. Development
 
 ### Backend
 
@@ -440,7 +514,7 @@ a one-file GUI executable bundling the backend and the built `frontend/dist`.
 
 ---
 
-## 12. License
+## 14. License
 
 Released under the **MIT License**.
 

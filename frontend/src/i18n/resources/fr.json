@@ -1336,6 +1336,35 @@
       "unsavedChanges": "Modifications non enregistrées"
     }
   },
+  "help": {
+    "readMore": "En savoir plus",
+    "sidebar": {
+      "dashboard": "Vue d'ensemble de la sécurité avec métriques, graphiques et activité récente.",
+      "network": "Surveillez les connexions, la bande passante et les processus en direct.",
+      "firewall": "Créez et gérez les règles de pare-feu entrantes/sortantes et les profils.",
+      "quarantine": "Examinez les menaces isolées et restaurez ou supprimez les fichiers.",
+      "alerts": "Événements de sécurité en temps réel avec acquittement et actions groupées.",
+      "reports": "Créez, prévisualisez et exportez des rapports d'activité agrégés.",
+      "settings": "Configurez la surveillance, l'apparence, la voix et les préférences avancées."
+    },
+    "settings": {
+      "general": "Comportement au démarrage, vérifications de mises à jour, intervalle et langue.",
+      "network": "Capture de paquets, résolution DNS et configuration des ports connus.",
+      "firewall": "Actions par défaut, portée d'application des règles et règles système.",
+      "quarantine": "Quarantaine automatique, limites de stockage et méthode de suppression sécurisée.",
+      "voice": "Préférences d'alertes vocales, choix de la voix et volume.",
+      "appearance": "Thème, couleur d'accent, intensité des animations et contraste.",
+      "advanced": "Journalisation, import/export de configuration et options développeur.",
+      "about": "Version, licence et informations système."
+    },
+    "dashboard": {
+      "scanNow": "Déclencher une nouvelle analyse réseau et actualiser les métriques.",
+      "openFirewall": "Accéder au gestionnaire de règles du pare-feu.",
+      "viewQuarantine": "Ouvrir la quarantaine pour examiner les fichiers isolés.",
+      "settings": "Ouvrir les paramètres de l'application.",
+      "theme": "Basculer entre les thèmes clair, sombre et système."
+    }
+  },
   "components": {
     "button": {
       "loading": "Chargement..."
@@ -1380,6 +1409,19 @@
       "block": "Bloquer la connexion",
       "quarantine": "Mettre en quarantaine le processus",
       "copyRemote": "Copier l'adresse distante"
+    },
+    "sidebar": {
+      "expand": "Développer la barre latérale",
+      "collapse": "Réduire la barre latérale",
+      "appearance": "Apparence",
+      "light": "Clair",
+      "dark": "Sombre",
+      "system": "Système",
+      "language": "Langue",
+      "languages": {
+        "en": "Anglais",
+        "fr": "Français"
+      }
     }
   },
   "hooks": {

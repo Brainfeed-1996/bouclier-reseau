@@ -1,5 +1,5 @@
 import { forwardRef, type HTMLAttributes } from 'react'
-import { motion } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
 import { clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
 import {
@@ -107,6 +107,8 @@ export function LineChartComponent({
   animated = true,
   onClick,
 }: LineChartProps) {
+  const reduce = useReducedMotion()
+  const shouldAnimate = animated && !reduce
   return (
     <ResponsiveContainer width="100%" height={height}>
       <LineChart data={data} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
@@ -142,7 +144,8 @@ export function LineChartComponent({
             strokeWidth={line.strokeWidth || 2}
             dot={showDots || line.dot}
             activeDot={{ r: 6, strokeWidth: 2 }}
-            isAnimationActive={animated}
+            isAnimationActive={shouldAnimate}
+            animationBegin={index * 140}
             animationDuration={800}
             animationEasing="ease-out"
             onClick={onClick}
@@ -170,6 +173,8 @@ export function AreaChartComponent({
   stacked = false,
   animated = true,
 }: AreaChartProps) {
+  const reduce = useReducedMotion()
+  const shouldAnimate = animated && !reduce
   return (
     <ResponsiveContainer width="100%" height={height}>
       <AreaChart data={data} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
@@ -188,7 +193,8 @@ export function AreaChartComponent({
             stroke={area.color}
             fill={area.color}
             fillOpacity={area.opacity || 0.3}
-            isAnimationActive={animated}
+            isAnimationActive={shouldAnimate}
+            animationBegin={index * 160}
             animationDuration={1000}
             animationEasing="ease-out"
           />
@@ -217,6 +223,8 @@ export function BarChartComponent({
   stacked = false,
   animated = true,
 }: BarChartProps) {
+  const reduce = useReducedMotion()
+  const shouldAnimate = animated && !reduce
   if (horizontal) {
     return (
       <ResponsiveContainer width="100%" height={height}>
@@ -234,7 +242,8 @@ export function BarChartComponent({
               stackId={stacked ? 'stack' : undefined}
               fill={bar.color}
               radius={[4, 4, 0, 0]}
-              isAnimationActive={animated}
+              isAnimationActive={shouldAnimate}
+              animationBegin={index * 140}
               animationDuration={800}
               animationEasing="ease-out"
             />
@@ -260,7 +269,8 @@ export function BarChartComponent({
             stackId={stacked ? 'stack' : undefined}
             fill={bar.color}
             radius={[4, 4, 0, 0]}
-            isAnimationActive={animated}
+            isAnimationActive={shouldAnimate}
+            animationBegin={index * 140}
             animationDuration={800}
             animationEasing="ease-out"
           />
@@ -289,6 +299,8 @@ export function PieChartComponent({
   animated = true,
   showLabels = true,
 }: PieChartProps) {
+  const reduce = useReducedMotion()
+  const shouldAnimate = animated && !reduce
   return (
     <ResponsiveContainer width="100%" height={height}>
       <PieChart>
@@ -303,7 +315,7 @@ export function PieChartComponent({
           nameKey="name"
           label={showLabels ? ({ name, percent }) => `${name} ${(percent * 100).toFixed(1)}%` : false}
           labelLine={showLabels}
-          isAnimationActive={animated}
+          isAnimationActive={shouldAnimate}
           animationDuration={1000}
           animationEasing="ease-out"
         >

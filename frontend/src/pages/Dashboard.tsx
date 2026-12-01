@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -22,12 +22,13 @@ import {
   X,
 } from 'lucide-react'
 import { clsx } from 'clsx'
-import { Card, CardContent } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
-import { Button } from '@/components/ui/Button'
 import { Skeleton, StatCardSkeleton, ChartSkeleton, ListSkeleton } from '@/components/ui/Skeleton'
 import { AreaChartComponent, BarChartComponent, PieChartComponent } from '@/components/ui/Charts'
-import { Tooltip } from '@/components/ui/Modal'
+import { ParticleNetwork } from '@/components/ui/ParticleNetwork'
+import { AnimatedCounter } from '@/components/ui/AnimatedCounter'
+import { Reveal } from '@/components/ui/Reveal'
+import { HelpTooltip } from '@/components/ui/HelpTooltip'
 import { useConnections, useAlerts, useQuarantine, useStats, useConfig, useApp } from '@/context/AppContext'
 import { useWebSocket } from '@/context/WebSocketContext'
 import { useTheme } from '@/context/ThemeContext'
@@ -54,48 +55,6 @@ const containerVariants = {
 const itemVariants = {
   hidden: { opacity: 0, y: 16 },
   show: { opacity: 1, y: 0, transition: { duration: 0.4, ease: 'easeOut' } },
-}
-
-/* ------------------------------------------------------------------ */
-/* Animated counter                                                   */
-/* ------------------------------------------------------------------ */
-
-function AnimatedCounter({
-  value,
-  formatter = (v: number) => formatNumber(v),
-  className = '',
-}: {
-  value: number
-  formatter?: (v: number) => string
-  className?: string
-}) {
-  const [display, setDisplay] = useState(value)
-  const prev = useRef(value)
-
-  useEffect(() => {
-    if (prev.current === value) return
-    const start = prev.current
-    const end = value
-    const startTime = performance.now()
-    const duration = 900
-
-    const step = (now: number) => {
-      const t = Math.min(1, (now - startTime) / duration)
-      const eased = 1 - Math.pow(1 - t, 3)
-      setDisplay(start + (end - start) * eased)
-      if (t < 1) {
-        requestAnimationFrame(step)
-      } else {
-        prev.current = end
-      }
-    }
-
-    requestAnimationFrame(step)
-  }, [value])
-
-  return (
-    <span className={`font-mono font-bold text-white ${className}`}>{formatter(Math.round(display))}</span>
-  )
 }
 
 /* ------------------------------------------------------------------ */
@@ -242,119 +201,6 @@ function Sparkline({ data, color = COLORS.blue, height = 44 }: SparklineProps) {
         />
       )}
     </svg>
-  )
-}
-
-/* ------------------------------------------------------------------ */
-/* Particle network background (canvas)                               */
-/* ------------------------------------------------------------------ */
-
-function ParticleNetwork({ enabled }: { enabled: boolean }) {
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-  const [dimensions, setDimensions] = useState({ width: 0, height: 0 })
-
-  useEffect(() => {
-    if (!enabled) return
-    const canvas = canvasRef.current
-    if (!canvas) return
-
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
-
-    let width = 0
-    let height = 0
-    const particles: Array<{ x: number; y: number; vx: number; vy: number; size: number }> = []
-    const particleCount = 45
-    const connectionDistance = 140
-    let mouse = { x: -1000, y: -1000 }
-
-    const resize = () => {
-      const rect = canvas.parentElement?.getBoundingClientRect()
-      width = canvas.width = rect?.width ?? window.innerWidth
-      height = canvas.height = rect?.height ?? window.innerHeight
-      setDimensions({ width, height })
-    }
-
-    const onMove = (e: MouseEvent) => {
-      mouse.x = e.clientX
-      mouse.y = e.clientY
-    }
-
-    window.addEventListener('mousemove', onMove)
-    window.addEventListener('resize', resize)
-    resize()
-
-    for (let i = 0; i < particleCount; i++) {
-      particles.push({
-        x: Math.random() * width,
-        y: Math.random() * height,
-        vx: (Math.random() - 0.5) * 0.4,
-        vy: (Math.random() - 0.5) * 0.4,
-        size: Math.random() * 2 + 1,
-      })
-    }
-
-    const draw = () => {
-      ctx.clearRect(0, 0, width, height)
-
-      particles.forEach((p, i) => {
-        p.x += p.vx
-        p.y += p.vy
-
-        if (p.x < 0 || p.x > width) p.vx *= -1
-        if (p.y < 0 || p.y > height) p.vy *= -1
-
-        ctx.fillStyle = `rgba(59, 130, 246, ${0.2 + Math.sin(Date.now() / 2000 + i) * 0.2})`
-        ctx.beginPath()
-        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2)
-        ctx.fill()
-
-        for (let j = i + 1; j < particles.length; j++) {
-          const q = particles[j]
-          const dx = p.x - q.x
-          const dy = p.y - q.y
-          const dist = Math.sqrt(dx * dx + dy * dy)
-
-          if (dist < connectionDistance) {
-            ctx.strokeStyle = `rgba(59, 130, 246, ${0.08 * (1 - dist / connectionDistance)})`
-            ctx.lineWidth = 0.8
-            ctx.beginPath()
-            ctx.moveTo(p.x, p.y)
-            ctx.lineTo(q.x, q.y)
-            ctx.stroke()
-          }
-        }
-
-        const mx = p.x - mouse.x
-        const my = p.y - mouse.y
-        const mdist = Math.sqrt(mx * mx + my * my)
-        if (mdist < 200) {
-          ctx.strokeStyle = `rgba(59, 130, 246, ${0.2 * (1 - mdist / 200)})`
-          ctx.lineWidth = 1
-          ctx.beginPath()
-          ctx.moveTo(p.x, p.y)
-          ctx.lineTo(mouse.x, mouse.y)
-          ctx.stroke()
-        }
-      })
-
-      requestAnimationFrame(draw)
-    }
-
-    draw()
-
-    return () => {
-      window.removeEventListener('mousemove', onMove)
-      window.removeEventListener('resize', resize)
-    }
-  }, [enabled])
-
-  return (
-    <canvas
-      ref={canvasRef}
-      className="fixed inset-0 -z-10 w-full h-full pointer-events-none"
-      style={{ width: dimensions.width || '100%', height: dimensions.height || '100%' }}
-    />
   )
 }
 
@@ -1002,29 +848,35 @@ function QuickActions({ onScan }: { onScan: () => void }) {
   const { t } = useTranslation()
 
   const actions = [
-    { label: t('dashboard.quickActions.scanNow'), icon: <PlayCircle className="w-5 h-5" />, variant: 'primary' as const, onClick: onScan },
-    { label: t('dashboard.quickActions.openFirewall'), icon: <Shield className="w-5 h-5" />, variant: 'secondary' as const, onClick: () => navigate('/firewall') },
-    { label: t('dashboard.quickActions.viewQuarantine'), icon: <Archive className="w-5 h-5" />, variant: 'outline' as const, onClick: () => navigate('/quarantine') },
-    { label: t('dashboard.quickActions.settings'), icon: <SettingsIcon className="w-5 h-5" />, variant: 'ghost' as const, onClick: () => navigate('/settings') },
+    { label: t('dashboard.quickActions.scanNow'), helpKey: 'dashboard.quickActions.scanNow', icon: <PlayCircle className="w-5 h-5" />, variant: 'primary' as const, onClick: onScan },
+    { label: t('dashboard.quickActions.openFirewall'), helpKey: 'dashboard.quickActions.openFirewall', icon: <Shield className="w-5 h-5" />, variant: 'secondary' as const, onClick: () => navigate('/firewall') },
+    { label: t('dashboard.quickActions.viewQuarantine'), helpKey: 'dashboard.quickActions.viewQuarantine', icon: <Archive className="w-5 h-5" />, variant: 'outline' as const, onClick: () => navigate('/quarantine') },
+    { label: t('dashboard.quickActions.settings'), helpKey: 'dashboard.quickActions.settings', icon: <SettingsIcon className="w-5 h-5" />, variant: 'ghost' as const, onClick: () => navigate('/settings') },
   ]
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
       {actions.map((action) => (
-        <motion.button
+        <HelpTooltip
           key={action.label}
-          whileTap={{ scale: 0.96 }}
-          whileHover={{ scale: 1.02 }}
-          onClick={action.onClick}
-          className="flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl border border-white/10 bg-background-card/80 dark:bg-white/20 text-white font-medium text-sm transition-all backdrop-blur-sm hover:border-shield-blue-500/50 hover:shadow-glow-blue"
-          style={{
-            backgroundImage:
-              action.variant === 'primary' ? `linear-gradient(135deg, ${COLORS.blue}, #2563eb)` : undefined,
-          }}
+          title={action.helpKey}
+          description={`help.dashboard.${action.helpKey.split('.').pop()}`}
+          position="top"
         >
-          {action.icon}
-          <span>{action.label}</span>
-        </motion.button>
+          <motion.button
+            whileTap={{ scale: 0.96 }}
+            whileHover={{ scale: 1.02 }}
+            onClick={action.onClick}
+            className="flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl border border-white/10 bg-background-card/80 dark:bg-white/20 text-white font-medium text-sm transition-all backdrop-blur-sm hover:border-shield-blue-500/50 hover:shadow-glow-blue"
+            style={{
+              backgroundImage:
+                action.variant === 'primary' ? `linear-gradient(135deg, ${COLORS.blue}, #2563eb)` : undefined,
+            }}
+          >
+            {action.icon}
+            <span>{action.label}</span>
+          </motion.button>
+        </HelpTooltip>
       ))}
     </div>
   )
@@ -1036,15 +888,12 @@ function QuickActions({ onScan }: { onScan: () => void }) {
 
 function ThemeToggleButton() {
   const { theme, toggleTheme, resolvedTheme } = useTheme()
-  const { t } = useTranslation()
 
   return (
-    <Tooltip
-      content={
-        theme === 'dark' || (theme === 'system' && resolvedTheme === 'dark')
-          ? t('dashboard.theme.lightMode')
-          : t('dashboard.theme.darkMode')
-      }
+    <HelpTooltip
+      title="common.theme"
+      description="help.dashboard.theme"
+      position="bottom"
     >
       <motion.button
         whileTap={{ scale: 0.9 }}
@@ -1058,7 +907,7 @@ function ThemeToggleButton() {
           <Eye className="w-5 h-5" />
         )}
       </motion.button>
-    </Tooltip>
+    </HelpTooltip>
   )
 }
 
@@ -1287,42 +1136,25 @@ export default function Dashboard() {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6">
           {/* Top processes */}
-          <motion.div
-            variants={itemVariants}
-            initial="hidden"
-            animate="show"
-            className="lg:col-span-6"
-          >
+          <Reveal className="lg:col-span-6" y={28}>
             <TopProcessesPanel />
-          </motion.div>
+          </Reveal>
 
           {/* Activity feed */}
-          <motion.div
-            variants={itemVariants}
-            initial="hidden"
-            animate="show"
-            transition={{ delay: 0.15 }}
-            className="lg:col-span-6"
-          >
+          <Reveal className="lg:col-span-6" y={28} delay={0.1}>
             <ActivityFeed />
-          </motion.div>
+          </Reveal>
         </div>
 
         {/* Quick actions + theme toggle */}
-        <motion.div
-          variants={itemVariants}
-          initial="hidden"
-          animate="show"
-          transition={{ delay: 0.2 }}
-          className="mt-8 flex items-center justify-between gap-4"
-        >
+        <Reveal y={20} delay={0.05} className="mt-8 flex items-center justify-between gap-4">
           <div className="flex-1">
             <QuickActions
               onScan={handleScan}
             />
           </div>
           <ThemeToggleButton />
-        </motion.div>
+        </Reveal>
       </div>
     </div>
   )

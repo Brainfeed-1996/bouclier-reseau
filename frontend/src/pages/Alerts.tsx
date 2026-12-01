@@ -69,8 +69,9 @@ import {
   PieChartComponent,
   Tabs,
   Tooltip,
+  PageLoader,
 } from "@/components/ui";
-import { useAlerts as useAlertsContext } from "@/context/AppContext";
+import { useAlerts as useAlertsContext, useApp } from "@/context/AppContext";
 import { useAlerts } from "@/hooks/useAlerts";
 import { useWebSocket } from "@/hooks/useWebSocket";
 import { useTheme } from "@/hooks/useTheme";
@@ -1854,6 +1855,7 @@ export default function Alerts() {
   } = useAlerts();
   const { isConnected: wsConnected } = useWebSocket();
   const { theme } = useTheme();
+  const { state: appState } = useApp();
 
   const [filters, setFilters] = useState<FilterState>({
     search: "",
@@ -2220,6 +2222,10 @@ export default function Alerts() {
       icon: <Settings className="w-4 h-4" />,
     },
   ];
+
+  if (appState.isLoading && contextAlerts.length === 0) {
+    return <PageLoader variant="list" title={t("alerts.page.title")} subtitle={t("alerts.page.subtitle")} />;
+  }
 
   return (
     <div className="space-y-6" role="main" aria-label={t("alerts.page.title")}>

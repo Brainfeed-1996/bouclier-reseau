@@ -24,6 +24,8 @@ import { useTheme } from '@/hooks'
 import { useTranslation } from '@/hooks/useTranslation'
 import { Button } from './Button'
 import { Badge } from './Badge'
+import { HelpTooltip } from './HelpTooltip'
+import { LanguageSwitcher } from './LanguageSwitcher'
 
 interface NavItem {
   label: string
@@ -114,6 +116,16 @@ export function Sidebar({ isCollapsed, onToggle }: { isCollapsed: boolean; onTog
               <ThemeToggle />
             </motion.div>
           )}
+          {!isCollapsed && (
+            <motion.div
+              key="language-switcher"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 10 }}
+            >
+              <LanguageSwitcher />
+            </motion.div>
+          )}
         </AnimatePresence>
       </div>
     </motion.aside>
@@ -144,23 +156,26 @@ function NavLink({ item, isActive }: { item: NavItem; isActive: boolean }) {
 
 function CollapsedNavLink({ item, isActive }: { item: NavItem; isActive: boolean }) {
   const { t } = useTranslation()
+  const helpId = item.path === '/' ? 'dashboard' : item.path.slice(1)
   return (
-    <Link
-      to={item.path}
-      className={clsx(
-        'flex items-center justify-center p-3 rounded-xl text-gray-400 hover:text-white hover:bg-white/5 transition-all duration-200',
-        isActive && 'bg-shield-blue-500/10 text-shield-blue-400'
-      )}
-      aria-current={isActive ? 'page' : undefined}
-      aria-label={t(item.label)}
-    >
-      <span className="relative">{item.icon}</span>
-      {item.badge && (
-        <Badge variant={item.badgeVariant || 'default'} size="sm" className="absolute -top-1 -right-1">
-          {item.badge}
-        </Badge>
-      )}
-    </Link>
+    <HelpTooltip title={item.label} description={`help.sidebar.${helpId}`} position="right">
+      <Link
+        to={item.path}
+        className={clsx(
+          'flex items-center justify-center p-3 rounded-xl text-gray-400 hover:text-white hover:bg-white/5 transition-all duration-200',
+          isActive && 'bg-shield-blue-500/10 text-shield-blue-400'
+        )}
+        aria-current={isActive ? 'page' : undefined}
+        aria-label={t(item.label)}
+      >
+        <span className="relative">{item.icon}</span>
+        {item.badge && (
+          <Badge variant={item.badgeVariant || 'default'} size="sm" className="absolute -top-1 -right-1">
+            {item.badge}
+          </Badge>
+        )}
+      </Link>
+    </HelpTooltip>
   )
 }
 

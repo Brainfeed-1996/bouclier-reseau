@@ -3,6 +3,9 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { Settings as SettingsIcon, Palette, Volume2, Shield, Bell, Globe, Network, Lock, Trash2, Info, Save, RotateCcw, Download, Upload, AlertTriangle } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/Card'
 import { Switch } from '@/components/ui/Switch'
+import { PageLoader } from '@/components/ui/PageLoader'
+import { Reveal } from '@/components/ui/Reveal'
+import { HelpTooltip } from '@/components/ui/HelpTooltip'
 import { useTheme } from '@/context/ThemeContext'
 import { useConfig } from '@/context/AppContext'
 import { useTranslation } from '@/hooks/useTranslation'
@@ -39,11 +42,13 @@ export default function Settings() {
 
   if (!config) {
     return (
-      <Card>
-        <CardContent className="text-center py-12 text-gray-500">
-          {t('common.loading')}
-        </CardContent>
-      </Card>
+      <div className="space-y-6">
+        <div className="flex items-center gap-2">
+          <SettingsIcon className="w-6 h-6 text-shield-blue-400" />
+          <h2 className="text-2xl font-bold text-white">{t('settings.header.title')}</h2>
+        </div>
+        <PageLoader variant="form" />
+      </div>
     )
   }
 
@@ -57,32 +62,40 @@ export default function Settings() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-            <SettingsIcon className="w-6 h-6 text-shield-blue-400" />
-            {t('settings.header.title')}
-          </h2>
-          <p className="text-gray-400">{t('settings.header.subtitle')}</p>
-        </div>
-        {dirty && (
-          <div className="flex items-center gap-2 text-amber-400 text-sm">
-            <AlertTriangle className="w-4 h-4" /> {t('settings.bottomBar.unsavedChanges')}
+      <Reveal y={16}>
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-2xl font-bold text-white flex items-center gap-2">
+              <SettingsIcon className="w-6 h-6 text-shield-blue-400" />
+              {t('settings.header.title')}
+            </h2>
+            <p className="text-gray-400">{t('settings.header.subtitle')}</p>
           </div>
-        )}
-      </div>
+          {dirty && (
+            <div className="flex items-center gap-2 text-amber-400 text-sm">
+              <AlertTriangle className="w-4 h-4" /> {t('settings.bottomBar.unsavedChanges')}
+            </div>
+          )}
+        </div>
+      </Reveal>
 
       <div className="flex flex-wrap gap-2">
         {TABS.map((tabItem) => {
           const Icon = tabItem.icon
           return (
-            <button
+            <HelpTooltip
               key={tabItem.id}
-              onClick={() => setTab(tabItem.id)}
-              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-all border ${tab === tabItem.id ? 'bg-shield-blue-500/20 text-shield-blue-400 border-shield-blue-500/30' : 'text-gray-400 hover:text-white border-transparent hover:bg-white/5'}`}
+              title={`settings.tabs.${tabItem.id}`}
+              description={`help.settings.${tabItem.id}`}
+              position="bottom"
             >
-              <Icon className="w-4 h-4" /> {t(`settings.tabs.${tabItem.id}`)}
-            </button>
+              <button
+                onClick={() => setTab(tabItem.id)}
+                className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-all border ${tab === tabItem.id ? 'bg-shield-blue-500/20 text-shield-blue-400 border-shield-blue-500/30' : 'text-gray-400 hover:text-white border-transparent hover:bg-white/5'}`}
+              >
+                <Icon className="w-4 h-4" /> {t(`settings.tabs.${tabItem.id}`)}
+              </button>
+            </HelpTooltip>
           )
         })}
       </div>

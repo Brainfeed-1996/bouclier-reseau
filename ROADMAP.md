@@ -1,6 +1,6 @@
 # Roadmap — Bouclier Réseau (Network Shield)
 
-**Version:** 1.0.0
+**Version:** 1.1.0
 **Platform:** Windows 10 (build ≥ 17763) / Windows 11
 **Owner:** Xavier — Brainfeed-1996
 **Last updated:** 2026-12-01
@@ -9,21 +9,36 @@
 
 ## 1. Current Status
 
-**Status: Stable — v1.0.0 launched locally**
+**Status: Stable — v1.1.0 (UI, i18n & accessibility polish complete)**
 
 | Area | Status | Notes |
 |------|--------|-------|
-| French translation | Complete | `fr.json` is the default UI language; `en.json` fallback |
+| French translation | Complete | `fr.json` — **1000+ keys** (1076 leaf keys); default UI language |
+| English translation | Complete | `en.json` fallback (1262 leaf keys) |
+| i18n infrastructure | Complete | `i18next` + `react-i18next`; default `fr`, fallback `en`; choice persisted in `localStorage.language` |
+| Language switcher | Complete | Sidebar grid switcher (🇬🇧 / 🇫🇷) with `aria-pressed`, animated, persisted |
+| Help / tooltip system | Complete | `HelpTooltip` + `HelpContext` — rich content (title, description, shortcut, docs link), i18n-resolved, `aria-describedby`, globally toggleable |
+| Custom cursor | Complete | `CustomCursor` — spring-smoothed ring + dot; `default` / `hover` / `click` / `text` states; disabled on touch / coarse pointers |
+| Particle background | Complete | `ParticleNetwork` canvas — DPR-aware, spatial-grid neighbour search, offscreen sprites, pauses when tab hidden, static frame under reduced-motion |
+| Page transitions | Complete | `AnimatePresence` route transitions (fade + slide + blur) in `App.tsx`, reduced-motion aware |
+| Scroll animations | Complete | `Reveal` + `useScrollReveal` (IntersectionObserver), reduced-motion aware |
+| Animated counters | Complete | `AnimatedCounter` — rAF eased count-up, jumps to value under reduced-motion |
+| Skeleton loaders | Complete | `Skeleton` primitives + `PageLoader` layout variants (dashboard/table/charts/list/form) |
+| Glassmorphism | Complete | `glass` / `glass-strong` / `glass-card` utilities, layered blur + borders |
+| Micro-interactions | Complete | Hover/active/focus transitions, stagger delays, status pulses, glow/shake feedback |
+| Accessibility | Complete | `prefers-reduced-motion` honoured globally (CSS + `useReducedMotion`); ARIA labels, `role`/`aria-*`, keyboard focus, screen-reader-only loaders |
 | WebSocket | Fixed | `/api/ws` streams `snapshot`, `update`, `alert`, `ping/pong`, `config`; Origin validation vs `BOUCLIER_CORS_ORIGINS`; auto-reconnect with 2 s back-off |
 | Charts | Working | Recharts-based bandwidth and connection charts on Dashboard and Network pages |
 | Backend | Running | FastAPI + Uvicorn on `127.0.0.1:8000`; `/health`, REST routes under `/api`, config live via `GET|PUT /api/config` |
 | Frontend | Running | React 18 + Vite on `5173`; proxies `/api` to backend |
 | Network monitor | Working | Live TCP/UDP connection table with process attribution, DNS resolution, bandwidth, per-connection cards |
+| Network page sort | Fixed | `getValue` sort accessor bug resolved (stable, type-safe column sorting) |
 | Firewall | Working | List/create/delete `Bouclier_*` rules via `netsh advfirewall` wrapper |
 | Quarantine | Working | Move/restore/delete files in `backend/quarantine` |
+| Quarantine page | Fixed | Flickering / infinite re-render loop resolved (`prevCount` ref + stable `refresh` callback) |
 | Alerts | Working | Port-anomaly and bandwidth-threshold alerts with ack, severity filtering, optional TTS voice |
 | System tray | Working | `pystray` icon with dashboard, scan-now, monitoring toggle, firewall, quarantine, settings actions |
-| Theming | Working | Light/dark toggle, persisted |
+| Theming | Working | Light/dark/system toggle, persisted |
 | Settings | Working | Live-editable config (monitor interval, voice, firewall, logging, CORS, language) |
 | One-click installer | Working | `scripts\install.ps1` sets up venv, deps, frontend build, firewall exception, desktop shortcut |
 | PyInstaller build | Working | `build_exe.ps1` / `bouclier.spec` produce a one-file GUI executable bundling backend + `frontend/dist` |
@@ -67,10 +82,38 @@
 - Framer Motion animations, toast notifications, decision modals
 - Recharts bandwidth/connection charts, animated network particles/flows, glassmorphism
 - `@tanstack/react-query` server state, `zustand` client state
-- i18next + react-i18next: `fr.json` (default) + `en.json` fallback, runtime language switch persisted in `localStorage`
 - WebSocketProvider with auto-reconnect (2 s back-off), axios API client
-- Light/dark theme toggle
+- Light/dark/system theme toggle
 - Production build (`vite build` → `dist/`), preview
+
+### Internationalization (v1.1.0)
+- `i18next` + `react-i18next` infrastructure (`frontend/src/i18n/index.ts`)
+- **`fr.json` — 1000+ keys (1076 leaf keys)**, set as the **default** language
+- `en.json` fallback (1262 leaf keys)
+- Runtime language switch persisted in `localStorage.language`
+- `LanguageSwitcher` component embedded in the **Sidebar** (flag grid, `aria-pressed`, animated expand/collapse)
+- All pages, navigation, settings, tooltips and help content resolved through `t()`
+
+### Help / tooltip system (v1.1.0)
+- `HelpTooltip` wrapper: rich content (title, description, keyboard shortcut `kbd`, optional docs link)
+- `HelpContext` provider: global enable/disable + animation toggle, persisted in `localStorage`
+- Accessible: wires `aria-describedby` onto the child, keyboard-focus support
+- Sidebar collapsed nav items show help tooltips; all strings i18n-resolved
+
+### Visual & motion polish (v1.1.0)
+- **Custom cursor** (`CustomCursor`): spring-smoothed ring + dot, `default` / `hover` / `click` / `text` states, auto-disabled on touch / coarse pointers
+- **Particle background** (`ParticleNetwork`): high-performance canvas, DPR-aware (capped at 2), spatial-grid neighbour search, offscreen glow sprites, pauses on tab hide, static frame under reduced-motion
+- **Page transitions**: `AnimatePresence` route transitions (fade + slide + blur) in `App.tsx`
+- **Scroll animations**: `Reveal` + `useScrollReveal` (IntersectionObserver)
+- **Animated counters**: `AnimatedCounter` rAF eased count-up
+- **Skeleton loaders**: `Skeleton` primitives + `PageLoader` layout variants
+- **Glassmorphism enhancements**: `glass` / `glass-strong` / `glass-card` layered blur + borders
+- **Micro-interactions**: hover/active/focus transitions, stagger delays, status pulses, glow/shake feedback
+- **Accessibility**: `prefers-reduced-motion` honoured globally (CSS media query + `useReducedMotion`); ARIA roles/labels, keyboard navigation, screen-reader-only loaders
+
+### Bug fixes (v1.1.0)
+- **Network page**: fixed `getValue` sort accessor bug (stable, type-safe column sorting)
+- **Quarantine page**: fixed flickering / infinite re-render loop (`prevCount` ref + stable `refresh` callback)
 
 ### Tooling / packaging
 - `scripts\install.ps1` one-click installer (version checks, venv, deps, frontend build, firewall exception, shortcut)
@@ -83,7 +126,7 @@
 
 ## 3. In Progress
 
-No active work item is currently assigned. The v1.0.0 local launch is complete; the next step is to prioritize items from the Planned Features section below and create v1.1.0 planning issues.
+No active work item is currently assigned. The v1.1.0 UI / i18n / accessibility polish is complete; the next step is to prioritize items from the Planned Features section below and create v1.2.0 planning issues.
 
 Candidate immediate next steps (not yet started):
 - Add unit test coverage for backend services (pytest)
@@ -94,7 +137,7 @@ Candidate immediate next steps (not yet started):
 
 ## 4. Planned Features
 
-### Short-term (v1.1.0 — next 4–6 weeks)
+### Short-term (v1.2.0 — next 4–6 weeks)
 
 | # | Feature | Description | Owner | Est. |
 |---|---------|-------------|-------|------|
@@ -106,7 +149,7 @@ Candidate immediate next steps (not yet started):
 | S6 | Export reports | CSV/PDF export of connection history and bandwidth reports from Reports page | — | 1 day |
 | S7 | E2E smoke test | Playwright/Cypress flow: launch → dashboard loads → WebSocket connects → firewall rule created | — | 1–2 days |
 
-### Medium-term (v1.2.0 — next 2–3 months)
+### Medium-term (v1.3.0 — next 2–3 months)
 
 | # | Feature | Description | Est. |
 |---|---------|-------------|------|
@@ -144,28 +187,33 @@ Candidate immediate next steps (not yet started):
 | TD6 | Quarantine secure-delete not verified | Secure delete option exposed but not tested | Low | Add restore/delete tests + verify shred behavior |
 | TD7 | Frontend build not in CI | Production bundle not validated on every change | Medium | Add `npm run build` + `npm run lint` to CI pipeline |
 | TD8 | Tray disabled in debug mode | Debug builds lose tray functionality inconsistently | Low | Document clearly; consider optional tray in debug |
+| TD9 | `en.json` has drifted ahead of `fr.json` | 1262 vs 1076 leaf keys; some EN strings lack FR equivalents | Low | Reconcile key sets; add missing FR translations |
 
 ---
 
 ## 6. Internationalization
 
 Current languages:
-- **French (`fr`)** — default, complete
-- **English (`en`)** — fallback, complete
+- **French (`fr`)** — **default**, complete (1000+ keys / 1076 leaf keys)
+- **English (`en`)** — fallback, complete (1262 leaf keys)
+
+Runtime switching:
+- `LanguageSwitcher` in the **Sidebar** (flag grid, persisted in `localStorage.language`)
+- Default language is **French**; fallback is **English**
 
 Planned additions:
 
 | Priority | Language | Resource file | Target release | Status |
 |----------|----------|---------------|----------------|--------|
-| Short-term | Spanish | `frontend/src/i18n/resources/es.json` | v1.1.0 | Planned |
-| Short-term | German | `frontend/src/i18n/resources/de.json` | v1.1.0 | Planned |
-| Medium-term | Portuguese | `frontend/src/i18n/resources/pt.json` | v1.2.0 | Planned |
-| Medium-term | Italian | `frontend/src/i18n/resources/it.json` | v1.2.0 | Planned |
+| Short-term | Spanish | `frontend/src/i18n/resources/es.json` | v1.2.0 | Planned |
+| Short-term | German | `frontend/src/i18n/resources/de.json` | v1.2.0 | Planned |
+| Medium-term | Portuguese | `frontend/src/i18n/resources/pt.json` | v1.3.0 | Planned |
+| Medium-term | Italian | `frontend/src/i18n/resources/it.json` | v1.3.0 | Planned |
 
 How to add a language:
 1. Copy `frontend/src/i18n/resources/fr.json` to `<lang>.json` and translate all values.
-2. Register the resource in `frontend/src/i18n/index.ts` (add to `resources` map and supported languages list).
-3. Add the language selector option in the Settings page.
+2. Register the resource in `frontend/src/i18n/index.ts` (add to `resources` map).
+3. Add the language to the `LANGS` array in `frontend/src/components/ui/LanguageSwitcher.tsx`.
 4. Update README §8 Internationalization.
 
 RTL languages (Arabic, Hebrew) are not planned for v1/v2; layout is LTR-only.
@@ -178,12 +226,12 @@ RTL languages (Arabic, Hebrew) are not planned for v1/v2; layout is LTR-only.
 
 | # | Area | Description | Target |
 |---|------|-------------|--------|
-| ARCH1 | Service layer | Extract pure service classes from route handlers so they can be unit-tested without FastAPI/TestClient | v1.1.0 |
-| ARCH2 | Config validation | Add pydantic field validators (port ranges, interval bounds, volume 0–1) with clear error messages returned by API | v1.1.0 |
-| ARCH3 | WebSocket message schema | Versioned WebSocket message envelopes (`{ type, version, payload, ts }`) to support forward-compatible clients | v1.2.0 |
-| ARCH4 | History storage | Replace `history.json` flat file with SQLite for connection history and bandwidth samples (faster queries, larger retention) | v1.2.0 |
-| ARCH5 | Frontend state | Consolidate `zustand` stores; move WS-derived data into a single `useNetworkStore` with selectors | v1.2.0 |
-| ARCH6 | Error boundary | React error boundaries per page + backend global exception handler with structured error responses | v1.2.0 |
+| ARCH1 | Service layer | Extract pure service classes from route handlers so they can be unit-tested without FastAPI/TestClient | v1.2.0 |
+| ARCH2 | Config validation | Add pydantic field validators (port ranges, interval bounds, volume 0–1) with clear error messages returned by API | v1.2.0 |
+| ARCH3 | WebSocket message schema | Versioned WebSocket message envelopes (`{ type, version, payload, ts }`) to support forward-compatible clients | v1.3.0 |
+| ARCH4 | History storage | Replace `history.json` flat file with SQLite for connection history and bandwidth samples (faster queries, larger retention) | v1.3.0 |
+| ARCH5 | Frontend state | Consolidate `zustand` stores; move WS-derived data into a single `useNetworkStore` with selectors | v1.3.0 |
+| ARCH6 | Error boundary | React error boundaries per page + backend global exception handler with structured error responses | v1.3.0 |
 | ARCH7 | Plugin architecture | Allow community alert/quarantine plugins via a simple Python entry-point interface | v2.0.0 |
 
 ### Dependency updates to monitor
@@ -191,6 +239,8 @@ RTL languages (Arabic, Hebrew) are not planned for v1/v2; layout is LTR-only.
 - FastAPI 0.115.x → 1.x when stable
 - React 18 → React 19 (check `@tanstack/react-query` and `zustand` compat)
 - Vite 5 → Vite 6
+- framer-motion 11 → 12 (motion API changes)
+- i18next 27 / react-i18next 18 → next majors
 
 ---
 
@@ -227,10 +277,10 @@ npm run build
 
 | Doc | Location | Status | Next update |
 |-----|----------|--------|-------------|
-| README | `/README.md` | Current for v1.0.0 | Align pydantic version (2.10.4 vs 2.14.4); add testing + i18n contribution sections |
-| User guide | `/docs/GUIDE_UTILISATEUR.md` (+ PDF) | Complete (French) | English version; v1.1.0 features |
+| README | `/README.md` | Current for v1.1.0 (i18n, help, cursor, animations, accessibility) | Align pydantic version (2.10.4 vs 2.14.4); add testing + i18n contribution sections |
+| User guide | `/docs/GUIDE_UTILISATEUR.md` (+ PDF) | Complete (French) | English version; v1.2.0 features |
 | Original analysis | `/docs/ANALYSE_ORIGINAL.md` (+ PDF) | Complete | — |
-| Roadmap | `/ROADMAP.md` (this file) | New | After each release |
+| Roadmap | `/ROADMAP.md` (this file) | Current for v1.1.0 | After each release |
 | API docs | Auto-generated at `http://127.0.0.1:8000/docs` (Swagger) + `/api/redoc` | Live | OpenAPI export to `/docs/api-reference.md` |
 | WebSocket API | `/README.md` §9 | Documented | Add message schema versioning notes |
 | Contributing | — | Missing | Add `CONTRIBUTING.md` (setup, lint, test, PR workflow) |
@@ -246,7 +296,16 @@ npm run build
 - One-click installer, PyInstaller one-file build
 - Local run: backend `:8000` + frontend `:5173`
 
-### v1.1.0 — Stability & i18n (target: 4–6 weeks)
+### v1.1.0 — Released (UI, i18n & accessibility polish)
+- Full French translation (1000+ keys) with i18n infrastructure; French set as default
+- Language switcher in the sidebar
+- Help / tooltip system with rich content
+- Custom cursor with hover/click states
+- Modern visual improvements: particle background, page transitions, scroll animations, animated counters, skeleton loaders, glassmorphism enhancements
+- Micro-interactions and accessibility (`prefers-reduced-motion`)
+- Bug fixes: Network page `getValue` sort, Quarantine page flickering infinite loop
+
+### v1.2.0 — Stability & i18n (target: 4–6 weeks)
 - Backend unit tests (≥ 60% coverage)
 - Spanish + German translations
 - Connection details modal
@@ -255,7 +314,7 @@ npm run build
 - E2E smoke test
 - Lint/format/type-check enforced in CI
 
-### v1.2.0 — Observability & polish (target: 2–3 months)
+### v1.3.0 — Observability & polish (target: 2–3 months)
 - Portuguese + Italian translations
 - Integration tests (backend API + WebSocket)
 - SQLite history storage
