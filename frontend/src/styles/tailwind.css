@@ -1,0 +1,7 @@
+/**
+ * Tailwind CSS entry — the three at-rules that pull in Tailwind's layers.
+ * Imported by globals.css so the whole app shares one Tailwind pipeline.
+ */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
