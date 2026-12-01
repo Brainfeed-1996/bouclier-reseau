@@ -1,6 +1,6 @@
 # Roadmap — Bouclier Réseau (Network Shield)
 
-**Version:** 1.1.0
+**Version:** 1.1.1
 **Platform:** Windows 10 (build ≥ 17763) / Windows 11
 **Owner:** Xavier — Brainfeed-1996
 **Last updated:** 2026-12-01
@@ -17,8 +17,9 @@
 | English translation | Complete | `en.json` fallback (1262 leaf keys) |
 | i18n infrastructure | Complete | `i18next` + `react-i18next`; default `fr`, fallback `en`; choice persisted in `localStorage.language` |
 | Language switcher | Complete | Sidebar grid switcher (🇬🇧 / 🇫🇷) with `aria-pressed`, animated, persisted |
-| Help / tooltip system | Complete | `HelpTooltip` + `HelpContext` — rich content (title, description, shortcut, docs link), i18n-resolved, `aria-describedby`, globally toggleable |
-| Custom cursor | Complete | `CustomCursor` — spring-smoothed ring + dot; `default` / `hover` / `click` / `text` states; disabled on touch / coarse pointers |
+| Help / tooltip system | Complete | `HelpTooltip` + `HelpContext` — rich content (title, description, shortcut, docs link), i18n-resolved, `aria-describedby`, globally toggleable ; appliqués généreusement sur TOUTES les pages et composants (Dashboard, Network, Firewall, Quarantine, Alerts, Reports, Settings, barre latérale, tableaux, graphiques) |
+| Hover help (tooltips) | Complete | Rich animated tooltips (titre + description FR) on every interactive element across all pages |
+| Custom cursor | Complete | `CustomCursor` — cyberpunk sci-fi réticule segmenté rotatif, halo lumineux, noyau néon, traînée de particules ; états `default` / `hover` / `click` / `text` ; désactivé sur tactile / coarse pointers |
 | Particle background | Complete | `ParticleNetwork` canvas — DPR-aware, spatial-grid neighbour search, offscreen sprites, pauses when tab hidden, static frame under reduced-motion |
 | Page transitions | Complete | `AnimatePresence` route transitions (fade + slide + blur) in `App.tsx`, reduced-motion aware |
 | Scroll animations | Complete | `Reveal` + `useScrollReveal` (IntersectionObserver), reduced-motion aware |
@@ -114,6 +115,12 @@
 ### Bug fixes (v1.1.0)
 - **Network page**: fixed `getValue` sort accessor bug (stable, type-safe column sorting)
 - **Quarantine page**: fixed flickering / infinite re-render loop (`prevCount` ref + stable `refresh` callback)
+
+### Aides au survol & curseur (v1.1.1)
+- Tooltips riches ajoutés sur toutes les pages/composants via 6 agents parallèles
+- Curseur cyberpunk réécrit (réticule segmenté rotatif, halo, noyau néon, traînée particules)
+- Correction du bug TDZ `getValue` dans `ConnectionTable`
+- Build `tsc` + `vite` OK
 
 ### Tooling / packaging
 - `scripts\install.ps1` one-click installer (version checks, venv, deps, frontend build, firewall exception, shortcut)
@@ -277,7 +284,8 @@ npm run build
 
 | Doc | Location | Status | Next update |
 |-----|----------|--------|-------------|
-| README | `/README.md` | Current for v1.1.0 (i18n, help, cursor, animations, accessibility) | Align pydantic version (2.10.4 vs 2.14.4); add testing + i18n contribution sections |
+| README | `/README.md` | Français complet (v1.1.1) | Align pydantic version (2.10.4 vs 2.14.4); add testing + i18n contribution sections |
+| Guide débutant | `/docs/GUIDE_DEBUTANT.md` | Nouveau (FR) | Premier guide d'onboarding en français pour nouveaux utilisateurs |
 | User guide | `/docs/GUIDE_UTILISATEUR.md` (+ PDF) | Complete (French) | English version; v1.2.0 features |
 | Original analysis | `/docs/ANALYSE_ORIGINAL.md` (+ PDF) | Complete | — |
 | Roadmap | `/ROADMAP.md` (this file) | Current for v1.1.0 | After each release |
@@ -304,6 +312,13 @@ npm run build
 - Modern visual improvements: particle background, page transitions, scroll animations, animated counters, skeleton loaders, glassmorphism enhancements
 - Micro-interactions and accessibility (`prefers-reduced-motion`)
 - Bug fixes: Network page `getValue` sort, Quarantine page flickering infinite loop
+
+### v1.1.1 — Documentation & aides au survol (2026-12-01)
+- README traduit en français + démarrage débutant
+- Nouveau `docs/GUIDE_DEBUTANT.md`
+- Tooltips partout (toutes pages/composants)
+- Curseur cyberpunk (réticule segmenté, halo, noyau néon, traînée particules)
+- Correction bug Network Monitor (`getValue` TDZ)
 
 ### v1.2.0 — Stability & i18n (target: 4–6 weeks)
 - Backend unit tests (≥ 60% coverage)
