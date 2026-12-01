@@ -1,4 +1,5 @@
 import { motion, AnimatePresence } from 'framer-motion'
+import { useState } from 'react'
 import { clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
 import {
@@ -19,6 +20,7 @@ import { RuleForm } from './RuleForm'
 import { RuleConflictResolver } from './RuleConflictResolver'
 import { useFirewall } from '@/hooks/useFirewall'
 import { useTranslation } from '@/hooks/useTranslation'
+import { formatDistanceToNow } from 'date-fns'
 import type { FirewallRule } from '@/types'
 
 interface RuleListProps {
@@ -371,6 +373,3 @@ export function RuleList({
     </div>
   )
 }
-
-import { useState } from 'react'
-import { formatDistanceToNow } from 'date-fns'

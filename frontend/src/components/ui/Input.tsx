@@ -1,8 +1,8 @@
-import { forwardRef, type InputHTMLAttributes, type TextareaHTMLAttributes, type SelectHTMLAttributes } from 'react'
+import { forwardRef, type InputHTMLAttributes, type TextareaHTMLAttributes, type SelectHTMLAttributes, useState } from 'react'
 import { clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
 import { motion } from 'framer-motion'
-import { X, Search, ChevronDown, Eye, EyeOff } from 'lucide-react'
+import { X, Search, ChevronDown, Eye, EyeOff, AlertCircle } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -91,9 +91,6 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
 )
 
 Input.displayName = 'Input'
-
-import { useState } from 'react'
-import { AlertCircle } from 'lucide-react'
 
 interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
   label?: string

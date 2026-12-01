@@ -1,4 +1,5 @@
 import { motion, AnimatePresence } from 'framer-motion'
+import { useState } from 'react'
 import { useTranslation } from '@/hooks/useTranslation'
 import { clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
@@ -258,5 +259,3 @@ function DetailItem({ label, value, icon, color }: { label: string; value: strin
     </div>
   )
 }
-
-import { useState } from 'react'

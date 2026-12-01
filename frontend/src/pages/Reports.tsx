@@ -1793,8 +1793,6 @@ export default function Reports() {
   const [generating, setGenerating] = useState(false)
   const [previewReport, setPreviewReport] = useState<GeneratedReport | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<GeneratedReport | null>(null)
-  const [printSnapshot, setPrintSnapshot] = useState<ReportSnapshot | null>(null)
-  const printTriggered = useRef(false)
 
   useEffect(() => {
     saveJSON(REPORTS_KEY, reports)
@@ -1819,23 +1817,6 @@ export default function Reports() {
     ],
   )
 
-  useEffect(() => {
-    if (!printSnapshot || printTriggered.current) return
-    printTriggered.current = true
-    const timer = setTimeout(() => {
-      window.print()
-    }, 300)
-    const clear = () => {
-      printTriggered.current = false
-      setPrintSnapshot(null)
-    }
-    window.addEventListener('afterprint', clear)
-    return () => {
-      clearTimeout(timer)
-      window.removeEventListener('afterprint', clear)
-    }
-  }, [printSnapshot])
-
   const handleExport = useCallback(
     (snapshot: ReportSnapshot) => {
       const formatMeta = FORMATS.find((f) => f.value === snapshot.format)!
@@ -1843,12 +1824,8 @@ export default function Reports() {
       const filename = `${base}-${df(new Date(), 'yyyyMMdd-HHmm')}.${formatMeta.ext}`
 
       if (snapshot.format === 'pdf') {
-        setPrintSnapshot(snapshot)
-        toast.info(t('reports.toasts.printDialog'))
-        return
-      }
-
-      if (snapshot.format === 'html') {
+        downloadBlob(snapshotToHTML(snapshot, t), formatMeta.mime, filename)
+      } else if (snapshot.format === 'html') {
         downloadBlob(snapshotToHTML(snapshot, t), formatMeta.mime, filename)
       } else if (snapshot.format === 'json') {
         downloadBlob(JSON.stringify(snapshot, null, 2), formatMeta.mime, filename)
@@ -2070,15 +2047,6 @@ export default function Reports() {
         confirmText={t('reports.deleteModal.delete')}
         variant="danger"
       />
-
-      {printSnapshot && (
-        <div
-          id="report-print-root"
-          style={{ position: 'fixed', left: '-100000px', top: 0, width: '820px' }}
-        >
-          <ReportPreview snapshot={printSnapshot} light />
-        </div>
-      )}
     </div>
   )
 }

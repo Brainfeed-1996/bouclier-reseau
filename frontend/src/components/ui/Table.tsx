@@ -1,4 +1,4 @@
-import { forwardRef, type HTMLAttributes, type ReactNode, useState, useMemo, useEffect } from 'react'
+import { forwardRef, type HTMLAttributes, type ReactNode, useState, useMemo, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
@@ -450,5 +450,3 @@ export function VirtualizedTable<T extends object>({
     </div>
   )
 }
-
-import { useRef } from 'react'

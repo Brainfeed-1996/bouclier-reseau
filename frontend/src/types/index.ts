@@ -157,6 +157,7 @@ export interface AppConfig {
       bandwidthMBps: number
       suspiciousPorts: number[]
     }
+    dnsCacheTtl: number
   }
   firewall: {
     enabled: boolean

@@ -4,7 +4,6 @@ import { Settings as SettingsIcon, Palette, Volume2, Shield, Bell, Globe, Networ
 import { Card, CardContent } from '@/components/ui/Card'
 import { Switch } from '@/components/ui/Switch'
 import { Tooltip } from '@/components/ui/Tooltip'
-import { PageLoader } from '@/components/ui/PageLoader'
 import { Reveal } from '@/components/ui/Reveal'
 import { HelpTooltip } from '@/components/ui/HelpTooltip'
 import { useTheme } from '@/context/ThemeContext'
@@ -31,6 +30,15 @@ const LOG_LEVELS = ['debug', 'info', 'warn', 'error'] as const
 const ANIMATIONS = ['none', 'reduced', 'full'] as const
 const ACCENTS = ['#3b82f6', '#22c55e', '#f59e0b', '#ef4444', '#a855f7', '#06b6d4']
 
+const DEFAULT_CONFIG: AppConfig = {
+  general: { autoStart: false, minimizeToTray: false, notificationsEnabled: true, language: 'fr', theme: 'dark', updateInterval: 30 },
+  network: { monitorInterfaces: [], capturePackets: false, resolveHostnames: false, geoIpEnabled: false, maxConnections: 1000, alertThresholds: { connectionsPerSecond: 100, bandwidthMBps: 50, suspiciousPorts: [] }, dnsCacheTtl: 300 },
+  firewall: { enabled: false, defaultInbound: 'block', defaultOutbound: 'allow', logBlocked: true, logAllowed: false, autoBlockThreats: false, blockLists: [] },
+  quarantine: { autoQuarantine: false, maxSizeGB: 10, maxAgeDays: 30, scanOnRestore: true, deleteAfterDays: 0, excludedPaths: [] },
+  voice: { enabled: false, voice: 'system', rate: 1, pitch: 1, volume: 0.5, announceThreats: true, announceConnections: false, announceBlocked: true, language: 'fr' },
+  appearance: { theme: 'dark', accentColor: '#3b82f6', animationsEnabled: true, compactMode: false, showParticles: true, chartAnimationDuration: 300 },
+}
+
 export default function Settings() {
   const { theme, setTheme } = useTheme()
   const { config, updateConfig } = useConfig()
@@ -41,9 +49,10 @@ export default function Settings() {
   const [newPort, setNewPort] = useState('')
   const [alertTypes, setAlertTypes] = useState<string[]>(['threat', 'firewall', 'quarantine'])
 
+  const cfg = config ?? DEFAULT_CONFIG
+
   const patch = <K extends keyof AppConfig>(section: K, value: Partial<AppConfig[K]>) => {
-    if (!config) return
-    updateConfig({ [section]: { ...(config[section] as object), ...value } } as Partial<AppConfig>)
+    updateConfig({ [section]: { ...(cfg[section] as object), ...value } } as Partial<AppConfig>)
     setDirty(true)
   }
 
@@ -94,15 +103,14 @@ export default function Settings() {
         <motion.div key={tab} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.2 }}>
           <Card className="backdrop-blur-xl bg-white/5 border border-white/10">
             <CardContent className="space-y-4 p-6">
-              {!config ? <PageLoader variant="form" /> : (
-                <>
+              <>
                   {tab === 'general' && (
                 <>
                   <Tooltip title="Démarrage automatique" description="Lance Bouclier Réseau automatiquement à l'ouverture de session Windows. Désactivez cette option si vous préférez lancer l'application manuellement.">
-                    <Switch label={t('settings.general.autoStart')} description={t('settings.general.autoStartDesc')} checked={config?.general?.autoStart ?? false} onChange={(e) => patch('general', { autoStart: e.target.checked })} />
+                    <Switch label={t('settings.general.autoStart')} description={t('settings.general.autoStartDesc')} checked={cfg.general?.autoStart ?? false} onChange={(e) => patch('general', { autoStart: e.target.checked })} />
                   </Tooltip>
                   <Tooltip title="Démarrer minimisé" description="Ouvre l'application réduite dans la zone de notification (barre des tâches) au lieu d'afficher la fenêtre principale. Le pare-feu reste actif en arrière-plan.">
-                    <Switch label={t('settings.general.startMinimized')} description={t('settings.general.startMinimizedDesc')} checked={config?.general?.minimizeToTray ?? false} onChange={(e) => patch('general', { minimizeToTray: e.target.checked })} />
+                    <Switch label={t('settings.general.startMinimized')} description={t('settings.general.startMinimizedDesc')} checked={cfg.general?.minimizeToTray ?? false} onChange={(e) => patch('general', { minimizeToTray: e.target.checked })} />
                   </Tooltip>
                   <Tooltip title="Vérifier les mises à jour" description="Recherche automatiquement les nouvelles versions de l'application au démarrage. Les mises à jour ne s'installent jamais sans votre accord.">
                     <Switch label={t('settings.general.checkUpdates')} description={t('settings.general.checkUpdatesDesc')} checked={true} onChange={() => {}} />
@@ -114,8 +122,8 @@ export default function Settings() {
                         <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
                       </Tooltip>
                     </div>
-                    <input type="range" min={1} max={120} value={config?.general?.updateInterval ?? 30} onChange={(e) => patch('general', { updateInterval: +e.target.value })} className="w-full" />
-                    <span className="text-xs text-gray-400">{config?.general?.updateInterval ?? 30} {t('settings.general.min')}</span>
+                    <input type="range" min={1} max={120} value={cfg.general?.updateInterval ?? 30} onChange={(e) => patch('general', { updateInterval: +e.target.value })} className="w-full" />
+                    <span className="text-xs text-gray-400">{cfg.general?.updateInterval ?? 30} {t('settings.general.min')}</span>
                   </div>
                   <div>
                     <div className="flex items-center gap-1.5">
@@ -124,7 +132,7 @@ export default function Settings() {
                         <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
                       </Tooltip>
                     </div>
-                    <input type="number" value={config?.network?.alertThresholds?.bandwidthMBps ?? 0} onChange={(e) => patch('network', { alertThresholds: { ...config.network.alertThresholds, bandwidthMBps: +e.target.value } })} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white" />
+                    <input type="number" value={cfg.network.alertThresholds.bandwidthMBps ?? 0} onChange={(e) => patch('network', { alertThresholds: { ...cfg.network.alertThresholds, bandwidthMBps: +e.target.value } })} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white" />
                   </div>
                   <div>
                     <div className="flex items-center gap-1.5">
@@ -133,7 +141,7 @@ export default function Settings() {
                         <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
                       </Tooltip>
                     </div>
-                    <select value={config.general.language} onChange={(e) => patch('general', { language: e.target.value })} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white">
+                    <select value={cfg.general.language} onChange={(e) => patch('general', { language: e.target.value })} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white">
                       {LANGS.map((l) => <option key={l} value={l}>{t(`settings.general.languages.${l}`)}</option>)}
                     </select>
                   </div>
@@ -142,10 +150,10 @@ export default function Settings() {
               {tab === 'network' && (
                 <>
                   <Tooltip title="Surveiller l'UDP" description="Capture et analyse le trafic UDP (streaming, jeux, DNS). Désactivez pour réduire la charge sur les connexions non critiques.">
-                    <Switch label={t('settings.network.monitorUdp')} description={t('settings.network.monitorUdpDesc')} checked={config?.network?.capturePackets ?? false} onChange={(e) => patch('network', { capturePackets: e.target.checked })} />
+                    <Switch label={t('settings.network.monitorUdp')} description={t('settings.network.monitorUdpDesc')} checked={cfg.network.capturePackets ?? false} onChange={(e) => patch('network', { capturePackets: e.target.checked })} />
                   </Tooltip>
                   <Tooltip title="Résolution DNS" description="Convertit les adresses IP en noms d'hôtes lisibles. Désactivez pour accélérer l'affichage au prix de noms moins explicites.">
-                    <Switch label={t('settings.network.dnsResolution')} description={t('settings.network.dnsResolutionDesc')} checked={config?.network?.resolveHostnames ?? false} onChange={(e) => patch('network', { resolveHostnames: e.target.checked })} />
+                    <Switch label={t('settings.network.dnsResolution')} description={t('settings.network.dnsResolutionDesc')} checked={cfg.network.resolveHostnames ?? false} onChange={(e) => patch('network', { resolveHostnames: e.target.checked })} />
                   </Tooltip>
                   <div>
                     <div className="flex items-center gap-1.5">
@@ -154,7 +162,7 @@ export default function Settings() {
                         <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
                       </Tooltip>
                     </div>
-                    <input type="number" value={(config.network as any).dnsCacheTtl ?? 300} onChange={(e) => patch('network', { dnsCacheTtl: +e.target.value } as any)} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white" />
+                    <input type="number" value={cfg.network.dnsCacheTtl ?? 300} onChange={(e) => patch('network', { dnsCacheTtl: +e.target.value })} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white" />
                   </div>
                   <div>
                     <div className="flex items-center gap-1.5">
@@ -239,7 +247,7 @@ export default function Settings() {
               {tab === 'quarantine' && (
                 <>
                   <Tooltip title="Quarantaine automatique" description="Met automatiquement en quarantaine les fichiers détectés comme menaçants, sans attendre votre confirmation. Les fichiers restent récupérables.">
-                    <Switch label={t('settings.quarantine.autoQuarantine')} description={t('settings.quarantine.autoQuarantineDesc')} checked={config?.quarantine?.autoQuarantine ?? false} onChange={(e) => patch('quarantine', { autoQuarantine: e.target.checked })} />
+                    <Switch label={t('settings.quarantine.autoQuarantine')} description={t('settings.quarantine.autoQuarantineDesc')} checked={cfg.quarantine?.autoQuarantine ?? false} onChange={(e) => patch('quarantine', { autoQuarantine: e.target.checked })} />
                   </Tooltip>
                   <div>
                     <div className="flex items-center gap-1.5">
@@ -262,7 +270,7 @@ export default function Settings() {
                         <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
                       </Tooltip>
                     </div>
-                    <input type="number" value={config?.quarantine?.maxSizeGB ?? 0} onChange={(e) => patch('quarantine', { maxSizeGB: +e.target.value })} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white" />
+                    <input type="number" value={cfg.quarantine?.maxSizeGB ?? 0} onChange={(e) => patch('quarantine', { maxSizeGB: +e.target.value })} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white" />
                   </div>
                   <div>
                     <div className="flex items-center gap-1.5">
@@ -271,7 +279,7 @@ export default function Settings() {
                         <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
                       </Tooltip>
                     </div>
-                    <input type="number" value={config?.quarantine?.maxAgeDays ?? 0} onChange={(e) => patch('quarantine', { maxAgeDays: +e.target.value })} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white" />
+                    <input type="number" value={cfg.quarantine?.maxAgeDays ?? 0} onChange={(e) => patch('quarantine', { maxAgeDays: +e.target.value })} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white" />
                   </div>
                   <div>
                     <div className="flex items-center gap-1.5">
@@ -292,7 +300,7 @@ export default function Settings() {
               {tab === 'voice' && (
                 <>
                   <Tooltip title="Activer la voix" description="Active les annonces vocales des événements de sécurité importants. Désactivez pour une utilisation totalement silencieuse.">
-                    <Switch label={t('settings.voice.enable')} description={t('settings.voice.enableDesc')} checked={config?.voice?.enabled ?? false} onChange={(e) => patch('voice', { enabled: e.target.checked })} />
+                    <Switch label={t('settings.voice.enable')} description={t('settings.voice.enableDesc')} checked={cfg.voice?.enabled ?? false} onChange={(e) => patch('voice', { enabled: e.target.checked })} />
                   </Tooltip>
                   <div>
                     <div className="flex items-center gap-1.5">
@@ -301,7 +309,7 @@ export default function Settings() {
                         <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
                       </Tooltip>
                     </div>
-                    <select value={config?.voice?.voice ?? 'system'} onChange={(e) => patch('voice', { voice: e.target.value })} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white">
+                    <select value={cfg.voice?.voice ?? 'system'} onChange={(e) => patch('voice', { voice: e.target.value })} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white">
                       <option value="system">{t('settings.voice.voiceOptions.system')}</option>
                       <option value="female">{t('settings.voice.voiceOptions.female')}</option>
                       <option value="male">{t('settings.voice.voiceOptions.male')}</option>
@@ -309,21 +317,21 @@ export default function Settings() {
                   </div>
                   <div>
                     <div className="flex items-center gap-1.5">
-                      <label className="text-sm text-gray-300">{t('settings.voice.volume', { percent: Math.round(config?.voice?.volume ?? 0.5 * 100) })}</label>
+                      <label className="text-sm text-gray-300">{t('settings.voice.volume', { percent: Math.round(cfg.voice?.volume ?? 0.5 * 100) })}</label>
                       <Tooltip title="Volume de la voix" description="Règle le volume des annonces vocales, indépendamment du volume général de Windows.">
                         <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
                       </Tooltip>
                     </div>
-                    <input type="range" min={0} max={100} value={config?.voice?.volume ?? 0.5 * 100} onChange={(e) => patch('voice', { volume: +e.target.value / 100 })} className="w-full" />
+                    <input type="range" min={0} max={100} value={cfg.voice?.volume ?? 0.5 * 100} onChange={(e) => patch('voice', { volume: +e.target.value / 100 })} className="w-full" />
                   </div>
                   <div>
                     <div className="flex items-center gap-1.5">
-                      <label className="text-sm text-gray-300">{t('settings.voice.rate', { rate: (config?.voice?.rate ?? 1).toFixed(2) })}</label>
+                      <label className="text-sm text-gray-300">{t('settings.voice.rate', { rate: (cfg.voice?.rate ?? 1).toFixed(2) })}</label>
                       <Tooltip title="Vitesse de parole" description="Vitesse de débit des annonces : 1 = normal, moins = plus lent, plus = plus rapide. Ajustez selon votre confort d'écoute.">
                         <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
                       </Tooltip>
                     </div>
-                    <input type="range" min={0.5} max={2} step={0.05} value={config?.voice?.rate ?? 1} onChange={(e) => patch('voice', { rate: +e.target.value })} className="w-full" />
+                    <input type="range" min={0.5} max={2} step={0.05} value={cfg.voice?.rate ?? 1} onChange={(e) => patch('voice', { rate: +e.target.value })} className="w-full" />
                   </div>
                   <Tooltip title="Priorité aux urgences" description="Accélère et met en avant les annonces critiques pour qu'elles soient entendues immédiatement, avant les messages secondaires.">
                     <Switch label={t('settings.voice.urgentBoost')} description={t('settings.voice.urgentBoostDesc')} checked={true} onChange={() => {}} />
@@ -382,7 +390,7 @@ export default function Settings() {
                     <div className="flex gap-2 mt-1">
                       {ACCENTS.map((c) => (
                         <Tooltip key={c} title="Couleur d'accent" description="Applique cette couleur d'accent à l'ensemble de l'interface.">
-                          <button onClick={() => patch('appearance', { accentColor: c })} className="w-8 h-8 rounded-full border-2" style={{ background: c, borderColor: config?.appearance?.accentColor ?? '' === c ? 'white' : 'transparent' }} />
+                          <button onClick={() => patch('appearance', { accentColor: c })} className="w-8 h-8 rounded-full border-2" style={{ background: c, borderColor: cfg.appearance?.accentColor ?? '' === c ? 'white' : 'transparent' }} />
                         </Tooltip>
                       ))}
                     </div>
@@ -394,15 +402,15 @@ export default function Settings() {
                         <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
                       </Tooltip>
                     </div>
-                    <select value={config?.appearance?.animationsEnabled ?? false ? 'full' : 'none'} onChange={(e) => patch('appearance', { animationsEnabled: e.target.value !== 'none' })} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white">
+                    <select value={cfg.appearance?.animationsEnabled ?? false ? 'full' : 'none'} onChange={(e) => patch('appearance', { animationsEnabled: e.target.value !== 'none' })} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white">
                       {ANIMATIONS.map((a) => <option key={a} value={a}>{t(`settings.appearance.animationOptions.${a}`)}</option>)}
                     </select>
                   </div>
                   <Tooltip title="Effets de particules" description="Affiche des particules animées en arrière-plan. Désactivez pour améliorer les performances sur les machines peu puissantes.">
-                    <Switch label={t('settings.appearance.particleEffects')} description={t('settings.appearance.particleEffectsDesc')} checked={config?.appearance?.showParticles ?? false} onChange={(e) => patch('appearance', { showParticles: e.target.checked })} />
+                    <Switch label={t('settings.appearance.particleEffects')} description={t('settings.appearance.particleEffectsDesc')} checked={cfg.appearance?.showParticles ?? false} onChange={(e) => patch('appearance', { showParticles: e.target.checked })} />
                   </Tooltip>
                   <Tooltip title="Mode compact" description="Réduit les espacements et la taille des éléments pour afficher davantage d'informations à l'écran.">
-                    <Switch label={t('settings.appearance.compactMode')} description={t('settings.appearance.compactModeDesc')} checked={config?.appearance?.compactMode ?? false} onChange={(e) => patch('appearance', { compactMode: e.target.checked })} />
+                    <Switch label={t('settings.appearance.compactMode')} description={t('settings.appearance.compactModeDesc')} checked={cfg.appearance?.compactMode ?? false} onChange={(e) => patch('appearance', { compactMode: e.target.checked })} />
                   </Tooltip>
                   <Tooltip title="Contraste élevé" description="Renforce les contrastes de l'interface pour une meilleure lisibilité, utile en cas de faible vision.">
                     <Switch label={t('settings.appearance.highContrast')} description={t('settings.appearance.highContrastDesc')} checked={false} onChange={() => {}} />
@@ -418,7 +426,7 @@ export default function Settings() {
                         <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
                       </Tooltip>
                     </div>
-                    <select value={config ? 'info' : 'info'} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white">
+                    <select value={cfg ? 'info' : 'info'} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white">
                       {LOG_LEVELS.map((l) => <option key={l} value={l}>{t(`settings.advanced.logLevelOptions.${l}`)}</option>)}
                     </select>
                   </div>
@@ -460,12 +468,11 @@ export default function Settings() {
                   </Tooltip>
                   <Tooltip title="Rechercher des mises à jour" description="Vérifie en ligne l'existence d'une version plus récente de Bouclier Réseau.">
                     <button className="px-4 py-2 bg-shield-blue-500 rounded text-white">{t('settings.about.checkUpdates')}</button>
-                   </Tooltip>
+                  </Tooltip>
                  </>
-               )}
-                </>
-              )}
-             </CardContent>
+                )}
+              </>
+              </CardContent>
           </Card>
         </motion.div>
       </AnimatePresence>

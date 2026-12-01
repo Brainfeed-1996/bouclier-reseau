@@ -283,7 +283,7 @@ function appReducer(state: AppState, action: AppAction): AppState {
     case 'SET_CONFIG':
       return { ...state, config: action.payload }
     case 'UPDATE_CONFIG':
-      return { ...state, config: state.config ? { ...state.config, ...action.payload } : null }
+      return { ...state, config: state.config ? { ...state.config, ...action.payload } : action.payload as AppConfig }
     case 'SET_LOADING':
       return { ...state, isLoading: action.payload }
     case 'SET_ERROR':

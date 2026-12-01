@@ -1,10 +1,11 @@
-import { Fragment, type ReactNode } from 'react'
+import { Fragment, type ReactNode, useState, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { X } from 'lucide-react'
 import { clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
+import { Button } from './Button'
 
 interface ModalProps {
   isOpen: boolean
@@ -233,53 +234,3 @@ export function Drawer({
     </AnimatePresence>
   )
 }
-
-interface TooltipProps {
-  content: ReactNode
-  children: ReactNode
-  position?: 'top' | 'bottom' | 'left' | 'right'
-  delay?: number
-}
-
-export function Tooltip({ content, children, position = 'top', delay = 200 }: TooltipProps) {
-  const [isVisible, setIsVisible] = useState(false)
-  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  const show = () => {
-    if (timeoutRef.current) clearTimeout(timeoutRef.current)
-    timeoutRef.current = setTimeout(() => setIsVisible(true), delay)
-  }
-
-  const hide = () => {
-    if (timeoutRef.current) clearTimeout(timeoutRef.current)
-    setIsVisible(false)
-  }
-
-  const positions = {
-    top: 'bottom-full left-1/2 -translate-x-1/2 mb-2',
-    bottom: 'top-full left-1/2 -translate-x-1/2 mt-2',
-    left: 'right-full top-1/2 -translate-y-1/2 mr-2',
-    right: 'left-full top-1/2 -translate-y-1/2 ml-2',
-  }
-
-  return (
-    <div className="relative inline-flex" onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide}>
-      {children}
-      <AnimatePresence>
-        {isVisible && (
-          <motion.div
-            className={clsx('tooltip', positions[position])}
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.9 }}
-          >
-            {content}
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  )
-}
-
-import { useState, useRef } from 'react'
-import { Button } from './Button'
