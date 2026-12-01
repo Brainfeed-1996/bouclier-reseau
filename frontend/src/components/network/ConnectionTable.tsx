@@ -296,8 +296,8 @@ export function ConnectionTable({
             <Select
               placeholder={tNetwork('connectionTable.filterPlaceholder.protocol')}
               options={protocols.map(p => ({ value: p, label: p }))}
-              value={protocolFilter.join(',')}
-              onChange={(e) => setProtocolFilter(e.target.value ? e.target.value.split(',') : [])}
+              value={protocolFilter[0] ?? ''}
+              onChange={(e) => setProtocolFilter(e.target.value ? [e.target.value] : [])}
               className="w-40"
             />
           </Tooltip>
@@ -305,8 +305,8 @@ export function ConnectionTable({
             <Select
               placeholder={tNetwork('connectionTable.filterPlaceholder.state')}
               options={states.map(s => ({ value: s, label: s }))}
-              value={stateFilter.join(',')}
-              onChange={(e) => setStateFilter(e.target.value ? e.target.value.split(',') : [])}
+              value={stateFilter[0] ?? ''}
+              onChange={(e) => setStateFilter(e.target.value ? [e.target.value] : [])}
               className="w-40"
             />
           </Tooltip>
@@ -314,8 +314,8 @@ export function ConnectionTable({
             <Select
               placeholder={tNetwork('connectionTable.filterPlaceholder.direction')}
               options={[{ value: 'inbound', label: tNetwork('connectionTable.direction.inbound') }, { value: 'outbound', label: tNetwork('connectionTable.direction.outbound') }]}
-              value={directionFilter.join(',')}
-              onChange={(e) => setDirectionFilter(e.target.value ? e.target.value.split(',') : [])}
+              value={directionFilter[0] ?? ''}
+              onChange={(e) => setDirectionFilter(e.target.value ? [e.target.value] : [])}
               className="w-40"
             />
           </Tooltip>
@@ -323,8 +323,8 @@ export function ConnectionTable({
             <Select
               placeholder={tNetwork('connectionTable.filterPlaceholder.threat')}
               options={['safe', 'suspicious', 'malicious', 'unknown'].map(t => ({ value: t, label: tNetwork(`connectionTable.threatLevel.${t}`) }))}
-              value={threatFilter.join(',')}
-              onChange={(e) => setThreatFilter(e.target.value ? e.target.value.split(',') : [])}
+              value={threatFilter[0] ?? ''}
+              onChange={(e) => setThreatFilter(e.target.value ? [e.target.value] : [])}
               className="w-40"
             />
           </Tooltip>
