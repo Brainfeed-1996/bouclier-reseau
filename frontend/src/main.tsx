@@ -5,6 +5,8 @@ import { Toaster } from 'react-hot-toast'
 import { ThemeProvider } from '@/context/ThemeContext'
 import { AppProvider } from '@/context/AppContext'
 import { WebSocketProvider } from '@/context/WebSocketContext'
+import { I18nextProvider } from 'react-i18next'
+import i18n from '@/i18n'
 import App from '@/App'
 import '@/styles/globals.css'
 
@@ -25,7 +27,9 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       <ThemeProvider>
         <AppProvider>
           <WebSocketProvider>
-            <App />
+            <I18nextProvider i18n={i18n}>
+              <App />
+            </I18nextProvider>
             <Toaster
               position="top-right"
               toastOptions={{
