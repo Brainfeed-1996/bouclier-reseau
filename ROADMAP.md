@@ -19,7 +19,7 @@
 | Language switcher | Complete | Sidebar grid switcher (🇬🇧 / 🇫🇷) with `aria-pressed`, animated, persisted |
 | Help / tooltip system | Complete | `HelpTooltip` + `HelpContext` — rich content (title, description, shortcut, docs link), i18n-resolved, `aria-describedby`, globally toggleable ; appliqués généreusement sur TOUTES les pages et composants (Dashboard, Network, Firewall, Quarantine, Alerts, Reports, Settings, barre latérale, tableaux, graphiques) |
 | Hover help (tooltips) | Complete | Rich animated tooltips (titre + description FR) on every interactive element across all pages |
-| Custom cursor | Complete | Curseur ultra-léger: un seul élément DOM déplacé en translate3d (composé GPU, aucun rAF, aucun setState React, aucun canvas); rotation/halo en CSS pur; suivi 1:1 sans latence; cyberpunk sci-fi; désactivé sur tactile / pointeur grossier / reduced-motion |
+| Custom cursor | Complete | Curseur minimal sans animation: un seul element DOM deplace en translate3d (compose GPU) + petit anneau neon et point statiques; aucun keyframe, aucun gradient, aucun canvas, aucun rAF; couleur instantanee selon l'etat; suit le pointeur 1:1; cyberpunk sci-fi; desactive sur tactile / pointeur grossier / reduced-motion |
 | Particle background | Complete | `ParticleNetwork` canvas — DPR-aware, spatial-grid neighbour search, offscreen sprites, pauses when tab hidden, static frame under reduced-motion |
 | Page transitions | Complete | `AnimatePresence` route transitions (fade + slide + blur) in `App.tsx`, reduced-motion aware |
 | Scroll animations | Complete | `Reveal` + `useScrollReveal` (IntersectionObserver), reduced-motion aware |
@@ -119,7 +119,7 @@
 ### Aides au survol & curseur (v1.1.1)
 - Curseur optimisé: DOM unique + translate3d + CSS (rotation/halo), suppression du canvas plein écran et du lissage, pour une fluidité maximale et une consommation minimale.
 - Tooltips riches ajoutés sur toutes les pages/composants via 6 agents parallèles
-- Curseur cyberpunk réécrit (réticule segmenté rotatif, halo, noyau néon, traînée particules)
+- Curseur minimaliste sans animation lourde (anneau + point statiques, translate3d, CSS par attributs) pour une fluidite maximale et une consommation quasi nulle.
 - Correction du bug TDZ `getValue` dans `ConnectionTable`
 - Curseur réécrit en canvas (un seul canvas, une boucle rAF, zéro setState par frame) pour une fluidité et une consommation CPU/GPU minimales, tout en conservant le style cyberpunk sci-fi.
 - Build `tsc` + `vite` OK
