@@ -165,6 +165,14 @@ const allTypes: FilterType[] = [
   "threat",
 ];
 
+const ACTION_DESCRIPTIONS: Record<string, string> = {
+  acknowledge: "Acquitte l'alerte pour indiquer qu'elle a été prise en compte.",
+  block_process: "Bloque le processus concerné en créant une règle de pare-feu sortante.",
+  allow_process: "Autorise le processus concerné en créant une règle de pare-feu sortante.",
+  view_network: "Ouvre la vue réseau pour examiner les connexions liées.",
+  view_quarantine: "Ouvre la quarantaine pour examiner les fichiers isolés.",
+};
+
 function cn(...inputs: (string | undefined | null | false)[]) {
   return twMerge(clsx(inputs));
 }
@@ -177,30 +185,45 @@ function SeverityBadge({
   size?: "sm" | "md" | "lg";
 }) {
   const { t } = useTranslation();
+  const descriptions: Record<AlertSeverity, string> = {
+    critical: "Sévérité critique : menace très grave nécessitant une action immédiate.",
+    warning: "Sévérité élevée : menace sérieuse à examiner rapidement.",
+    info: "Sévérité informative : événement à surveiller, risque faible.",
+  };
   return (
-    <Badge
-      variant={
-        severity === "critical"
-          ? "danger"
-          : severity === "warning"
-            ? "warning"
-            : "info"
-      }
-      size={size}
-      dot
-      pulse={severity === "critical"}
+    <Tooltip
+      title={`Sévérité : ${t("alerts.filters.severity." + SEVERITY_KEYS[severity])}`}
+      description={descriptions[severity]}
     >
-      {t("alerts.filters.severity." + SEVERITY_KEYS[severity])}
-    </Badge>
+      <Badge
+        variant={
+          severity === "critical"
+            ? "danger"
+            : severity === "warning"
+              ? "warning"
+              : "info"
+        }
+        size={size}
+        dot
+        pulse={severity === "critical"}
+      >
+        {t("alerts.filters.severity." + SEVERITY_KEYS[severity])}
+      </Badge>
+    </Tooltip>
   );
 }
 
 function TypeBadge({ type }: { type: Alert["type"] }) {
   const { t } = useTranslation();
   return (
-    <Badge variant="neutral" size="sm" icon={TYPE_ICONS[type]}>
-      {t("alerts.filters.typeOptions." + TYPE_KEYS[type])}
-    </Badge>
+    <Tooltip
+      title="Catégorie d'alerte"
+      description="Catégorie de l'événement : connexion, pare-feu, quarantaine, système, réseau ou menace."
+    >
+      <Badge variant="neutral" size="sm" icon={TYPE_ICONS[type]}>
+        {t("alerts.filters.typeOptions." + TYPE_KEYS[type])}
+      </Badge>
+    </Tooltip>
   );
 }
 
@@ -262,13 +285,18 @@ function ExpandableAlertRow({
         )}
       >
         <div className={cn("flex items-start", gap)}>
-          <input
-            type="checkbox"
-            className="w-4 h-4 mt-0.5 shrink-0 rounded border-border-light bg-background-card text-shield-blue-500 focus:ring-shield-blue-500"
-            checked={selected}
-            onChange={() => onSelect(alert.id)}
-            onClick={(e) => e.stopPropagation()}
-          />
+          <Tooltip
+            title="Sélectionner l'alerte"
+            description="Cochez pour sélectionner cette alerte et activer les actions groupées (acquittement, export)."
+          >
+            <input
+              type="checkbox"
+              className="w-4 h-4 mt-0.5 shrink-0 rounded border-border-light bg-background-card text-shield-blue-500 focus:ring-shield-blue-500"
+              checked={selected}
+              onChange={() => onSelect(alert.id)}
+              onClick={(e) => e.stopPropagation()}
+            />
+          </Tooltip>
           <SeverityBadge severity={alert.severity} size="sm" />
           <TypeBadge type={alert.type} />
           <div className="flex-1 min-w-0" onClick={() => onExpand(alert.id)}>
@@ -281,18 +309,28 @@ function ExpandableAlertRow({
                 {alert.title}
               </motion.span>
               {alert.acknowledged && (
-                <Badge
-                  variant="success"
-                  size="sm"
-                  icon={<Check className="w-3 h-3" />}
+                <Tooltip
+                  title="Alerte acquittée"
+                  description="Cette alerte a déjà été acquittée : elle ne nécessite plus d'action."
                 >
-                  {t("alerts.row.acknowledged")}
-                </Badge>
+                  <Badge
+                    variant="success"
+                    size="sm"
+                    icon={<Check className="w-3 h-3" />}
+                  >
+                    {t("alerts.row.acknowledged")}
+                  </Badge>
+                </Tooltip>
               )}
               {!alert.acknowledged && !alert.dismissed && (
-                <Badge variant="warning" size="sm" dot pulse>
-                  {t("alerts.row.new")}
-                </Badge>
+                <Tooltip
+                  title="Nouvelle alerte"
+                  description="Alerte non acquittée et non ignorée : acquittez-la ou ignorez-la après examen."
+                >
+                  <Badge variant="warning" size="sm" dot pulse>
+                    {t("alerts.row.new")}
+                  </Badge>
+                </Tooltip>
               )}
             </div>
             <motion.p
@@ -346,7 +384,10 @@ function ExpandableAlertRow({
             </div>
           </div>
           <div className="flex items-center gap-1 shrink-0">
-            <Tooltip content={t("alerts.row.acknowledgeTooltip")}>
+            <Tooltip
+              title="Acquitter l'alerte"
+              description="Marque cette alerte comme acquittée pour indiquer qu'elle a été prise en compte. Désactivé si déjà acquittée."
+            >
               <Button
                 variant="ghost"
                 size="icon"
@@ -367,7 +408,10 @@ function ExpandableAlertRow({
                 />
               </Button>
             </Tooltip>
-            <Tooltip content={t("alerts.row.dismissTooltip")}>
+            <Tooltip
+              title="Ignorer l'alerte"
+              description="Masque cette alerte du flux sans la marquer comme acquittée. Utile pour les faux positifs."
+            >
               <Button
                 variant="ghost"
                 size="icon"
@@ -381,10 +425,11 @@ function ExpandableAlertRow({
               </Button>
             </Tooltip>
             <Tooltip
-              content={
+              title={isExpanded ? "Réduire" : "Développer"}
+              description={
                 isExpanded
-                  ? t("alerts.row.collapseTooltip")
-                  : t("alerts.row.expandTooltip")
+                  ? "Replie le détail de cette alerte pour afficher uniquement l'essentiel."
+                  : "Déplie le détail complet de l'alerte : métadonnées et actions disponibles."
               }
             >
               <Button
@@ -458,35 +503,43 @@ function AlertDetailContent({
       {alert.actions.length > 0 && (
         <div className="flex flex-wrap gap-2 pt-2 border-t border-border-dark/50">
           {alert.actions.map((action) => (
-            <Button
+            <Tooltip
               key={action.action}
-              variant={
-                action.variant === "danger"
-                  ? "danger"
-                  : action.variant === "secondary"
-                    ? "secondary"
-                    : "primary"
+              title={action.label}
+              description={
+                ACTION_DESCRIPTIONS[action.action] ??
+                "Exécute cette action sur l'alerte."
               }
-              size="sm"
-              leftIcon={
-                action.action === "acknowledge" ? (
-                  <Check className="w-4 h-4" />
-                ) : action.action === "block_process" ? (
-                  <Lock className="w-4 h-4" />
-                ) : action.action === "allow_process" ? (
-                  <Unlock className="w-4 h-4" />
-                ) : action.action === "view_network" ? (
-                  <Wifi className="w-4 h-4" />
-                ) : action.action === "view_quarantine" ? (
-                  <FileText className="w-4 h-4" />
-                ) : (
-                  <MoreHorizontal className="w-4 h-4" />
-                )
-              }
-              onClick={() => onAction(action)}
             >
-              {action.label}
-            </Button>
+              <Button
+                variant={
+                  action.variant === "danger"
+                    ? "danger"
+                    : action.variant === "secondary"
+                      ? "secondary"
+                      : "primary"
+                }
+                size="sm"
+                leftIcon={
+                  action.action === "acknowledge" ? (
+                    <Check className="w-4 h-4" />
+                  ) : action.action === "block_process" ? (
+                    <Lock className="w-4 h-4" />
+                  ) : action.action === "allow_process" ? (
+                    <Unlock className="w-4 h-4" />
+                  ) : action.action === "view_network" ? (
+                    <Wifi className="w-4 h-4" />
+                  ) : action.action === "view_quarantine" ? (
+                    <FileText className="w-4 h-4" />
+                  ) : (
+                    <MoreHorizontal className="w-4 h-4" />
+                  )
+                }
+                onClick={() => onAction(action)}
+              >
+                {action.label}
+              </Button>
+            </Tooltip>
           ))}
         </div>
       )}
@@ -531,16 +584,24 @@ function FilterToolbar({
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500" />
-            <Input
-              placeholder={t("alerts.filters.searchPlaceholder")}
-              value={filters.search}
-              onChange={(e) => onFiltersChange({ search: e.target.value })}
-              leftIcon={<Search className="w-5 h-5" />}
-              className="pl-10"
-            />
+            <Tooltip
+              title="Rechercher une alerte"
+              description="Filtre les alertes par titre, message, processus ou adresse IP (locale et distante)."
+            >
+              <Input
+                placeholder={t("alerts.filters.searchPlaceholder")}
+                value={filters.search}
+                onChange={(e) => onFiltersChange({ search: e.target.value })}
+                leftIcon={<Search className="w-5 h-5" />}
+                className="pl-10"
+              />
+            </Tooltip>
           </div>
           <div className="flex items-center gap-2">
-            <Tooltip content={t("alerts.filters.soundNotifications")}>
+            <Tooltip
+              title="Notifications sonores"
+              description="Active ou désactive le son joué à l'arrivée d'une alerte critique."
+            >
               <Button
                 variant="ghost"
                 size="icon"
@@ -556,7 +617,10 @@ function FilterToolbar({
                 )}
               </Button>
             </Tooltip>
-            <Tooltip content={t("alerts.filters.desktopNotifications")}>
+            <Tooltip
+              title="Notifications bureau"
+              description="Active ou désactive les notifications système du navigateur pour les nouvelles alertes."
+            >
               <Button
                 variant="ghost"
                 size="icon"
@@ -571,10 +635,11 @@ function FilterToolbar({
               </Button>
             </Tooltip>
             <Tooltip
-              content={
+              title={wsConnected ? "Connecté (Live)" : "Déconnecté"}
+              description={
                 wsConnected
-                  ? t("alerts.filters.websocketConnected")
-                  : t("alerts.filters.websocketDisconnected")
+                  ? "La connexion temps réel au serveur est active : les alertes arrivent automatiquement."
+                  : "Connexion temps réel interrompue : les alertes ne se mettent plus à jour en direct."
               }
             >
               <span
@@ -600,7 +665,7 @@ function FilterToolbar({
                 .map((severity) => (
                   <Tooltip
                     key={severity}
-                    content={
+                    title={
                       t(
                         "alerts.filters.severity." +
                           SEVERITY_KEYS[severity as AlertSeverity],
@@ -609,6 +674,7 @@ function FilterToolbar({
                       (stats.bySeverity[severity as AlertSeverity] || 0) +
                       ")"
                     }
+                    description="Cliquez pour filtrer les alertes de cette sévérité. Cliquez à nouveau pour retirer ce filtre."
                   >
                     <Button
                       variant={
@@ -669,41 +735,50 @@ function FilterToolbar({
             <label className="text-sm text-gray-400">
               {t("alerts.filters.type")}
             </label>
-            <Select
-              placeholder={t("alerts.filters.typeOptions.all")}
-              value={
-                filters.types.includes("all")
-                  ? "all"
-                  : filters.types[0] || "all"
-              }
-              options={allTypes.map((item) => ({
-                value: item,
-                label:
-                  item === "all"
-                    ? t("alerts.filters.typeOptions.all")
-                    : t(
-                        "alerts.filters.typeOptions." +
-                          TYPE_KEYS[item as Alert["type"]],
-                      ),
-              }))}
-              onChange={(e) =>
-                onFiltersChange({
-                  types:
-                    e.target.value === "all"
-                      ? ["all"]
-                      : [e.target.value as FilterType],
-                })
-              }
-              className="w-40"
-            />
+            <Tooltip
+              title="Filtrer par type"
+              description="N'affiche que les alertes de la catégorie sélectionnée (connexion, pare-feu, quarantaine, système, réseau, menace)."
+            >
+              <Select
+                placeholder={t("alerts.filters.typeOptions.all")}
+                value={
+                  filters.types.includes("all")
+                    ? "all"
+                    : filters.types[0] || "all"
+                }
+                options={allTypes.map((item) => ({
+                  value: item,
+                  label:
+                    item === "all"
+                      ? t("alerts.filters.typeOptions.all")
+                      : t(
+                          "alerts.filters.typeOptions." +
+                            TYPE_KEYS[item as Alert["type"]],
+                        ),
+                }))}
+                onChange={(e) =>
+                  onFiltersChange({
+                    types:
+                      e.target.value === "all"
+                        ? ["all"]
+                        : [e.target.value as FilterType],
+                  })
+                }
+                className="w-40"
+              />
+            </Tooltip>
           </div>
 
           <div className="flex items-center gap-2">
             <label className="text-sm text-gray-400">
               {t("alerts.filters.date")}
             </label>
-            <Select
-              placeholder={t("alerts.filters.dateOptions.all")}
+            <Tooltip
+              title="Filtrer par date"
+              description="Limite les alertes à la plage de temps choisie (1 h, 6 h, 24 h, 7 j, 30 j ou toutes)."
+            >
+              <Select
+                placeholder={t("alerts.filters.dateOptions.all")}
               value={filters.dateRange.from ? "custom" : "24h"}
               options={[
                 { value: "1h", label: t("alerts.filters.dateOptions.hour") },
@@ -742,18 +817,24 @@ function FilterToolbar({
                 onFiltersChange({ dateRange: { from, to: now } });
               }}
               className="w-40"
-            />
+              />
+            </Tooltip>
           </div>
 
           <div className="flex items-center gap-2">
-            <Switch
-              checked={filters.onlyUnacknowledged}
-              onChange={(e) =>
-                onFiltersChange({ onlyUnacknowledged: e.target.checked })
-              }
-              label={t("alerts.filters.unacknowledgedOnly")}
-              size="sm"
-            />
+            <Tooltip
+              title="Non acquittées uniquement"
+              description="N'affiche que les alertes ni acquittées ni ignorées, pour vous concentrer sur ce qui reste à traiter."
+            >
+              <Switch
+                checked={filters.onlyUnacknowledged}
+                onChange={(e) =>
+                  onFiltersChange({ onlyUnacknowledged: e.target.checked })
+                }
+                label={t("alerts.filters.unacknowledgedOnly")}
+                size="sm"
+              />
+            </Tooltip>
           </div>
 
           <div className="flex-1" />
@@ -765,19 +846,36 @@ function FilterToolbar({
             <div className="flex bg-background-card rounded-lg p-1">
               {(["compact", "list", "comfortable"] as ViewMode[]).map(
                 (mode) => (
-                  <Button
+                  <Tooltip
                     key={mode}
-                    variant={viewMode === mode ? "primary" : "ghost"}
-                    size="icon"
-                    onClick={() => onViewModeChange(mode)}
-                    aria-label={t("alerts.filters.viewModes." + mode)}
+                    title={
+                      mode === "compact"
+                        ? "Vue compacte"
+                        : mode === "list"
+                          ? "Vue liste"
+                          : "Vue confortable"
+                    }
+                    description={
+                      mode === "compact"
+                        ? "Affiche les alertes sur une seule ligne pour gagner de la place."
+                        : mode === "list"
+                          ? "Vue standard, équilibrée entre densité et lisibilité."
+                          : "Affiche plus de détails par alerte pour un confort de lecture maximal."
+                    }
                   >
-                    {mode === "compact" && <Minimize2 className="w-4 h-4" />}
-                    {mode === "list" && <Square className="w-4 h-4" />}
-                    {mode === "comfortable" && (
-                      <Maximize2 className="w-4 h-4" />
-                    )}
-                  </Button>
+                    <Button
+                      variant={viewMode === mode ? "primary" : "ghost"}
+                      size="icon"
+                      onClick={() => onViewModeChange(mode)}
+                      aria-label={t("alerts.filters.viewModes." + mode)}
+                    >
+                      {mode === "compact" && <Minimize2 className="w-4 h-4" />}
+                      {mode === "list" && <Square className="w-4 h-4" />}
+                      {mode === "comfortable" && (
+                        <Maximize2 className="w-4 h-4" />
+                      )}
+                    </Button>
+                  </Tooltip>
                 ),
               )}
             </div>
@@ -930,17 +1028,22 @@ function StatsDashboard({
           </h3>
           <p className="text-gray-400">{t("alerts.stats.subtitle")}</p>
         </div>
-        <Select
-          value={timeRange}
-          options={[
-            { value: "1h", label: t("alerts.stats.range.hour") },
-            { value: "6h", label: t("alerts.stats.range.6hours") },
-            { value: "24h", label: t("alerts.stats.range.24hours") },
-            { value: "7d", label: t("alerts.stats.range.7days") },
-          ]}
-          onChange={(e) => onTimeRangeChange(e.target.value)}
-          className="w-48"
-        />
+        <Tooltip
+          title="Plage de temps des statistiques"
+          description="Choisit la période analysée par les graphiques (1 h, 6 h, 24 h ou 7 jours)."
+        >
+          <Select
+            value={timeRange}
+            options={[
+              { value: "1h", label: t("alerts.stats.range.hour") },
+              { value: "6h", label: t("alerts.stats.range.6hours") },
+              { value: "24h", label: t("alerts.stats.range.24hours") },
+              { value: "7d", label: t("alerts.stats.range.7days") },
+            ]}
+            onChange={(e) => onTimeRangeChange(e.target.value)}
+            className="w-48"
+          />
+        </Tooltip>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -1178,7 +1281,10 @@ function AlertDetailModal({
                     <code className="text-sm text-white font-mono break-all flex-1">
                       {String(value)}
                     </code>
-                    <Tooltip content={t("alerts.detailModal.copyToClipboard")}>
+                    <Tooltip
+                      title="Copier la valeur"
+                      description="Copie cette métadonnée dans le presse-papiers."
+                    >
                       <Button
                         variant="ghost"
                         size="icon"
@@ -1199,55 +1305,73 @@ function AlertDetailModal({
         {alert.actions.length > 0 && (
           <div className="flex flex-wrap gap-2 pt-4 border-t border-border-dark/50">
             {alert.actions.map((action) => (
-              <Button
+              <Tooltip
                 key={action.action}
-                variant={
-                  action.variant === "danger"
-                    ? "danger"
-                    : action.variant === "secondary"
-                      ? "secondary"
-                      : "primary"
+                title={action.label}
+                description={
+                  ACTION_DESCRIPTIONS[action.action] ??
+                  "Exécute cette action sur l'alerte."
                 }
-                leftIcon={
-                  action.action === "acknowledge" ? (
-                    <Check className="w-4 h-4" />
-                  ) : action.action === "block_process" ? (
-                    <Lock className="w-4 h-4" />
-                  ) : action.action === "allow_process" ? (
-                    <Unlock className="w-4 h-4" />
-                  ) : action.action === "view_network" ? (
-                    <Wifi className="w-4 h-4" />
-                  ) : action.action === "view_quarantine" ? (
-                    <FileText className="w-4 h-4" />
-                  ) : (
-                    <MoreHorizontal className="w-4 h-4" />
-                  )
-                }
-                onClick={() => {
-                  onAction(action, alert);
-                  onClose();
-                }}
               >
-                {action.label}
-              </Button>
+                <Button
+                  variant={
+                    action.variant === "danger"
+                      ? "danger"
+                      : action.variant === "secondary"
+                        ? "secondary"
+                        : "primary"
+                  }
+                  leftIcon={
+                    action.action === "acknowledge" ? (
+                      <Check className="w-4 h-4" />
+                    ) : action.action === "block_process" ? (
+                      <Lock className="w-4 h-4" />
+                    ) : action.action === "allow_process" ? (
+                      <Unlock className="w-4 h-4" />
+                    ) : action.action === "view_network" ? (
+                      <Wifi className="w-4 h-4" />
+                    ) : action.action === "view_quarantine" ? (
+                      <FileText className="w-4 h-4" />
+                    ) : (
+                      <MoreHorizontal className="w-4 h-4" />
+                    )
+                  }
+                  onClick={() => {
+                    onAction(action, alert);
+                    onClose();
+                  }}
+                >
+                  {action.label}
+                </Button>
+              </Tooltip>
             ))}
           </div>
         )}
 
         <div className="flex justify-end gap-2 pt-4 border-t border-border-dark/50">
-          <Button variant="secondary" onClick={onClose}>
-            {t("alerts.detailModal.close")}
-          </Button>
-          {!alert.acknowledged && (
-            <Button
-              leftIcon={<Check className="w-4 h-4" />}
-              onClick={() => {
-                onAcknowledge(alert.id);
-                onClose();
-              }}
-            >
-              {t("alerts.detailModal.acknowledge")}
+          <Tooltip
+            title="Fermer"
+            description="Ferme la fenêtre de détail de l'alerte."
+          >
+            <Button variant="secondary" onClick={onClose}>
+              {t("alerts.detailModal.close")}
             </Button>
+          </Tooltip>
+          {!alert.acknowledged && (
+            <Tooltip
+              title="Acquitter l'alerte"
+              description="Marque cette alerte comme acquittée puis ferme la fenêtre."
+            >
+              <Button
+                leftIcon={<Check className="w-4 h-4" />}
+                onClick={() => {
+                  onAcknowledge(alert.id);
+                  onClose();
+                }}
+              >
+                {t("alerts.detailModal.acknowledge")}
+              </Button>
+            </Tooltip>
           )}
         </div>
       </div>
@@ -1295,42 +1419,57 @@ function BulkActionsModal({
           </h4>
           <div className="flex flex-wrap gap-2">
             {criticalCount > 0 && (
-              <Button
-                variant="danger"
-                leftIcon={<CheckCheck className="w-4 h-4" />}
-                onClick={() => {
-                  onAcknowledgeBySeverity("critical");
-                  onClose();
-                }}
+              <Tooltip
+                title="Acquitter les critiques"
+                description="Acquitte en une fois toutes les alertes critiques non acquittées visibles."
               >
-                {t("alerts.bulkModal.severity.critical", {
-                  count: criticalCount,
-                })}
-              </Button>
+                <Button
+                  variant="danger"
+                  leftIcon={<CheckCheck className="w-4 h-4" />}
+                  onClick={() => {
+                    onAcknowledgeBySeverity("critical");
+                    onClose();
+                  }}
+                >
+                  {t("alerts.bulkModal.severity.critical", {
+                    count: criticalCount,
+                  })}
+                </Button>
+              </Tooltip>
             )}
             {warningCount > 0 && (
-              <Button
-                variant="secondary"
-                leftIcon={<CheckCheck className="w-4 h-4" />}
-                onClick={() => {
-                  onAcknowledgeBySeverity("warning");
-                  onClose();
-                }}
+              <Tooltip
+                title="Acquitter les élevées"
+                description="Acquitte en une fois toutes les alertes de sévérité élevée non acquittées visibles."
               >
-                {t("alerts.bulkModal.severity.high", { count: warningCount })}
-              </Button>
+                <Button
+                  variant="secondary"
+                  leftIcon={<CheckCheck className="w-4 h-4" />}
+                  onClick={() => {
+                    onAcknowledgeBySeverity("warning");
+                    onClose();
+                  }}
+                >
+                  {t("alerts.bulkModal.severity.high", { count: warningCount })}
+                </Button>
+              </Tooltip>
             )}
             {infoCount > 0 && (
-              <Button
-                variant="primary"
-                leftIcon={<CheckCheck className="w-4 h-4" />}
-                onClick={() => {
-                  onAcknowledgeBySeverity("info");
-                  onClose();
-                }}
+              <Tooltip
+                title="Acquitter les informatives"
+                description="Acquitte en une fois toutes les alertes informatives non acquittées visibles."
               >
-                {t("alerts.bulkModal.severity.info", { count: infoCount })}
-              </Button>
+                <Button
+                  variant="primary"
+                  leftIcon={<CheckCheck className="w-4 h-4" />}
+                  onClick={() => {
+                    onAcknowledgeBySeverity("info");
+                    onClose();
+                  }}
+                >
+                  {t("alerts.bulkModal.severity.info", { count: infoCount })}
+                </Button>
+              </Tooltip>
             )}
           </div>
         </Card>
@@ -1342,17 +1481,22 @@ function BulkActionsModal({
           <p className="text-gray-400 text-sm mb-3">
             {t("alerts.bulkModal.acknowledgeAllDesc", { count: unackCount })}
           </p>
-          <Button
-            variant="primary"
-            leftIcon={<CheckCheck className="w-4 h-4" />}
-            onClick={() => {
-              onAcknowledgeAll();
-              onClose();
-            }}
-            disabled={unackCount === 0}
+          <Tooltip
+            title="Tout acquitter"
+            description="Acquitte toutes les alertes visibles non acquittées et non ignorées en une seule action."
           >
-            {t("alerts.bulkModal.acknowledgeAll", { count: unackCount })}
-          </Button>
+            <Button
+              variant="primary"
+              leftIcon={<CheckCheck className="w-4 h-4" />}
+              onClick={() => {
+                onAcknowledgeAll();
+                onClose();
+              }}
+              disabled={unackCount === 0}
+            >
+              {t("alerts.bulkModal.acknowledgeAll", { count: unackCount })}
+            </Button>
+          </Tooltip>
         </Card>
 
         <Card variant="outlined" padding="md">
@@ -1365,28 +1509,38 @@ function BulkActionsModal({
             })}
           </p>
           <div className="flex gap-2">
-            <Button
-              variant="secondary"
-              leftIcon={<FileText className="w-4 h-4" />}
-              onClick={() => {
-                onExport("json");
-                onClose();
-              }}
-              disabled={visibleAlerts.length === 0}
+            <Tooltip
+              title="Exporter en JSON"
+              description="Télécharge les alertes filtrées dans un fichier JSON structuré."
             >
-              {t("alerts.bulkModal.exportJson")}
-            </Button>
-            <Button
-              variant="secondary"
-              leftIcon={<Download className="w-4 h-4" />}
-              onClick={() => {
-                onExport("csv");
-                onClose();
-              }}
-              disabled={visibleAlerts.length === 0}
+              <Button
+                variant="secondary"
+                leftIcon={<FileText className="w-4 h-4" />}
+                onClick={() => {
+                  onExport("json");
+                  onClose();
+                }}
+                disabled={visibleAlerts.length === 0}
+              >
+                {t("alerts.bulkModal.exportJson")}
+              </Button>
+            </Tooltip>
+            <Tooltip
+              title="Exporter en CSV"
+              description="Télécharge les alertes filtrées dans un fichier CSV compatible tableur."
             >
-              {t("alerts.bulkModal.exportCsv")}
-            </Button>
+              <Button
+                variant="secondary"
+                leftIcon={<Download className="w-4 h-4" />}
+                onClick={() => {
+                  onExport("csv");
+                  onClose();
+                }}
+                disabled={visibleAlerts.length === 0}
+              >
+                {t("alerts.bulkModal.exportCsv")}
+              </Button>
+            </Tooltip>
           </div>
         </Card>
       </div>
@@ -1499,12 +1653,17 @@ function AlertRulesModal({ isOpen, onClose }: AlertRulesModalProps) {
           <h4 className="text-lg font-semibold text-white">
             {t("alerts.rulesModal.customRules")}
           </h4>
-          <Button
-            leftIcon={<Plus className="w-4 h-4" />}
-            onClick={() => setShowCreate(true)}
+          <Tooltip
+            title="Créer une règle"
+            description="Ajoute une nouvelle règle d'alerte personnalisée (type, condition, seuil, sévérité et actions)."
           >
-            {t("alerts.rulesModal.createRule")}
-          </Button>
+            <Button
+              leftIcon={<Plus className="w-4 h-4" />}
+              onClick={() => setShowCreate(true)}
+            >
+              {t("alerts.rulesModal.createRule")}
+            </Button>
+          </Tooltip>
         </div>
 
         {showCreate ? (
@@ -1648,15 +1807,25 @@ function AlertRulesModal({ isOpen, onClose }: AlertRulesModalProps) {
                 </div>
               </div>
               <div className="flex justify-end gap-2 pt-4 border-t border-border-dark/50">
-                <Button
-                  variant="secondary"
-                  onClick={() => setShowCreate(false)}
+                <Tooltip
+                  title="Annuler"
+                  description="Ferme le formulaire sans créer la règle."
                 >
-                  {t("alerts.rulesModal.form.cancel")}
-                </Button>
-                <Button onClick={handleCreate}>
-                  {t("alerts.rulesModal.form.create")}
-                </Button>
+                  <Button
+                    variant="secondary"
+                    onClick={() => setShowCreate(false)}
+                  >
+                    {t("alerts.rulesModal.form.cancel")}
+                  </Button>
+                </Tooltip>
+                <Tooltip
+                  title="Créer la règle"
+                  description="Valide et ajoute la nouvelle règle à la liste."
+                >
+                  <Button onClick={handleCreate}>
+                    {t("alerts.rulesModal.form.create")}
+                  </Button>
+                </Tooltip>
               </div>
             </div>
           </Card>
@@ -1668,19 +1837,24 @@ function AlertRulesModal({ isOpen, onClose }: AlertRulesModalProps) {
               <div className="flex items-start justify-between gap-4">
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-3 flex-wrap">
-                    <Switch
-                      checked={rule.enabled}
-                      onChange={(e) =>
-                        setRules(
-                          rules.map((r) =>
-                            r.id === rule.id
-                              ? { ...r, enabled: e.target.checked }
-                              : r,
-                          ),
-                        )
-                      }
-                      size="sm"
-                    />
+                    <Tooltip
+                      title={rule.enabled ? "Désactiver la règle" : "Activer la règle"}
+                      description="Active ou désactive l'évaluation de cette règle d'alerte."
+                    >
+                      <Switch
+                        checked={rule.enabled}
+                        onChange={(e) =>
+                          setRules(
+                            rules.map((r) =>
+                              r.id === rule.id
+                                ? { ...r, enabled: e.target.checked }
+                                : r,
+                            ),
+                          )
+                        }
+                        size="sm"
+                      />
+                    </Tooltip>
                     <div>
                       <h5 className="font-medium text-white">{rule.name}</h5>
                       <p className="text-sm text-gray-400">
@@ -1707,16 +1881,21 @@ function AlertRulesModal({ isOpen, onClose }: AlertRulesModalProps) {
                     </div>
                   </div>
                 </div>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() =>
-                    setRules(rules.filter((r) => r.id !== rule.id))
-                  }
-                  aria-label={t("alerts.rulesModal.deleteRule")}
+                <Tooltip
+                  title="Supprimer la règle"
+                  description="Supprime définitivement cette règle d'alerte personnalisée."
                 >
-                  <X className="w-4 h-4 text-gray-500 hover:text-shield-red-400" />
-                </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() =>
+                      setRules(rules.filter((r) => r.id !== rule.id))
+                    }
+                    aria-label={t("alerts.rulesModal.deleteRule")}
+                  >
+                    <X className="w-4 h-4 text-gray-500 hover:text-shield-red-400" />
+                  </Button>
+                </Tooltip>
               </div>
             </Card>
           ))}
@@ -1794,7 +1973,10 @@ function KeyboardShortcutsHelp() {
 
   return (
     <>
-      <Tooltip content={t("alerts.shortcutsModal.tooltip")}>
+      <Tooltip
+        title="Raccourcis clavier"
+        description="Affiche la liste des raccourcis clavier pour naviguer et agir rapidement sur les alertes."
+      >
         <Button
           variant="ghost"
           size="icon"
@@ -2245,14 +2427,19 @@ export default function Alerts() {
         </div>
         <div className="flex items-center gap-2">
           <KeyboardShortcutsHelp />
-          <Button
-            variant="secondary"
-            leftIcon={<Trash2 className="w-4 h-4" />}
-            onClick={ctxClear}
-            disabled={contextAlerts.length === 0}
+          <Tooltip
+            title="Tout effacer"
+            description="Supprime toutes les alertes du flux. Cette action est irréversible."
           >
-            {t("alerts.page.clearAll")}
-          </Button>
+            <Button
+              variant="secondary"
+              leftIcon={<Trash2 className="w-4 h-4" />}
+              onClick={ctxClear}
+              disabled={contextAlerts.length === 0}
+            >
+              {t("alerts.page.clearAll")}
+            </Button>
+          </Tooltip>
         </div>
       </div>
 
@@ -2290,82 +2477,111 @@ export default function Alerts() {
                       count: selectedAlerts.size,
                     })}
                   </span>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    leftIcon={<CheckCheck className="w-4 h-4" />}
-                    onClick={handleAcknowledgeAll}
+                  <Tooltip
+                    title="Acquitter la sélection"
+                    description="Acquitte toutes les alertes actuellement sélectionnées."
                   >
-                    {t("alerts.page.acknowledgeSelected")}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    leftIcon={<Download className="w-4 h-4" />}
-                    onClick={() => {
-                      handleExport("csv");
-                    }}
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      leftIcon={<CheckCheck className="w-4 h-4" />}
+                      onClick={handleAcknowledgeAll}
+                    >
+                      {t("alerts.page.acknowledgeSelected")}
+                    </Button>
+                  </Tooltip>
+                  <Tooltip
+                    title="Exporter la sélection"
+                    description="Télécharge les alertes sélectionnées au format CSV."
                   >
-                    {t("alerts.page.export")}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    leftIcon={<MoreHorizontal className="w-4 h-4" />}
-                    onClick={() => setShowBulkActions(true)}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      leftIcon={<Download className="w-4 h-4" />}
+                      onClick={() => {
+                        handleExport("csv");
+                      }}
+                    >
+                      {t("alerts.page.export")}
+                    </Button>
+                  </Tooltip>
+                  <Tooltip
+                    title="Actions groupées"
+                    description="Ouvre le menu des actions en masse : acquittement par sévérité, tout acquitter, export JSON/CSV."
                   >
-                    {t("alerts.bulkModal.title")}
-                  </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      leftIcon={<MoreHorizontal className="w-4 h-4" />}
+                      onClick={() => setShowBulkActions(true)}
+                    >
+                      {t("alerts.bulkModal.title")}
+                    </Button>
+                  </Tooltip>
                 </>
               )}
             </div>
             <div className="flex items-center gap-2">
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() =>
-                  setSort((prev) => ({
-                    ...prev,
-                    direction: prev.direction === "asc" ? "desc" : "asc",
-                  }))
-                }
-                aria-label={
+              <Tooltip
+                title={
                   sort.direction === "asc"
-                    ? t("alerts.page.sortDescending")
-                    : t("alerts.page.sortAscending")
+                    ? "Tri décroissant"
+                    : "Tri croissant"
                 }
+                description="Inverse l'ordre de tri des alertes (croissant ↔ décroissant)."
               >
-                {sort.direction === "asc" ? (
-                  <ChevronUp className="w-5 h-5" />
-                ) : (
-                  <ChevronDown className="w-5 h-5" />
-                )}
-              </Button>
-              <Select
-                value={sort.field}
-                options={[
-                  {
-                    value: "timestamp",
-                    label: t("alerts.page.sortFields.time"),
-                  },
-                  {
-                    value: "severity",
-                    label: t("alerts.page.sortFields.severity"),
-                  },
-                  { value: "type", label: t("alerts.page.sortFields.type") },
-                  {
-                    value: "source",
-                    label: t("alerts.page.sortFields.source"),
-                  },
-                ]}
-                onChange={(e) =>
-                  setSort((prev) => ({
-                    ...prev,
-                    field: e.target.value as SortField,
-                  }))
-                }
-                className="w-36"
-              />
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() =>
+                    setSort((prev) => ({
+                      ...prev,
+                      direction: prev.direction === "asc" ? "desc" : "asc",
+                    }))
+                  }
+                  aria-label={
+                    sort.direction === "asc"
+                      ? t("alerts.page.sortDescending")
+                      : t("alerts.page.sortAscending")
+                  }
+                >
+                  {sort.direction === "asc" ? (
+                    <ChevronUp className="w-5 h-5" />
+                  ) : (
+                    <ChevronDown className="w-5 h-5" />
+                  )}
+                </Button>
+              </Tooltip>
+              <Tooltip
+                title="Champ de tri"
+                description="Choisit le champ utilisé pour trier les alertes : date, sévérité, type ou source."
+              >
+                <Select
+                  value={sort.field}
+                  options={[
+                    {
+                      value: "timestamp",
+                      label: t("alerts.page.sortFields.time"),
+                    },
+                    {
+                      value: "severity",
+                      label: t("alerts.page.sortFields.severity"),
+                    },
+                    { value: "type", label: t("alerts.page.sortFields.type") },
+                    {
+                      value: "source",
+                      label: t("alerts.page.sortFields.source"),
+                    },
+                  ]}
+                  onChange={(e) =>
+                    setSort((prev) => ({
+                      ...prev,
+                      field: e.target.value as SortField,
+                    }))
+                  }
+                  className="w-36"
+                />
+              </Tooltip>
             </div>
           </div>
 
