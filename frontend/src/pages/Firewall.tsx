@@ -24,6 +24,7 @@ import {
   WifiOff,
   Monitor,
   ShieldAlert,
+  HelpCircle,
 } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle, Badge, Input, Select, Switch, Modal, Drawer, Tooltip } from '@/components/ui'
 import { Table, type Column } from '@/components/ui/Table'
@@ -659,18 +660,22 @@ export default function Firewall() {
       key: 'action',
       header: t('firewall.table.columns.action'),
       accessor: (row) => (
-        <Badge variant={actionVariant(row.action)} size="sm">
-          {actionLabel(row.action)}
-        </Badge>
+        <Tooltip title="Action" description="Autoriser laisse passer le trafic ; Bloquer refuse le trafic correspondant à cette règle.">
+          <Badge variant={actionVariant(row.action)} size="sm">
+            {actionLabel(row.action)}
+          </Badge>
+        </Tooltip>
       ),
     },
     {
       key: 'direction',
       header: t('firewall.table.columns.direction'),
       accessor: (row) => (
-        <Badge variant="info" size="sm">
-          {directionText(row.direction)}
-        </Badge>
+        <Tooltip title="Direction" description="Sens du trafic filtré par la règle : entrant, sortant ou les deux.">
+          <Badge variant="info" size="sm">
+            {directionText(row.direction)}
+          </Badge>
+        </Tooltip>
       ),
     },
     {
@@ -683,9 +688,11 @@ export default function Firewall() {
       key: 'protocol',
       header: t('firewall.table.columns.protocol'),
       accessor: (row) => (
-        <Badge variant="neutral" size="sm" className={`border ${protocolBadgeStyle(row.protocol)}`}>
-          {row.protocol ?? 'ANY'}
-        </Badge>
+        <Tooltip title="Protocole" description="Protocole réseau concerné par la règle : TCP, UDP, ICMP ou tous (ANY).">
+          <Badge variant="neutral" size="sm" className={`border ${protocolBadgeStyle(row.protocol)}`}>
+            {row.protocol ?? 'ANY'}
+          </Badge>
+        </Tooltip>
       ),
     },
     {
@@ -698,9 +705,11 @@ export default function Firewall() {
       key: 'profile',
       header: t('firewall.table.columns.profile'),
       accessor: (row) => (
-        <Badge variant="neutral" size="sm">
-          {profileText(row.profile ?? 'all')}
-        </Badge>
+        <Tooltip title="Profil réseau" description="Profil réseau auquel la règle s'applique : tous, domaine, privé ou public.">
+          <Badge variant="neutral" size="sm">
+            {profileText(row.profile ?? 'all')}
+          </Badge>
+        </Tooltip>
       ),
     },
     {
@@ -708,7 +717,9 @@ export default function Firewall() {
       header: t('firewall.table.columns.enabled'),
       width: '80px',
       accessor: (row) => (
-        <Switch checked={row.enabled} onChange={(e) => { e.stopPropagation(); handleToggle(row.id) }} size="sm" aria-label={t('firewall.common.toggle', { name: row.name })} />
+        <Tooltip title="Activer / désactiver" description="Bascule la règle entre état actif et inactif sans la supprimer.">
+          <Switch checked={row.enabled} onChange={(e) => { e.stopPropagation(); handleToggle(row.id) }} size="sm" aria-label={t('firewall.common.toggle', { name: row.name })} />
+        </Tooltip>
       ),
     },
     {
@@ -724,6 +735,7 @@ export default function Firewall() {
       accessor: (row) => (
         <div className="flex items-center gap-1">
           {conflictCounts[row.id] && (
+          <Tooltip title="Conflits" description="Cette règle entre en conflit avec d'autres règles. Cliquez pour afficher et résoudre les conflits.">
             <Badge
               variant="warning"
               size="sm"
@@ -733,16 +745,23 @@ export default function Firewall() {
               <AlertTriangle className="w-3 h-3 mr-1" />
               {conflictCounts[row.id]}
             </Badge>
+          </Tooltip>
           )}
-          <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); setDetailRuleId(row.id) }} aria-label={t('firewall.common.viewRule')}>
-            <Eye className="w-4 h-4" />
-          </Button>
-          <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); openWizard(row) }} aria-label={t('firewall.common.editRule')}>
-            <Edit className="w-4 h-4" />
-          </Button>
-          <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); handleDelete(row.id) }} className="text-shield-red-400 hover:text-shield-red-300" aria-label={t('firewall.common.deleteRule')}>
-            <Trash2 className="w-4 h-4" />
-          </Button>
+          <Tooltip title="Voir la règle" description="Ouvre le détail de la règle : statistiques, processus associé et connexions réseau.">
+            <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); setDetailRuleId(row.id) }} aria-label={t('firewall.common.viewRule')}>
+              <Eye className="w-4 h-4" />
+            </Button>
+          </Tooltip>
+          <Tooltip title="Modifier la règle" description="Ouvre l'assistant pour mettre à jour cette règle.">
+            <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); openWizard(row) }} aria-label={t('firewall.common.editRule')}>
+              <Edit className="w-4 h-4" />
+            </Button>
+          </Tooltip>
+          <Tooltip title="Supprimer la règle" description="Supprime définitivement cette règle de pare-feu.">
+            <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); handleDelete(row.id) }} className="text-shield-red-400 hover:text-shield-red-300" aria-label={t('firewall.common.deleteRule')}>
+              <Trash2 className="w-4 h-4" />
+            </Button>
+          </Tooltip>
         </div>
       ),
     },
@@ -768,49 +787,65 @@ export default function Firewall() {
       <div className="flex flex-wrap gap-3">
         <div className="relative w-48">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
-          <Input
-            placeholder={t('firewall.filters.programPlaceholder')}
-            value={filters.program}
-            onChange={(e) => setFilters((prev) => ({ ...prev, program: e.target.value }))}
-            className="pl-10"
-          />
+          <Tooltip title="Filtrer par programme" description="Recherche une règle par nom de programme ou chemin d'exécutable (ex. chrome.exe, firefox.exe).">
+            <Input
+              placeholder={t('firewall.filters.programPlaceholder')}
+              value={filters.program}
+              onChange={(e) => setFilters((prev) => ({ ...prev, program: e.target.value }))}
+              className="pl-10"
+            />
+          </Tooltip>
         </div>
         <div className="relative w-36">
-          <Input placeholder={t('firewall.filters.portPlaceholder')} value={filters.port} onChange={(e) => setFilters((prev) => ({ ...prev, port: e.target.value }))} />
+          <Tooltip title="Filtrer par port" description="Affiche uniquement les règles utilisant ce port local ou distant (ex. 80, 443, 3389).">
+            <Input placeholder={t('firewall.filters.portPlaceholder')} value={filters.port} onChange={(e) => setFilters((prev) => ({ ...prev, port: e.target.value }))} />
+          </Tooltip>
         </div>
-        <Select
-          placeholder={t('firewall.filters.action')}
-          options={[
-            { value: 'all', label: t('firewall.filters.actionOptions.all') },
-            { value: 'allow', label: t('firewall.filters.actionOptions.allow') },
-            { value: 'block', label: t('firewall.filters.actionOptions.block') },
-            { value: 'monitor', label: t('firewall.filters.actionOptions.monitor') },
-          ]}
-          value={filters.action}
-          onChange={(e) => setFilters((prev) => ({ ...prev, action: e.target.value }))}
-          className="w-36"
-        />
-        <Select
-          placeholder={t('firewall.filters.direction')}
-          options={[
-            { value: 'all', label: t('firewall.filters.directionOptions.all') },
-            { value: 'inbound', label: t('firewall.filters.directionOptions.inbound') },
-            { value: 'outbound', label: t('firewall.filters.directionOptions.outbound') },
-            { value: 'both', label: t('firewall.filters.directionOptions.both') },
-          ]}
-          value={filters.direction}
-          onChange={(e) => setFilters((prev) => ({ ...prev, direction: e.target.value }))}
-          className="w-36"
-        />
+        <Tooltip title="Filtrer par action" description="Affiche uniquement les règles Autoriser, Bloquer ou Surveiller.">
+          <Select
+            placeholder={t('firewall.filters.action')}
+            options={[
+              { value: 'all', label: t('firewall.filters.actionOptions.all') },
+              { value: 'allow', label: t('firewall.filters.actionOptions.allow') },
+              { value: 'block', label: t('firewall.filters.actionOptions.block') },
+              { value: 'monitor', label: t('firewall.filters.actionOptions.monitor') },
+            ]}
+            value={filters.action}
+            onChange={(e) => setFilters((prev) => ({ ...prev, action: e.target.value }))}
+            className="w-36"
+          />
+        </Tooltip>
+        <Tooltip title="Filtrer par direction" description="Affiche uniquement les règles entrantes, sortantes ou les deux.">
+          <Select
+            placeholder={t('firewall.filters.direction')}
+            options={[
+              { value: 'all', label: t('firewall.filters.directionOptions.all') },
+              { value: 'inbound', label: t('firewall.filters.directionOptions.inbound') },
+              { value: 'outbound', label: t('firewall.filters.directionOptions.outbound') },
+              { value: 'both', label: t('firewall.filters.directionOptions.both') },
+            ]}
+            value={filters.direction}
+            onChange={(e) => setFilters((prev) => ({ ...prev, direction: e.target.value }))}
+            className="w-36"
+          />
+        </Tooltip>
       </div>
       <div className="flex items-center gap-3">
-        <Switch label={t('firewall.filters.onlyBouclier')} checked={showBouclierOnly} onChange={() => setShowBouclierOnly((v) => !v)} size="sm" />
+        <Tooltip title="Règles Bouclier uniquement" description="Affiche seulement les règles dont le nom commence par Bouclier_ (générées par l'application).">
+          <Switch label={t('firewall.filters.onlyBouclier')} checked={showBouclierOnly} onChange={() => setShowBouclierOnly((v) => !v)} size="sm" />
+        </Tooltip>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={() => exportRules('csv')} leftIcon={<Download className="w-3 h-3" />}>{t('firewall.filters.exportCsv')}</Button>
-          <Button variant="outline" size="sm" onClick={() => exportRules('json')} leftIcon={<FileText className="w-3 h-3" />}>{t('firewall.filters.exportJson')}</Button>
-          <Button variant="ghost" size="icon" onClick={() => document.getElementById('import-input')?.click()} aria-label={t('firewall.filters.import')}>
-            <Upload className="w-4 h-4" />
-          </Button>
+          <Tooltip title="Exporter CSV" description="Télécharge la liste des règles au format CSV (firewall-rules.csv).">
+            <Button variant="outline" size="sm" onClick={() => exportRules('csv')} leftIcon={<Download className="w-3 h-3" />}>{t('firewall.filters.exportCsv')}</Button>
+          </Tooltip>
+          <Tooltip title="Exporter JSON" description="Télécharge la liste des règles au format JSON (firewall-rules.json).">
+            <Button variant="outline" size="sm" onClick={() => exportRules('json')} leftIcon={<FileText className="w-3 h-3" />}>{t('firewall.filters.exportJson')}</Button>
+          </Tooltip>
+          <Tooltip title="Importer des règles" description="Importe des règles depuis un fichier .json ou .csv.">
+            <Button variant="ghost" size="icon" onClick={() => document.getElementById('import-input')?.click()} aria-label={t('firewall.filters.import')}>
+              <Upload className="w-4 h-4" />
+            </Button>
+          </Tooltip>
           <input id="import-input" type="file" accept=".json,.csv" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleImport(f) }} />
         </div>
       </div>
@@ -824,10 +859,18 @@ export default function Firewall() {
         <span className="font-medium text-white">{t('firewall.bulk.selected', { count: selectedIds.size })}</span>
       </div>
       <div className="flex gap-2">
-        <Button size="sm" onClick={() => handleBulk('enable')}>{t('firewall.bulk.enable')}</Button>
-        <Button size="sm" variant="outline" onClick={() => handleBulk('disable')}>{t('firewall.bulk.disable')}</Button>
-        <Button size="sm" variant="danger" onClick={() => handleBulk('delete')}>{t('firewall.bulk.delete')}</Button>
-        <Button size="sm" variant="ghost" onClick={() => setSelectedIds(new Set())}>{t('firewall.bulk.clear')}</Button>
+        <Tooltip title="Activer la sélection" description="Passe les règles sélectionnées en état actif.">
+          <Button size="sm" onClick={() => handleBulk('enable')}>{t('firewall.bulk.enable')}</Button>
+        </Tooltip>
+        <Tooltip title="Désactiver la sélection" description="Passe les règles sélectionnées en état inactif.">
+          <Button size="sm" variant="outline" onClick={() => handleBulk('disable')}>{t('firewall.bulk.disable')}</Button>
+        </Tooltip>
+        <Tooltip title="Supprimer la sélection" description="Supprime définitivement les règles sélectionnées.">
+          <Button size="sm" variant="danger" onClick={() => handleBulk('delete')}>{t('firewall.bulk.delete')}</Button>
+        </Tooltip>
+        <Tooltip title="Effacer la sélection" description="Désélectionne toutes les règles.">
+          <Button size="sm" variant="ghost" onClick={() => setSelectedIds(new Set())}>{t('firewall.bulk.clear')}</Button>
+        </Tooltip>
       </div>
     </Card>
   )
@@ -835,7 +878,12 @@ export default function Firewall() {
   const templatesPanel = () => (
     <Card variant="glass" padding="md" className="space-y-3">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-white flex items-center gap-2"><FileText className="w-4 h-4" /> {t('firewall.templates.panelTitle')}</h3>
+        <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+          <FileText className="w-4 h-4" /> {t('firewall.templates.panelTitle')}
+          <Tooltip title="Modèles de règles" description="Règles pré-configurées pour les cas courants (navigateur, email, jeux, bureau à distance, partage de fichiers, DNS). Cliquez sur 'Utiliser' pour ouvrir l'assistant avec le modèle pré-rempli.">
+            <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help ml-1" />
+          </Tooltip>
+        </h3>
         <p className="text-xs text-gray-500">{t('firewall.templates.subtitle')}</p>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
@@ -876,7 +924,7 @@ export default function Firewall() {
                   <h4 className="text-sm font-medium text-white">{templateName(tpl.id)}</h4>
                   <p className="text-xs text-gray-400">{templateDescription(tpl.id)}</p>
                 </div>
-                {conflict.length > 0 && <Badge variant="warning" size="sm"><AlertTriangle className="w-3 h-3 mr-1"/>{conflict.length}</Badge>}
+                {conflict.length > 0 && <Tooltip title="Conflits détectés" description="Ce modèle entre en conflit avec des règles existantes. Utilisez le résolveur de conflits pour les corriger."><Badge variant="warning" size="sm"><AlertTriangle className="w-3 h-3 mr-1"/>{conflict.length}</Badge></Tooltip>}
               </div>
               <div className="flex flex-wrap gap-1 mb-3">
                 {tpl.programs.map((p) => (
@@ -888,9 +936,11 @@ export default function Firewall() {
                 <span>{actionLabel(tpl.action)} · {directionText(tpl.direction)}</span>
                 <span>{tpl.protocol} {tpl.port ? `· ${tpl.port}` : t('firewall.templates.anyPort')} · {profileText(tpl.profile)}</span>
               </div>
-              <Button size="sm" fullWidth onClick={apply}>
-                {t('firewall.templates.use')} <ArrowRightIcon />
-              </Button>
+              <Tooltip title="Utiliser ce modèle" description="Ouvre l'assistant avec ce modèle pré-rempli. Vous pourrez modifier le programme, les ports et le profil avant de créer la règle.">
+                <Button size="sm" fullWidth onClick={apply}>
+                  {t('firewall.templates.use')} <ArrowRightIcon />
+                </Button>
+              </Tooltip>
             </motion.div>
           )
         })}
@@ -962,6 +1012,9 @@ export default function Firewall() {
             <h1 className="text-2xl font-bold text-white flex items-center gap-2">
               <Shield className="w-6 h-6 text-shield-blue-400" />
               {t('firewall.header.title')}
+              <Tooltip title="Pare-feu" description="Gérez les règles de pare-feu pour filtrer le trafic réseau entrant et sortant de vos machines.">
+                <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+              </Tooltip>
             </h1>
             <p className="text-sm text-gray-400">{t('firewall.header.subtitle')}</p>
           </div>
@@ -971,18 +1024,27 @@ export default function Firewall() {
                 {wsConnected ? t('firewall.header.live') : t('firewall.header.offline')}
               </Badge>
             </Tooltip>
-            <Button size="sm" onClick={() => { try { fetchData() } catch {} }} disabled={saving} leftIcon={<RefreshCw className="w-4 h-4" />}>
-              {t('firewall.header.refresh')}
-            </Button>
-            <Button leftIcon={<Plus className="w-4 h-4" />} onClick={() => openWizard()}>
-              {t('firewall.header.newRule')}
-            </Button>
+            <Tooltip title="Actualiser" description="Recharge la liste des règles et l'état du pare-feu depuis le serveur.">
+              <Button size="sm" onClick={() => { try { fetchData() } catch {} }} disabled={saving} leftIcon={<RefreshCw className="w-4 h-4" />}>
+                {t('firewall.header.refresh')}
+              </Button>
+            </Tooltip>
+            <Tooltip title="Nouvelle règle" description="Ouvre l'assistant de création de règle (programme, action, direction, ports, profil réseau).">
+              <Button leftIcon={<Plus className="w-4 h-4" />} onClick={() => openWizard()}>
+                {t('firewall.header.newRule')}
+              </Button>
+            </Tooltip>
           </div>
         </div>
 
         <Card variant="glass" padding="md" className="mb-6">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2"><Clock className="w-4 h-4" /> {t('firewall.stats.title')}</CardTitle>
+            <CardTitle className="flex items-center gap-2">
+              <Clock className="w-4 h-4" /> {t('firewall.stats.title')}
+              <Tooltip title="Statistiques" description="Nombre total de règles, règles autorisées/bloquées, règles actives et règles récemment modifiées.">
+                <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help ml-1" />
+              </Tooltip>
+            </CardTitle>
           </CardHeader>
           <CardContent className="pt-0">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
@@ -993,7 +1055,11 @@ export default function Firewall() {
             </div>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <div className="glass rounded-xl p-3 border border-border-dark/50">
-                <h4 className="text-xs font-semibold text-gray-400 uppercase mb-2">{t('firewall.stats.byDirection')}</h4>
+                <h4 className="text-xs font-semibold text-gray-400 uppercase mb-2 flex items-center gap-1">{t('firewall.stats.byDirection')}
+                  <Tooltip title="Répartition par direction" description="Nombre de règles par sens du trafic : entrant, sortant ou les deux.">
+                    <HelpCircle className="w-3 h-3 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+                  </Tooltip>
+                </h4>
                 <div className="space-y-1.5">
                   {['inbound', 'outbound', 'both'].map((d) => (
                     <div key={d} className="flex items-center justify-between text-sm">
@@ -1004,7 +1070,11 @@ export default function Firewall() {
                 </div>
               </div>
               <div className="glass rounded-xl p-3 border border-border-dark/50">
-                <h4 className="text-xs font-semibold text-gray-400 uppercase mb-2">{t('firewall.stats.byProfile')}</h4>
+                <h4 className="text-xs font-semibold text-gray-400 uppercase mb-2 flex items-center gap-1">{t('firewall.stats.byProfile')}
+                  <Tooltip title="Répartition par profil réseau" description="Nombre de règles par profil réseau : tous, domaine, privé ou public.">
+                    <HelpCircle className="w-3 h-3 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+                  </Tooltip>
+                </h4>
                 <div className="space-y-1.5">
                   {['all', 'domain', 'private', 'public'].map((p) => (
                     <div key={p} className="flex items-center justify-between text-sm">
@@ -1016,7 +1086,11 @@ export default function Firewall() {
               </div>
             </div>
             <div className="mt-4 glass rounded-xl p-3 border border-border-dark/50">
-              <h4 className="text-xs font-semibold text-gray-400 uppercase mb-2">{t('firewall.stats.recentlyModified')}</h4>
+              <h4 className="text-xs font-semibold text-gray-400 uppercase mb-2 flex items-center gap-1">{t('firewall.stats.recentlyModified')}
+                <Tooltip title="Règles récentes" description="Dernières règles mises à jour, avec leur action, leur nom et la date de modification.">
+                  <HelpCircle className="w-3 h-3 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+                </Tooltip>
+              </h4>
               <div className="space-y-1">
                 {stats.recentlyModified.map((r) => (
                   <div key={r.id} className="flex items-center justify-between text-sm">
@@ -1059,12 +1133,17 @@ export default function Firewall() {
 
         <div className="mt-6 flex items-center gap-3">
           <Card variant="glass" padding="sm" className="flex-1">
-            <h3 className="text-xs font-semibold text-gray-400 uppercase mb-2">{t('firewall.templates.title')}</h3>
+            <h3 className="text-xs font-semibold text-gray-400 uppercase mb-2 flex items-center gap-1">{t('firewall.templates.title')}
+              <Tooltip title="Modèles rapides" description="Appliquez un modèle de règle courant en un clic pour créer une règle pré-configurée.">
+                <HelpCircle className="w-3 h-3 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+              </Tooltip>
+            </h3>
             <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
               {RULE_TEMPLATES.map((tpl) => (
-                <motion.button
-                  key={tpl.id}
-                  whileTap={{ scale: 0.95 }}
+                <Tooltip title="Modèle de règle rapide" description="Applique ce modèle pré-configuré pour créer une règle en un clic. Vous pourrez adapter le programme, les ports et le profil avant de l'enregistrer.">
+                  <motion.button
+                    key={tpl.id}
+                    whileTap={{ scale: 0.95 }}
                   onClick={() => openWizard(mapWizardToRule({
                     name: `Bouclier_${templateName(tpl.id)}`,
                     description: templateDescription(tpl.id),
@@ -1084,16 +1163,27 @@ export default function Firewall() {
                   </div>
                   <span className="text-xs font-medium text-white">{templateName(tpl.id)}</span>
                   <span className="text-[10px] text-gray-500">{tpl.protocol} {tpl.port}</span>
-                </motion.button>
+                  </motion.button>
+                </Tooltip>
               ))}
             </div>
           </Card>
           <Card variant="glass" padding="sm" className="w-64">
-            <h3 className="text-xs font-semibold text-gray-400 uppercase mb-2">{t('firewall.quickActions.title')}</h3>
+            <h3 className="text-xs font-semibold text-gray-400 uppercase mb-2 flex items-center gap-1">{t('firewall.quickActions.title')}
+              <Tooltip title="Actions rapides" description="Créer une règle ou exporter l'ensemble des règles au format JSON ou CSV.">
+                <HelpCircle className="w-3 h-3 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+              </Tooltip>
+            </h3>
             <div className="space-y-2">
-              <Button size="sm" fullWidth variant="outline" onClick={() => setWizardOpen(true)} leftIcon={<Plus className="w-3 h-3" />}>{t('firewall.quickActions.createRule')}</Button>
-              <Button size="sm" fullWidth variant="outline" onClick={() => exportRules('json')} leftIcon={<Download className="w-3 h-3" />}>{t('firewall.quickActions.exportAllJson')}</Button>
-              <Button size="sm" fullWidth variant="outline" onClick={() => exportRules('csv')} leftIcon={<Download className="w-3 h-3" />}>{t('firewall.quickActions.exportAllCsv')}</Button>
+              <Tooltip title="Créer une règle" description="Ouvre l'assistant pour créer une nouvelle règle de pare-feu.">
+                <Button size="sm" fullWidth variant="outline" onClick={() => setWizardOpen(true)} leftIcon={<Plus className="w-3 h-3" />}>{t('firewall.quickActions.createRule')}</Button>
+              </Tooltip>
+              <Tooltip title="Exporter tout (JSON)" description="Télécharge toutes les règles au format JSON (firewall-rules.json).">
+                <Button size="sm" fullWidth variant="outline" onClick={() => exportRules('json')} leftIcon={<Download className="w-3 h-3" />}>{t('firewall.quickActions.exportAllJson')}</Button>
+              </Tooltip>
+              <Tooltip title="Exporter tout (CSV)" description="Télécharge toutes les règles au format CSV (firewall-rules.csv).">
+                <Button size="sm" fullWidth variant="outline" onClick={() => exportRules('csv')} leftIcon={<Download className="w-3 h-3" />}>{t('firewall.quickActions.exportAllCsv')}</Button>
+              </Tooltip>
             </div>
           </Card>
         </div>
@@ -1130,7 +1220,9 @@ export default function Firewall() {
                   <div className="space-y-3">
                     <div className="flex items-center gap-2 mb-1">
                       <Input label={t('firewall.wizard.step1.programPath')} value={wizardData.programPath} onChange={(e) => setWizardField('programPath', e.target.value)} error={wizardErrors.programPath} />
-                      <Button size="sm" onClick={() => document.getElementById('browse-input')?.click()}>{t('firewall.common.browse')}</Button>
+                      <Tooltip title="Parcourir" description="Sélectionnez un fichier exécutable (.exe) pour ce programme.">
+                        <Button size="sm" onClick={() => document.getElementById('browse-input')?.click()}>{t('firewall.common.browse')}</Button>
+                      </Tooltip>
                       <input id="browse-input" type="file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) setWizardField('programPath', `C:\\Program Files\\${f.name}`) }} />
                     </div>
                     <Input label={t('firewall.wizard.step1.programName')} value={wizardData.programName} onChange={(e) => setWizardField('programName', e.target.value)} disabled />
@@ -1139,10 +1231,12 @@ export default function Firewall() {
                       <Input placeholder={t('firewall.common.searchProcesses')} value="" onChange={() => {}} />
                       <div className="max-h-48 overflow-y-auto space-y-1">
                         {RUNNING_PROCESSES.map((proc) => (
-                          <Button key={proc.pid} variant="ghost" size="sm" fullWidth className="text-left text-sm text-gray-300 hover:text-white hover:bg-white/5" onClick={() => selectProcess(proc)}>
+                          <Tooltip title="Sélectionner ce programme" description="Renseigne le chemin et le nom du programme dans l'assistant.">
+                            <Button key={proc.pid} variant="ghost" size="sm" fullWidth className="text-left text-sm text-gray-300 hover:text-white hover:bg-white/5" onClick={() => selectProcess(proc)}>
                             <span className="w-20 shrink-0 font-mono text-xs text-gray-500">{proc.name}</span>
                             <span className="flex-1 truncate">{proc.path}</span>
                           </Button>
+                        </Tooltip>
                         ))}
                       </div>
                     </div>
@@ -1155,15 +1249,17 @@ export default function Firewall() {
                 <>
                   <div className="grid grid-cols-2 gap-4">
                     {['allow', 'block'].map((action) => (
-                      <Button
-                        key={action}
-                        onClick={() => setWizardField('action', action)}
+                      <Tooltip title="Action de la règle" description="Autoriser laisse passer le trafic ; Bloquer refuse le trafic correspondant à cette règle.">
+                        <Button
+                          key={action}
+                          onClick={() => setWizardField('action', action)}
                         className={clsxButton('flex items-center justify-center gap-2 p-4 rounded-xl text-white border text-sm font-medium', wizardData.action === action)}
                         disabled={saving}
                       >
                         {action === 'allow' ? <ShieldCheck className="w-5 h-5" /> : <AlertTriangle className="w-5 h-5" />}
                         <span>{actionLabel(action)}</span>
                       </Button>
+                      </Tooltip>
                     ))}
                   </div>
                   <p className="text-xs text-gray-500 mt-3">{t('firewall.wizard.step2.description')}</p>
@@ -1175,9 +1271,10 @@ export default function Firewall() {
                 <>
                   <div className="grid grid-cols-3 gap-4">
                     {['inbound', 'outbound', 'both'].map((direction) => (
-                      <Button
-                        key={direction}
-                        onClick={() => setWizardField('direction', direction)}
+                      <Tooltip title="Direction du trafic" description="Entrant : trafic vers cet ordinateur ; Sortant : trafic vers le réseau ; Les deux : les deux sens.">
+                        <Button
+                          key={direction}
+                          onClick={() => setWizardField('direction', direction)}
                         className={clsxButton('flex flex-col items-center justify-center gap-2 p-4 rounded-xl text-white border text-sm font-medium', wizardData.direction === direction)}
                         disabled={saving}
                       >
@@ -1186,6 +1283,7 @@ export default function Firewall() {
                         </div>
                         <span>{directionText(direction)}</span>
                       </Button>
+                      </Tooltip>
                     ))}
                   </div>
                   <p className="text-xs text-gray-500 mt-3">{t('firewall.wizard.step3.description')}</p>
@@ -1197,15 +1295,17 @@ export default function Firewall() {
                 <div className="space-y-4">
                   <div className="grid grid-cols-3 gap-3">
                     {['ANY', 'TCP', 'UDP'].map((protocol) => (
-                      <Button
-                        key={protocol}
-                        onClick={() => setWizardField('protocol', protocol as 'TCP' | 'UDP' | 'ANY')}
+                      <Tooltip title="Protocole réseau" description="ANY : tous les protocoles ; TCP : orienté connexion (web, email) ; UDP : sans connexion (streaming, jeux, VoIP).">
+                        <Button
+                          key={protocol}
+                          onClick={() => setWizardField('protocol', protocol as 'TCP' | 'UDP' | 'ANY')}
                         className={clsxButton('flex items-center justify-center gap-2 p-4 rounded-xl text-white border text-sm font-medium', wizardData.protocol === protocol)}
                         disabled={saving}
                       >
                         {protocol === 'ANY' ? <Link className="w-5 h-5" /> : protocol === 'TCP' ? <Monitor className="w-5 h-5" /> : <WifiOff className="w-5 h-5" />}
                         <span>{protocol === 'ANY' ? t('firewall.wizard.step4.any') : protocol === 'TCP' ? t('firewall.wizard.step4.tcp') : t('firewall.wizard.step4.udp')}</span>
                       </Button>
+                      </Tooltip>
                     ))}
                   </div>
                   <Input
@@ -1226,15 +1326,17 @@ export default function Firewall() {
                 <>
                   <div className="grid grid-cols-4 gap-3">
                     {['all', 'domain', 'private', 'public'].map((profile) => (
-                      <Button
-                        key={profile}
-                        onClick={() => setWizardField('profile', profile as 'domain' | 'private' | 'public' | 'all')}
+                      <Tooltip title="Profil réseau" description="Tous : domaine, privé et public ; Domaine : réseau d'entreprise ; Privé : maison/bureau ; Public : wifi invité, aéroport.">
+                        <Button
+                          key={profile}
+                          onClick={() => setWizardField('profile', profile as 'domain' | 'private' | 'public' | 'all')}
                         className={clsxButton('flex flex-col items-center justify-center gap-2 p-4 rounded-xl text-white border text-sm font-medium', wizardData.profile === profile)}
                         disabled={saving}
                       >
                         <Shield className="w-5 h-5" />
                         <span>{profileText(profile)}</span>
                       </Button>
+                      </Tooltip>
                     ))}
                   </div>
                   <p className="text-xs text-gray-500 mt-3">{t('firewall.wizard.step5.description')}</p>
@@ -1268,13 +1370,19 @@ export default function Firewall() {
                 {wizardErrors.port && <span className="text-shield-red-400"><AlertTriangle className="w-3 h-3 mr-1" />{wizardErrors.port}</span>}
               </div>
               <div className="flex items-center gap-3">
-                <Button variant="secondary" size="sm" onClick={goPrev} disabled={wizardStep === 1 || saving}>{t('firewall.wizard.step6.back')}</Button>
+                <Tooltip title="Précédent" description="Revient à l'étape précédente de l'assistant.">
+                  <Button variant="secondary" size="sm" onClick={goPrev} disabled={wizardStep === 1 || saving}>{t('firewall.wizard.step6.back')}</Button>
+                </Tooltip>
                 {wizardStep === 6 ? (
+                <Tooltip title="Enregistrer la règle" description="Crée ou met à jour la règle et l'ajoute à la liste du pare-feu.">
                   <Button onClick={handleSubmitWizard} loading={saving} disabled={saving}>{editingRule ? t('firewall.wizard.step6.update') : t('firewall.wizard.step6.create')}</Button>
+                </Tooltip>
                 ) : (
+                <Tooltip title="Suivant" description="Passe à l'étape suivante de l'assistant.">
                   <Button variant="secondary" size="sm" onClick={goNext} disabled={wizardStep === 6 || saving}>
                     {t('firewall.common.next')} <ChevronRight className="w-3 h-3 ml-1" />
                   </Button>
+                </Tooltip>
                 )}
               </div>
             </div>
@@ -1289,11 +1397,15 @@ export default function Firewall() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="glass rounded-xl p-3 border border-border-dark/50">
                   <p className="text-xs text-gray-500">{t('firewall.detail.action')}</p>
-                  <Badge variant={actionVariant(detailRule.action)} className="mt-1">{actionLabel(detailRule.action)}</Badge>
+                  <Tooltip title="Action" description="Autoriser laisse passer le trafic ; Bloquer le refuse.">
+                    <Badge variant={actionVariant(detailRule.action)} className="mt-1">{actionLabel(detailRule.action)}</Badge>
+                  </Tooltip>
                 </div>
                 <div className="glass rounded-xl p-3 border border-border-dark/50">
                   <p className="text-xs text-gray-500">{t('firewall.detail.direction')}</p>
-                  <Badge variant="info" className="mt-1">{directionText(detailRule.direction)}</Badge>
+                  <Tooltip title="Direction" description="Sens du trafic : entrant, sortant ou les deux.">
+                    <Badge variant="info" className="mt-1">{directionText(detailRule.direction)}</Badge>
+                  </Tooltip>
                 </div>
                 <div className="glass rounded-xl p-3 border border-border-dark/50">
                   <p className="text-xs text-gray-500">{t('firewall.detail.protocol')}</p>
@@ -1305,7 +1417,9 @@ export default function Firewall() {
                 </div>
                 <div className="glass rounded-xl p-3 border border-border-dark/50">
                   <p className="text-xs text-gray-500">{t('firewall.detail.profile')}</p>
-                  <Badge variant="neutral" className="mt-1">{profileText(detailRule.profile ?? 'all')}</Badge>
+                  <Tooltip title="Profil réseau" description="Profil réseau auquel la règle s'applique.">
+                    <Badge variant="neutral" className="mt-1">{profileText(detailRule.profile ?? 'all')}</Badge>
+                  </Tooltip>
                 </div>
                 <div className="glass rounded-xl p-3 border border-border-dark/50">
                   <p className="text-xs text-gray-500">{t('firewall.detail.program')}</p>
@@ -1340,11 +1454,17 @@ export default function Firewall() {
               {relatedConnections}
 
               <div className="pt-4 border-t border-border-dark/50 flex items-center justify-between gap-3">
-                <Button variant="ghost" size="sm" onClick={() => { openWizard(detailRule); setDetailRuleId(null) }} leftIcon={<Edit className="w-3 h-3" />}>{t('firewall.common.editRule')}</Button>
-                <Button size="sm" onClick={() => handleToggle(detailRule.id)} disabled={saving}>
-                  {detailRule.enabled ? t('firewall.common.disable') : t('firewall.common.enable')}
-                </Button>
-                <Button variant="danger" size="sm" onClick={() => { setDetailRuleId(null); handleDelete(detailRule.id) }} disabled={saving}>{t('firewall.common.delete')}</Button>
+                <Tooltip title="Modifier la règle" description="Ouvre l'assistant pour mettre à jour cette règle.">
+                  <Button variant="ghost" size="sm" onClick={() => { openWizard(detailRule); setDetailRuleId(null) }} leftIcon={<Edit className="w-3 h-3" />}>{t('firewall.common.editRule')}</Button>
+                </Tooltip>
+                <Tooltip title="Activer / désactiver" description="Bascule la règle entre état actif et inactif.">
+                  <Button size="sm" onClick={() => handleToggle(detailRule.id)} disabled={saving}>
+                    {detailRule.enabled ? t('firewall.common.disable') : t('firewall.common.enable')}
+                  </Button>
+                </Tooltip>
+                <Tooltip title="Supprimer" description="Supprime définitivement cette règle de pare-feu.">
+                  <Button variant="danger" size="sm" onClick={() => { setDetailRuleId(null); handleDelete(detailRule.id) }} disabled={saving}>{t('firewall.common.delete')}</Button>
+                </Tooltip>
               </div>
             </div>
           </Drawer>
@@ -1377,7 +1497,8 @@ export default function Firewall() {
                         <span className="text-xs text-gray-500 truncate">{c.processPath ?? t('firewall.common.any')}</span>
                       </div>
                     </div>
-                    <Button variant="danger" size="sm" onClick={() => {
+                    <Tooltip title="Désactiver la règle en conflit" description="Désactive cette règle pour résoudre le conflit avec une autre règle.">
+                      <Button variant="danger" size="sm" onClick={() => {
                       updateRule({ ...c, enabled: false, updatedAt: new Date() } as FirewallRule)
                       setSaving(true)
                       put(API_ENDPOINTS.firewallRule(c.id), { enabled: false } as RuleCreatePayload).catch(() => {
@@ -1385,6 +1506,7 @@ export default function Firewall() {
                         toastError(t('firewall.conflict.disableFailed'))
                       }).finally(() => setSaving(false))
                     }}>{t('firewall.common.disable')}</Button>
+                    </Tooltip>
                   </Card>
                 ))}
               </div>
@@ -1393,8 +1515,12 @@ export default function Firewall() {
                 <p className="text-xs text-gray-500">{t('firewall.conflict.autoResolveHint')}</p>
               </div>
               <div className="pt-4 border-t border-border-dark/50 flex items-center justify-end gap-3">
-                <Button variant="secondary" onClick={() => setResolverRuleId(null)}>{t('firewall.common.close')}</Button>
-                <Button onClick={() => { setResolverRuleId(null) }}>{t('firewall.common.applyChanges')}</Button>
+                <Tooltip title="Fermer" description="Ferme le gestionnaire de conflits sans appliquer de modification.">
+                  <Button variant="secondary" onClick={() => setResolverRuleId(null)}>{t('firewall.common.close')}</Button>
+                </Tooltip>
+                <Tooltip title="Appliquer les modifications" description="Enregistre les modifications apportées aux règles en conflit.">
+                  <Button onClick={() => { setResolverRuleId(null) }}>{t('firewall.common.applyChanges')}</Button>
+                </Tooltip>
               </div>
             </div>
           </Modal>
