@@ -29,6 +29,7 @@ import { ParticleNetwork } from '@/components/ui/ParticleNetwork'
 import { AnimatedCounter } from '@/components/ui/AnimatedCounter'
 import { Reveal } from '@/components/ui/Reveal'
 import { Tooltip } from '@/components/ui/Tooltip'
+import { Modal } from '@/components/ui/Modal'
 import { useConnections, useAlerts, useQuarantine, useStats, useConfig, useApp } from '@/context/AppContext'
 import { useWebSocket } from '@/context/WebSocketContext'
 import { useTheme } from '@/context/ThemeContext'
@@ -333,6 +334,7 @@ interface StatCardProps {
   trend?: { label: string; up: boolean }
   sparklineData?: number[]
   helpKey?: string
+  onClick?: () => void
 }
 
 function StatCard({
@@ -345,6 +347,7 @@ function StatCard({
   trend,
   sparklineData,
   helpKey,
+  onClick,
 }: StatCardProps) {
   const isBlue = accent.includes('blue')
   const { t } = useTranslation()
@@ -356,6 +359,8 @@ function StatCard({
       animate="show"
       whileHover={{ y: -6 }}
       transition={{ type: 'spring', stiffness: 300, damping: 25 }}
+      onClick={onClick}
+      className={onClick ? 'cursor-pointer' : ''}
     >
       <GradientBorderCard gradient="from-shield-blue-500/40 via-transparent to-shield-purple-500/40">
         <div className="flex items-start justify-between">
@@ -1034,6 +1039,7 @@ export default function Dashboard() {
   const { t } = useTranslation()
 
   const [refreshInterval, setRefreshInterval] = useState<number | null>(null)
+  const [selectedCard, setSelectedCard] = useState<string | null>(null)
 
   const intervalMs = config?.general?.updateInterval ?? 5000
   const showParticles = config?.appearance?.showParticles ?? true
@@ -1142,6 +1148,7 @@ export default function Dashboard() {
             trend={{ label: `${blockedConnections} {t('dashboard.stats.blocked')}`, up: blockedConnections === 0 }}
             sparklineData={sparklineData}
             helpKey="dashboard.stats.totalConnections"
+            onClick={() => setSelectedCard('totalConnections')}
           />
           <StatCard
             title={t('dashboard.stats.bandwidthInOut')}
@@ -1153,6 +1160,7 @@ export default function Dashboard() {
             trend={{ label: `↑ ${upRate}`, up: true }}
             sparklineData={sparklineData}
             helpKey="dashboard.stats.bandwidthInOut"
+            onClick={() => setSelectedCard('bandwidth')}
           />
           <StatCard
             title={t('dashboard.stats.activeAlerts')}
@@ -1166,6 +1174,7 @@ export default function Dashboard() {
               up: criticalAlerts === 0,
             }}
             helpKey="dashboard.stats.activeAlerts"
+            onClick={() => setSelectedCard('alerts')}
           />
           <StatCard
             title={t('dashboard.stats.quarantinedItems')}
@@ -1176,6 +1185,7 @@ export default function Dashboard() {
             hint={`${lockedQuarantine} {t('dashboard.stats.locked')}`}
             trend={{ label: t('dashboard.stats.threatsIsolated'), up: true }}
             helpKey="dashboard.stats.quarantinedItems"
+            onClick={() => setSelectedCard('quarantine')}
           />
         </motion.div>
 
@@ -1223,7 +1233,24 @@ export default function Dashboard() {
           </div>
           <ThemeToggleButton />
         </Reveal>
+
+        {selectedCard && (
+          <Modal isOpen={true} onClose={() => setSelectedCard(null)} title={selectedCard}>
+            <div className="text-sm text-gray-300 space-y-2">
+              {selectedCard === 'bandwidth' && (
+                <>
+                  <p>Utilisation de la bande passante sur les 60 dernières minutes :</p>
+                  <p>↓ {downRate} / ↑ {upRate}</p>
+                  <p>Pic descendant : {Math.max(0, ...bandwidthHistory.map(d => d.down)).toFixed(0)} B/s</p>
+                  <p>Pic montant : {Math.max(0, ...bandwidthHistory.map(d => d.up)).toFixed(0)} B/s</p>
+                </>
+              )}
+              {selectedCard !== 'bandwidth' && <p>Détails de la carte {selectedCard}</p>}
+            </div>
+          </Modal>
+        )}
       </div>
     </div>
   )
 }
+
