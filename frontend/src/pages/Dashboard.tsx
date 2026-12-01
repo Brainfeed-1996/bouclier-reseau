@@ -28,7 +28,7 @@ import { AreaChartComponent, BarChartComponent, PieChartComponent } from '@/comp
 import { ParticleNetwork } from '@/components/ui/ParticleNetwork'
 import { AnimatedCounter } from '@/components/ui/AnimatedCounter'
 import { Reveal } from '@/components/ui/Reveal'
-import { HelpTooltip } from '@/components/ui/HelpTooltip'
+import { Tooltip } from '@/components/ui/Tooltip'
 import { useConnections, useAlerts, useQuarantine, useStats, useConfig, useApp } from '@/context/AppContext'
 import { useWebSocket } from '@/context/WebSocketContext'
 import { useTheme } from '@/context/ThemeContext'
@@ -332,6 +332,7 @@ interface StatCardProps {
   hint: string
   trend?: { label: string; up: boolean }
   sparklineData?: number[]
+  helpKey?: string
 }
 
 function StatCard({
@@ -343,8 +344,10 @@ function StatCard({
   hint,
   trend,
   sparklineData,
+  helpKey,
 }: StatCardProps) {
   const isBlue = accent.includes('blue')
+  const { t } = useTranslation()
 
   return (
     <motion.div
@@ -359,27 +362,46 @@ function StatCard({
           <div className="w-10 h-10 rounded-xl flex items-center justify-center text-shield-blue-400 bg-shield-blue-500/10 border border-shield-blue-500/20">
             {icon}
           </div>
-          <div className="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center">
-            <ArrowUpRight className="w-4 h-4 text-gray-400" />
-          </div>
+          {helpKey && (
+            <Tooltip title="En savoir plus" description="Affiche des informations détaillées sur cette carte et sur la manière d'interpréter la valeur affichée." position="top" delay={300}>
+              <div className="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center">
+                <ArrowUpRight className="w-4 h-4 text-gray-400" />
+              </div>
+            </Tooltip>
+          )}
+          {!helpKey && (
+            <div className="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center">
+              <ArrowUpRight className="w-4 h-4 text-gray-400" />
+            </div>
+          )}
         </div>
         <div className="mt-4">
+        {helpKey ? (
+          <Tooltip title="En savoir plus" description={`Consultez les détails sur ${title} et comment interpréter cette valeur.`} position="top" delay={300}>
+            <span className="text-xs text-gray-400 uppercase tracking-wider">{title}</span>
+          </Tooltip>
+        ) : (
           <span className="text-xs text-gray-400 uppercase tracking-wider">{title}</span>
+        )}
           <div className="mt-1 flex items-baseline gap-1">
             <AnimatedCounter value={value} formatter={formatter} className="text-3xl" />
             {trend && <span className="text-xs text-gray-500 mt-0.5">{trend.label}</span>}
           </div>
         </div>
-        <div className="mt-3 flex items-center gap-1.5 text-xs text-gray-500">
-          <span className="flex items-center gap-1">
-            {trend?.up ? <TrendingUp className="w-3 h-3 text-shield-green-400" /> : <TrendingDown className="w-3 h-3 text-shield-red-400" />}
-            {hint}
-          </span>
-        </div>
-        {sparklineData && sparklineData.length > 0 && (
-          <div className="mt-4 h-10 w-full">
-            <Sparkline data={sparklineData} color={isBlue ? COLORS.blue : COLORS.green} />
+        <Tooltip title="Tendance" description="Évolution récente de l'indicateur. Flèche vers le haut = augmentation, flèche vers le bas = diminution." position="top" delay={300}>
+          <div className="mt-3 flex items-center gap-1.5 text-xs text-gray-500">
+            <span className="flex items-center gap-1">
+              {trend?.up ? <TrendingUp className="w-3 h-3 text-shield-green-400" /> : <TrendingDown className="w-3 h-3 text-shield-red-400" />}
+              {hint}
+            </span>
           </div>
+        </Tooltip>
+        {sparklineData && sparklineData.length > 0 && (
+          <Tooltip title="Historique" description="Évolution de l'indicateur au cours des 60 dernières minutes." position="top" delay={300}>
+            <div className="mt-4 h-10 w-full">
+              <Sparkline data={sparklineData} color={isBlue ? COLORS.blue : COLORS.green} />
+            </div>
+          </Tooltip>
         )}
       </GradientBorderCard>
     </motion.div>
@@ -414,21 +436,27 @@ function BandwidthChartPanel({ height = 320 }: { height?: number }) {
     <GradientBorderCard gradient="from-shield-blue-500/30 via-transparent to-shield-green-500/30">
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h3 className="text-lg font-semibold text-white flex items-center gap-2">
-            <Activity className="w-5 h-5 text-shield-blue-400" />
-            {t('dashboard.charts.bandwidthUsage')}
-          </h3>
+          <Tooltip title="Utilisation de la bande passante" description="Suivi en temps réel du trafic montant et descendant sur les interfaces surveillées. Passez la souris sur le graphique pour afficher les valeurs précises à chaque instant." position="top" delay={300}>
+            <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+              <Activity className="w-5 h-5 text-shield-blue-400" />
+              {t('dashboard.charts.bandwidthUsage')}
+            </h3>
+          </Tooltip>
           <p className="text-sm text-gray-400">{t('dashboard.bandwidth.subtitle')}</p>
         </div>
         <div className="flex gap-3 text-xs">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-shield-blue-400" />
-            <span className="text-white">{latest ? formatRate(latest.download) : '0 B/s'}</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-shield-green-400" />
-            <span className="text-white">{latest ? formatRate(latest.upload) : '0 B/s'}</span>
-          </div>
+          <Tooltip title="Débit descendant" description="Vitesse à laquelle les données sont reçues depuis le réseau, en octets par seconde." position="top" delay={300}>
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-shield-blue-400" />
+              <span className="text-white">{latest ? formatRate(latest.download) : '0 B/s'}</span>
+            </div>
+          </Tooltip>
+          <Tooltip title="Débit montant" description="Vitesse à laquelle les données sont envoyées vers le réseau, en octets par seconde." position="top" delay={300}>
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-shield-green-400" />
+              <span className="text-white">{latest ? formatRate(latest.upload) : '0 B/s'}</span>
+            </div>
+          </Tooltip>
         </div>
       </div>
       <AreaChartComponent
@@ -443,18 +471,24 @@ function BandwidthChartPanel({ height = 320 }: { height?: number }) {
         animated={true}
       />
       <div className="mt-4 grid grid-cols-3 gap-4 text-xs">
-        <div className="p-3 rounded-xl border border-white/10 bg-background-card/50 dark:bg-white/10">
-          <span className="text-gray-400 block text-[10px] uppercase mb-1">{t('dashboard.bandwidth.peakDownload')}</span>
-          <span className="font-mono text-white">{peakDown > 0 ? formatRate(peakDown) : '0 B/s'}</span>
-        </div>
-        <div className="p-3 rounded-xl border border-white/10 bg-background-card/50 dark:bg-white/10">
-          <span className="text-gray-400 block text-[10px] uppercase mb-1">{t('dashboard.bandwidth.peakUpload')}</span>
-          <span className="font-mono text-white">{peakUp > 0 ? formatRate(peakUp) : '0 B/s'}</span>
-        </div>
-        <div className="p-3 rounded-xl border border-white/10 bg-background-card/50 dark:bg-white/10">
-          <span className="text-gray-400 block text-[10px] uppercase mb-1">{t('dashboard.bandwidth.updated')}</span>
-          <span className="font-mono text-shield-blue-400">{new Date().toLocaleTimeString()}</span>
-        </div>
+        <Tooltip title="Pic descendant" description="Débit descendant maximum atteint durant la période affichée." position="top" delay={300}>
+          <div className="p-3 rounded-xl border border-white/10 bg-background-card/50 dark:bg-white/10">
+            <span className="text-gray-400 block text-[10px] uppercase mb-1">{t('dashboard.bandwidth.peakDownload')}</span>
+            <span className="font-mono text-white">{peakDown > 0 ? formatRate(peakDown) : '0 B/s'}</span>
+          </div>
+        </Tooltip>
+        <Tooltip title="Pic montant" description="Débit montant maximum atteint durant la période affichée." position="top" delay={300}>
+          <div className="p-3 rounded-xl border border-white/10 bg-background-card/50 dark:bg-white/10">
+            <span className="text-gray-400 block text-[10px] uppercase mb-1">{t('dashboard.bandwidth.peakUpload')}</span>
+            <span className="font-mono text-white">{peakUp > 0 ? formatRate(peakUp) : '0 B/s'}</span>
+          </div>
+        </Tooltip>
+        <Tooltip title="Dernière mise à jour" description="Heure de la dernière actualisation des données de trafic." position="top" delay={300}>
+          <div className="p-3 rounded-xl border border-white/10 bg-background-card/50 dark:bg-white/10">
+            <span className="text-gray-400 block text-[10px] uppercase mb-1">{t('dashboard.bandwidth.updated')}</span>
+            <span className="font-mono text-shield-blue-400">{new Date().toLocaleTimeString()}</span>
+          </div>
+        </Tooltip>
       </div>
     </GradientBorderCard>
   )
@@ -486,15 +520,19 @@ function ProtocolPanel() {
     <GradientBorderCard gradient="from-shield-amber-500/30 via-transparent to-shield-purple-500/30">
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h3 className="text-lg font-semibold text-white flex items-center gap-2">
-            <BarChart3 className="w-5 h-5 text-shield-amber-400" />
-            {t('dashboard.charts.protocolDistribution')}
-          </h3>
+          <Tooltip title="Répartition par protocole" description="Répartition du trafic par protocole (TCP, UDP, ICMP). Chaque segment représente la part de bande passante utilisée par ce protocole." position="top" delay={300}>
+            <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+              <BarChart3 className="w-5 h-5 text-shield-amber-400" />
+              {t('dashboard.charts.protocolDistribution')}
+            </h3>
+          </Tooltip>
           <p className="text-sm text-gray-400">{t('dashboard.protocol.subtitle', { count: total })}</p>
         </div>
-        <Badge variant={total > 0 ? 'success' : 'neutral'} size="sm" dot>
-          {t('dashboard.protocol.live')}
-        </Badge>
+        <Tooltip title="Données en direct" description="Le graphique se met à jour automatiquement dès qu'une nouvelle connexion est détectée." position="top" delay={300}>
+          <Badge variant={total > 0 ? 'success' : 'neutral'} size="sm" dot>
+            {t('dashboard.protocol.live')}
+          </Badge>
+        </Tooltip>
       </div>
       <div className="flex flex-col lg:flex-row gap-6 items-center">
         <div className="flex-1 lg:w-[260px]">
@@ -603,10 +641,12 @@ function TopProcessesPanel() {
   return (
     <GradientBorderCard gradient="from-shield-blue-500/30 via-transparent to-shield-red-500/30">
       <div className="flex items-center justify-between mb-4">
-        <h3 className="text-lg font-semibold text-white flex items-center gap-2">
-          <Activity className="w-5 h-5 text-shield-blue-400" />
-          {t('dashboard.charts.topProcessesByBandwidth')}
-        </h3>
+        <Tooltip title="Processus les plus gourmands" description="Liste des processus consommant le plus de bande passante, triés par utilisation. Le code couleur indique le niveau de menace : vert = sûr, orange = suspect, rouge = malveillant." position="top" delay={300}>
+          <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+            <Activity className="w-5 h-5 text-shield-blue-400" />
+            {t('dashboard.charts.topProcessesByBandwidth')}
+          </h3>
+        </Tooltip>
         <span className="text-xs text-gray-400">{processes.length} {t('dashboard.stats.active')}</span>
       </div>
       <div className="h-[300px]">
@@ -644,16 +684,18 @@ function TopProcessesPanel() {
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-medium text-white truncate">{p.name ?? 'Unknown'}</span>
-                  <span
-                    className={`text-[10px] px-1.5 py-0.5 rounded border font-mono`}
-                    style={{
-                      background: `${threatColor}20`,
-                      borderColor: `${threatColor}40`,
-                      color: threatColor,
-                    }}
-                  >
-                    {threatLevel.charAt(0).toUpperCase() + threatLevel.slice(1)}
-                  </span>
+                  <Tooltip title="Niveau de menace" description="safe : aucune menace détectée. suspicious : comportement suspect à surveiller. malicious : menace confirmée, connexion bloquée." position="top" delay={300}>
+                    <span
+                      className={`text-[10px] px-1.5 py-0.5 rounded border font-mono`}
+                      style={{
+                        background: `${threatColor}20`,
+                        borderColor: `${threatColor}40`,
+                        color: threatColor,
+                      }}
+                    >
+                      {threatLevel.charAt(0).toUpperCase() + threatLevel.slice(1)}
+                    </span>
+                  </Tooltip>
                 </div>
                 <div className="text-xs text-gray-400 truncate">{p.path}</div>
               </div>
@@ -771,10 +813,12 @@ function ActivityFeed() {
   return (
     <GradientBorderCard gradient="from-shield-red-500/30 via-transparent to-shield-blue-500/30">
       <div className="flex items-center justify-between mb-4">
-        <h3 className="text-lg font-semibold text-white flex items-center gap-2">
-          <Bell className="w-5 h-5 text-shield-amber-400" />
-          {t('dashboard.charts.recentActivity')}
-        </h3>
+        <Tooltip title="Activité récente" description="Flux chronologique des alertes, connexions et événements du système. Cliquez sur la croix pour masquer une alerte." position="top" delay={300}>
+          <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+            <Bell className="w-5 h-5 text-shield-amber-400" />
+            {t('dashboard.charts.recentActivity')}
+          </h3>
+        </Tooltip>
         <Badge
           variant={alerts.some((a) => a.severity === 'critical' && !a.dismissed) ? 'danger' : 'success'}
           size="sm"
@@ -817,13 +861,15 @@ function ActivityFeed() {
                 <p className="text-xs text-gray-400 truncate mt-0.5">{item.subtitle}</p>
               </div>
               {!dismissed.has(item.id) && (
-                <button
-                  onClick={() => handleDismiss(item.id)}
-                  className="text-gray-500 hover:text-white transition-colors p-1"
-                  aria-label="Dismiss"
-                >
-                  <X className="w-3 h-3" />
-                </button>
+                <Tooltip title="Masquer l'alerte" description="Retire cette alerte du flux d'activité. Elle reste consultable dans l'historique des alertes." position="top" delay={300}>
+                  <button
+                    onClick={() => handleDismiss(item.id)}
+                    className="text-gray-500 hover:text-white transition-colors p-1"
+                    aria-label="Dismiss"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </Tooltip>
               )}
             </motion.div>
           ))}
@@ -854,14 +900,29 @@ function QuickActions({ onScan }: { onScan: () => void }) {
     { label: t('dashboard.quickActions.settings'), helpKey: 'dashboard.quickActions.settings', icon: <SettingsIcon className="w-5 h-5" />, variant: 'ghost' as const, onClick: () => navigate('/settings') },
   ]
 
+  const quickActionTitles: Record<string, string> = {
+    'dashboard.quickActions.scanNow': 'Analyser maintenant',
+    'dashboard.quickActions.openFirewall': 'Ouvrir le pare-feu',
+    'dashboard.quickActions.viewQuarantine': 'Voir la quarantaine',
+    'dashboard.quickActions.settings': 'Paramètres',
+  }
+
+  const quickActionDescriptions: Record<string, string> = {
+    'dashboard.quickActions.scanNow': 'Lance une analyse complète du réseau pour détecter les menaces, appareils inconnus et connexions suspectes. Résultat disponible dans l\'activité et la quarantaine.',
+    'dashboard.quickActions.openFirewall': 'Accédez aux règles du pare-feu pour autoriser ou bloquer le trafic par application, port ou adresse IP.',
+    'dashboard.quickActions.viewQuarantine': 'Consultez les fichiers et processus isolés. Vous pouvez restaurer ou supprimer définitivement un élément mis en quarantaine.',
+    'dashboard.quickActions.settings': 'Configurez les interfaces surveillées, l\'intervalle de mise à jour, le thème et les préférences de sécurité du bouclier.',
+  }
+
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
       {actions.map((action) => (
-        <HelpTooltip
+        <Tooltip
           key={action.label}
-          title={action.helpKey}
-          description={`help.dashboard.${action.helpKey.split('.').pop()}`}
+          title={quickActionTitles[action.helpKey]}
+          description={quickActionDescriptions[action.helpKey]}
           position="top"
+          delay={300}
         >
           <motion.button
             whileTap={{ scale: 0.96 }}
@@ -876,7 +937,7 @@ function QuickActions({ onScan }: { onScan: () => void }) {
             {action.icon}
             <span>{action.label}</span>
           </motion.button>
-        </HelpTooltip>
+        </Tooltip>
       ))}
     </div>
   )
@@ -890,10 +951,11 @@ function ThemeToggleButton() {
   const { theme, toggleTheme, resolvedTheme } = useTheme()
 
   return (
-    <HelpTooltip
-      title="common.theme"
-      description="help.dashboard.theme"
+    <Tooltip
+      title="Changer de thème"
+      description="Passez du mode clair au mode sombre (ou utilisez le mode système pour suivre les préférences de votre appareil)."
       position="bottom"
+      delay={300}
     >
       <motion.button
         whileTap={{ scale: 0.9 }}
@@ -907,7 +969,7 @@ function ThemeToggleButton() {
           <Eye className="w-5 h-5" />
         )}
       </motion.button>
-    </HelpTooltip>
+    </Tooltip>
   )
 }
 
@@ -1041,7 +1103,9 @@ export default function Dashboard() {
           <div className="relative flex flex-col items-center justify-center text-center py-8 px-4">
             <AnimatedShield />
             <div className="mt-4 flex items-center justify-center gap-4">
-              <StatusIndicator online={isConnected} label={config?.network?.monitorInterfaces?.length ? 'Interfaces monitored' : ''} />
+              <Tooltip title="État du système" description="Indique si le bouclier réseau est connecté et surveille activement le trafic réseau en temps réel." position="top" delay={300}>
+                <StatusIndicator online={isConnected} label={config?.network?.monitorInterfaces?.length ? 'Interfaces monitored' : ''} />
+              </Tooltip>
               <span className="text-xs text-gray-500">
                 <span className="w-1.5 h-1.5 rounded-full bg-gray-600" />
                 {resolvedTheme.charAt(0).toUpperCase() + resolvedTheme.slice(1)} theme
@@ -1077,6 +1141,7 @@ export default function Dashboard() {
             hint={`${activeConnections} {t('dashboard.stats.active')}`}
             trend={{ label: `${blockedConnections} {t('dashboard.stats.blocked')}`, up: blockedConnections === 0 }}
             sparklineData={sparklineData}
+            helpKey="dashboard.stats.totalConnections"
           />
           <StatCard
             title={t('dashboard.stats.bandwidthInOut')}
@@ -1087,6 +1152,7 @@ export default function Dashboard() {
             hint={`↓ ${downRate}`}
             trend={{ label: `↑ ${upRate}`, up: true }}
             sparklineData={sparklineData}
+            helpKey="dashboard.stats.bandwidthInOut"
           />
           <StatCard
             title={t('dashboard.stats.activeAlerts')}
@@ -1099,6 +1165,7 @@ export default function Dashboard() {
               label: `${alerts.filter((a) => a.severity === 'warning' && !a.dismissed).length} {t('dashboard.stats.warnings')}`,
               up: criticalAlerts === 0,
             }}
+            helpKey="dashboard.stats.activeAlerts"
           />
           <StatCard
             title={t('dashboard.stats.quarantinedItems')}
@@ -1108,6 +1175,7 @@ export default function Dashboard() {
             accent="from-shield-red-500/20"
             hint={`${lockedQuarantine} {t('dashboard.stats.locked')}`}
             trend={{ label: t('dashboard.stats.threatsIsolated'), up: true }}
+            helpKey="dashboard.stats.quarantinedItems"
           />
         </motion.div>
 
