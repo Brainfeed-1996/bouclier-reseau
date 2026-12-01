@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Sidebar, Navbar } from '@/components/ui'
+import { ErrorBoundary } from '@/components/ErrorBoundary'
 import {
   Dashboard,
   Network,
@@ -53,16 +54,18 @@ function Layout() {
             transition={{ duration: 0.22, ease: 'easeOut' }}
             className="flex-1 p-4 sm:p-6"
           >
-            <Routes location={location}>
-              <Route path="/" element={<Dashboard />} />
-              <Route path="/network" element={<Network />} />
-              <Route path="/firewall" element={<Firewall />} />
-              <Route path="/quarantine" element={<Quarantine />} />
-              <Route path="/alerts" element={<Alerts />} />
-              <Route path="/reports" element={<Reports />} />
-              <Route path="/settings" element={<Settings />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
+            <ErrorBoundary resetKey={location.pathname}>
+              <Routes location={location}>
+                <Route path="/" element={<Dashboard />} />
+                <Route path="/network" element={<Network />} />
+                <Route path="/firewall" element={<Firewall />} />
+                <Route path="/quarantine" element={<Quarantine />} />
+                <Route path="/alerts" element={<Alerts />} />
+                <Route path="/reports" element={<Reports />} />
+                <Route path="/settings" element={<Settings />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </ErrorBoundary>
           </motion.main>
         </AnimatePresence>
       </div>
