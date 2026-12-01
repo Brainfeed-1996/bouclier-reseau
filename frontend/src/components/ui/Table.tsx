@@ -4,6 +4,7 @@ import { clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
 import { ChevronUp, ChevronDown, ChevronsUpDown, Search, Filter, MoreHorizontal } from 'lucide-react'
 import { Button } from './Button'
+import { Tooltip } from './Tooltip'
 import { useTranslation } from 'react-i18next'
 
 export interface Column<T> {
@@ -206,15 +207,19 @@ export function Table<T extends object>({
                   <div className="flex items-center gap-2">
                     <span>{column.header}</span>
                     {column.sortable && sortConfig?.key === column.key && (
-                      <motion.span
-                        initial={{ rotate: sortConfig.direction === 'asc' ? -90 : 90 }}
-                        animate={{ rotate: 0 }}
-                      >
-                        {sortConfig.direction === 'asc' ? <ChevronUp className="w-4 h-4 text-shield-blue-400" /> : <ChevronDown className="w-4 h-4 text-shield-blue-400" />}
-                      </motion.span>
+                      <Tooltip title="Cliquer pour trier" description={sortConfig.direction === 'asc' ? 'Tri croissant actif. Cliquez pour inverser.' : 'Tri décroissant actif. Cliquez pour inverser.'}>
+                        <motion.span
+                          initial={{ rotate: sortConfig.direction === 'asc' ? -90 : 90 }}
+                          animate={{ rotate: 0 }}
+                        >
+                          {sortConfig.direction === 'asc' ? <ChevronUp className="w-4 h-4 text-shield-blue-400" /> : <ChevronDown className="w-4 h-4 text-shield-blue-400" />}
+                        </motion.span>
+                      </Tooltip>
                     )}
                     {column.sortable && !sortConfig?.key && (
-                      <ChevronsUpDown className="w-4 h-4 text-gray-500" />
+                      <Tooltip title="Cliquer pour trier" description="Trie les lignes par cette colonne.">
+                        <ChevronsUpDown className="w-4 h-4 text-gray-500" />
+                      </Tooltip>
                     )}
                   </div>
                   {column.filterable && (

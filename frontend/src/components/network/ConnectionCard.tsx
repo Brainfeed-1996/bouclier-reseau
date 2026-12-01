@@ -10,7 +10,7 @@ import { formatDistanceToNow, format } from 'date-fns'
 import { Card } from '@/components/ui/Card'
 import { Badge, StatusBadge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
-import { Tooltip } from '@/components/ui/Modal'
+import { Tooltip } from '@/components/ui/Tooltip'
 import type { NetworkConnection } from '@/types'
 
 interface ConnectionCardProps {
@@ -133,19 +133,25 @@ export function ConnectionCard({
               >
                 {connection.processName}
               </motion.span>
-              <Badge variant="neutral" className={protocolColor} size="sm">
-                {connection.protocol}
-              </Badge>
-              <StatusBadge
+              <Tooltip title="Protocole" description="Protocole de transport de la connexion (TCP, UDP, etc.)." position="top">
+                <Badge variant="neutral" className={protocolColor} size="sm">
+                  {connection.protocol}
+                </Badge>
+              </Tooltip>
+              <Tooltip title="État de la connexion" description="État actuel de la connexion (Établi, Fermé, En écoute, Connectant, etc.)." position="top">
+                <StatusBadge
                 status={
                   connection.state === 'ESTABLISHED' ? 'online' :
                   connection.state === 'CLOSED' ? 'offline' : 'connecting'
                 }
-                label={connection.state}
-              />
-              <Badge variant={connection.threatLevel === 'safe' ? 'success' : connection.threatLevel === 'suspicious' ? 'warning' : connection.threatLevel === 'malicious' ? 'danger' : 'neutral'} size="sm">
-                {connection.threatLevel.charAt(0).toUpperCase() + connection.threatLevel.slice(1)}
-              </Badge>
+                  label={connection.state}
+                />
+              </Tooltip>
+              <Tooltip title="Niveau de menace" description="Niveau de risque évalué pour cette connexion : sûr, suspect ou malveillant." position="top">
+                <Badge variant={connection.threatLevel === 'safe' ? 'success' : connection.threatLevel === 'suspicious' ? 'warning' : connection.threatLevel === 'malicious' ? 'danger' : 'neutral'} size="sm">
+                  {connection.threatLevel.charAt(0).toUpperCase() + connection.threatLevel.slice(1)}
+                </Badge>
+              </Tooltip>
             </div>
             <div className="flex items-center gap-3 text-sm text-gray-400 mt-1 flex-wrap">
               <span className="font-mono truncate max-w-[300px]">
@@ -226,14 +232,16 @@ export function ConnectionCard({
       )}
 
       <div className="absolute top-4 right-4 flex items-center gap-1">
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={(e) => { e.stopPropagation(); setIsExpanded(!isExpanded) }}
-          aria-label={isExpanded ? 'Collapse details' : 'Expand details'}
-        >
-          {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-        </Button>
+        <Tooltip title={isExpanded ? 'Réduire les détails' : 'Développer les détails'} description={isExpanded ? 'Masque les informations détaillées de la connexion.' : 'Affiche les informations détaillées de la connexion : PID, chemin du processus, état, menace, paquets et horodatages.'} position="left">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={(e) => { e.stopPropagation(); setIsExpanded(!isExpanded) }}
+            aria-label={isExpanded ? 'Collapse details' : 'Expand details'}
+          >
+            {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+          </Button>
+        </Tooltip>
       </div>
     </Card>
   )

@@ -2,12 +2,13 @@ import { motion } from 'framer-motion'
 import { useTranslation } from '@/hooks/useTranslation'
 import { clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
-import { BarChart3, TrendingUp, TrendingDown, Activity, RotateCcw } from 'lucide-react'
+import { BarChart3, TrendingUp, TrendingDown, Activity, RotateCcw, HelpCircle } from 'lucide-react'
 import { Card } from '@/components/ui/Card'
 import { ChartContainer, RealTimeChart, AreaChartComponent } from '@/components/ui/Charts'
 import { Button } from '@/components/ui/Button'
 import { Select } from '@/components/ui/Input'
 import { Tabs } from '@/components/ui/Sidebar'
+import { Tooltip } from '@/components/ui/Tooltip'
 import { useNetworkData } from '@/hooks'
 import type { NetworkConnection } from '@/types'
 
@@ -60,6 +61,9 @@ export function BandwidthChart({ connections, timeRange = '5m', className }: Ban
             onChange={(e) => window.location.reload()} // In real app, use state
             className="w-36"
           />
+          <Tooltip title="Historique bande passante" description="Affiche l'évolution du trafic montant (upload) et descendant (download) sur la plage de temps sélectionnée. Utilisez le sélecteur pour changer la plage." position="top">
+            <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+          </Tooltip>
         </div>
       }
     >
@@ -151,6 +155,11 @@ export function ProtocolDistribution({ connections, className }: ProtocolDistrib
       subtitle={t('charts.protocol.subtitle', { count: total })}
       height={350}
       className={className}
+      action={
+        <Tooltip title="Répartition des protocoles" description="Répartition en pourcentage des connexions par protocole (TCP, UDP, TCP6, UDP6). Chaque part représente le volume de connexions pour ce protocole." position="top">
+          <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+        </Tooltip>
+      }
     >
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
         {protocolData.slice(0, 4).map((proto, index) => (
@@ -227,6 +236,11 @@ export function TopProcesses({ connections, limit = 10, className }: TopProcesse
       subtitle={t('charts.topProcesses.subtitle')}
       height={350}
       className={className}
+      action={
+        <Tooltip title="Processus les plus actifs" description="Liste des processus générant le plus de connexions et de trafic réseau. Cliquez sur une ligne pour afficher les détails de la connexion associée." position="top">
+          <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+        </Tooltip>
+      }
     >
       <BarChartComponent
         data={processes.map((p, i) => ({ ...p, index: i }))}
@@ -292,6 +306,11 @@ export function GeoMap({ connections, className }: GeoMapProps) {
       subtitle={t('charts.geo.subtitle')}
       height={350}
       className={className}
+      action={
+        <Tooltip title="Carte géographique" description="Localisation des connexions actives par pays. Cliquez sur un pays pour afficher le détail de ses connexions et des menaces détectées." position="top">
+          <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+        </Tooltip>
+      }
     >
       <div className="relative h-[250px] bg-gradient-to-br from-background-card to-background-darker rounded-xl flex items-center justify-center">
         <div className="text-center text-gray-500">
@@ -352,6 +371,11 @@ export function PortScanner({ connections, className }: PortScannerProps) {
       subtitle={t('charts.ports.subtitle')}
       height={350}
       className={className}
+      action={
+        <Tooltip title="Analyse des ports" description="Ports distants les plus sollicités par les connexions actives, avec le service associé (SSH, HTTP, DNS, etc.). Surveillez les ports inhabituels ou non documentés." position="top">
+          <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+        </Tooltip>
+      }
     >
       <BarChartComponent
         data={topPorts.map(p => ({ port: p.port.toString(), count: p.count }))}
@@ -406,6 +430,11 @@ export function DNSResolver({ connections, className }: DNSResolverProps) {
       subtitle={t('charts.dns.subtitle')}
       height={350}
       className={className}
+      action={
+        <Tooltip title="Résolution DNS" description="Domaines les plus fréquemment résolus via le port 53, avec le nombre de requêtes par domaine. Identifie les domaines contactés par les processus du système." position="top">
+          <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
+        </Tooltip>
+      }
     >
       <div className="space-y-2">
         {topDomains.length > 0 ? (

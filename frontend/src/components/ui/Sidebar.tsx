@@ -25,6 +25,7 @@ import { useTranslation } from '@/hooks/useTranslation'
 import { Button } from './Button'
 import { Badge } from './Badge'
 import { HelpTooltip } from './HelpTooltip'
+import { Tooltip } from './Tooltip'
 import { LanguageSwitcher } from './LanguageSwitcher'
 
 interface NavItem {
@@ -68,15 +69,17 @@ export function Sidebar({ isCollapsed, onToggle }: { isCollapsed: boolean; onTog
           </div>
           <span className="font-bold text-xl text-white whitespace-nowrap">{t('navigation.brand')}</span>
         </motion.div>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={onToggle}
-          aria-label={isCollapsed ? t('navigation.expandSidebar') : t('navigation.collapseSidebar')}
-          className={clsx(isCollapsed && 'ml-auto')}
-        >
-          {isCollapsed ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
-        </Button>
+        <Tooltip title={isCollapsed ? "Agrandir la barre latérale" : "Réduire la barre latérale"} description="Affiche ou masque les libellés et sections pour gagner de l'espace.">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onToggle}
+            aria-label={isCollapsed ? t('navigation.expandSidebar') : t('navigation.collapseSidebar')}
+            className={clsx(isCollapsed && 'ml-auto')}
+          >
+            {isCollapsed ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
+          </Button>
+        </Tooltip>
       </div>
 
       <nav className="flex-1 overflow-y-auto p-4 space-y-1" role="navigation" aria-label="Main navigation">
@@ -134,23 +137,26 @@ export function Sidebar({ isCollapsed, onToggle }: { isCollapsed: boolean; onTog
 
 function NavLink({ item, isActive }: { item: NavItem; isActive: boolean }) {
   const { t } = useTranslation()
+  const helpId = item.path === '/' ? 'dashboard' : item.path.slice(1)
   return (
-    <Link
-      to={item.path}
-      className={clsx(
-        'sidebar-link',
-        isActive && 'sidebar-link-active'
-      )}
-      aria-current={isActive ? 'page' : undefined}
-    >
-      <span className="flex-shrink-0">{item.icon}</span>
-      <span className="flex-1 truncate">{t(item.label)}</span>
-      {item.badge && (
-        <Badge variant={item.badgeVariant || 'default'} size="sm">
-          {item.badge}
-        </Badge>
-      )}
-    </Link>
+    <HelpTooltip title={item.label} description={`help.sidebar.${helpId}`} position="right">
+      <Link
+        to={item.path}
+        className={clsx(
+          'sidebar-link',
+          isActive && 'sidebar-link-active'
+        )}
+        aria-current={isActive ? 'page' : undefined}
+      >
+        <span className="flex-shrink-0">{item.icon}</span>
+        <span className="flex-1 truncate">{t(item.label)}</span>
+        {item.badge && (
+          <Badge variant={item.badgeVariant || 'default'} size="sm">
+            {item.badge}
+          </Badge>
+        )}
+      </Link>
+    </HelpTooltip>
   )
 }
 
@@ -190,22 +196,24 @@ function ThemeToggle() {
       </div>
       <div className="grid grid-cols-3 gap-2">
         {['light', 'dark', 'system'].map((mode) => (
-          <button
-            key={mode}
-            onClick={() => setTheme(mode as 'light' | 'dark' | 'system')}
-            className={clsx(
-              'flex flex-col items-center gap-1.5 px-3 py-2.5 rounded-lg transition-all',
-              theme === mode
-                ? 'bg-shield-blue-500/20 text-shield-blue-400 border border-shield-blue-500/30'
-                : 'text-gray-400 hover:text-white hover:bg-white/5'
-            )}
-            aria-pressed={theme === mode}
-          >
-            {mode === 'light' && <span className="text-[10px]">☀️</span>}
-            {mode === 'dark' && <span className="text-[10px]">🌙</span>}
-            {mode === 'system' && <span className="text-[10px]">💻</span>}
-            <span className="text-xs capitalize">{t(`common.${mode}`)}</span>
-          </button>
+          <Tooltip title={mode === 'light' ? 'Mode clair' : mode === 'dark' ? 'Mode sombre' : 'Mode système'} description={mode === 'light' ? 'Interface lumineuse, idéale en journée.' : mode === 'dark' ? 'Interface sombre pour réduire la fatigue visuelle.' : 'Suit automatiquement les réglages de votre appareil.'}>
+            <button
+              key={mode}
+              onClick={() => setTheme(mode as 'light' | 'dark' | 'system')}
+              className={clsx(
+                'flex flex-col items-center gap-1.5 px-3 py-2.5 rounded-lg transition-all',
+                theme === mode
+                  ? 'bg-shield-blue-500/20 text-shield-blue-400 border border-shield-blue-500/30'
+                  : 'text-gray-400 hover:text-white hover:bg-white/5'
+              )}
+              aria-pressed={theme === mode}
+            >
+              {mode === 'light' && <span className="text-[10px]">☀️</span>}
+              {mode === 'dark' && <span className="text-[10px]">🌙</span>}
+              {mode === 'system' && <span className="text-[10px]">💻</span>}
+              <span className="text-xs capitalize">{t(`common.${mode}`)}</span>
+            </button>
+          </Tooltip>
         ))}
       </div>
     </div>
@@ -251,13 +259,15 @@ export function Navbar({ title, subtitle, actions, breadcrumbs }: NavbarProps) {
 
         <div className="flex items-center gap-3">
           {actions}
-            <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label={isDark ? t('common.light') : t('common.dark')}>
-            {theme === 'dark' || (theme === 'system' && isDark) ? (
-              <span className="text-[1.2rem]">🌙</span>
-            ) : (
-              <span className="text-[1.2rem]">☀️</span>
-            )}
-          </Button>
+            <Tooltip title="Changer le thème" description="Bascule entre le mode clair et sombre de l'interface.">
+              <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label={isDark ? t('common.light') : t('common.dark')}>
+              {theme === 'dark' || (theme === 'system' && isDark) ? (
+                <span className="text-[1.2rem]">🌙</span>
+              ) : (
+                <span className="text-[1.2rem]">☀️</span>
+              )}
+            </Button>
+            </Tooltip>
         </div>
       </div>
     </header>
