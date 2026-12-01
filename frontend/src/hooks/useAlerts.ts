@@ -29,15 +29,15 @@ export function useAlerts() {
   }, [])
 
   const playAlertSound = useCallback((severity: Alert['severity']) => {
-    if (!soundEnabled || !config?.voice.enabled) return
+    if (!soundEnabled || !config?.voice?.enabled) return
     if (audioRef.current) {
       audioRef.current.currentTime = 0
       audioRef.current.play().catch(() => {})
     }
-  }, [soundEnabled, config?.voice.enabled])
+  }, [soundEnabled, config?.voice?.enabled])
 
   const showDesktopNotification = useCallback((alert: Alert) => {
-    if (!desktopNotifications || !config?.general.notificationsEnabled) return
+    if (!desktopNotifications || !config?.general?.notificationsEnabled) return
     if ('Notification' in window && Notification.permission === 'granted') {
       const notification = new Notification(alert.title, {
         body: alert.message,
@@ -50,7 +50,7 @@ export function useAlerts() {
         acknowledgeAlert(alert.id)
       }
     }
-  }, [desktopNotifications, config?.general.notificationsEnabled, acknowledgeAlert])
+  }, [desktopNotifications, config?.general?.notificationsEnabled, acknowledgeAlert])
 
   useEffect(() => {
     const unacknowledged = alerts.filter(a => !a.acknowledged && !a.dismissed)
