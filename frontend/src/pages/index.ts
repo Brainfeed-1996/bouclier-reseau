@@ -1,0 +1,7 @@
+export { default as Dashboard } from './Dashboard'
+export { default as Network } from './Network'
+export { default as Firewall } from './Firewall'
+export { default as Quarantine } from './Quarantine'
+export { default as Alerts } from './Alerts'
+export { default as Reports } from './Reports'
+export { default as Settings } from './Settings'

@@ -1,0 +1,1302 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { motion } from 'framer-motion'
+import { useNavigate } from 'react-router-dom'
+import {
+  Shield,
+  Activity,
+  Wifi,
+  Bell,
+  Archive,
+  ArrowUpRight,
+  Play,
+  ShieldAlert,
+  TrendingUp,
+  TrendingDown,
+  Clock,
+  Settings as SettingsIcon,
+  Network,
+  PlayCircle,
+  BarChart3,
+  Eye,
+  EyeOff,
+  X,
+} from 'lucide-react'
+import { clsx } from 'clsx'
+import { Card, CardContent } from '@/components/ui/Card'
+import { Badge } from '@/components/ui/Badge'
+import { Button } from '@/components/ui/Button'
+import { Skeleton, StatCardSkeleton, ChartSkeleton, ListSkeleton } from '@/components/ui/Skeleton'
+import { AreaChartComponent, BarChartComponent, PieChartComponent } from '@/components/ui/Charts'
+import { Tooltip } from '@/components/ui/Modal'
+import { useConnections, useAlerts, useQuarantine, useStats, useConfig, useApp } from '@/context/AppContext'
+import { useWebSocket } from '@/context/WebSocketContext'
+import { useTheme } from '@/context/ThemeContext'
+import { useNetworkData } from '@/hooks'
+import { formatNumber, formatBytes, formatRate } from '@/utils/formatters'
+import { toast } from 'react-hot-toast'
+import type { Alert } from '@/types'
+import type { NetworkConnection } from '@/types'
+
+const COLORS = {
+  blue: '#3b82f6',
+  green: '#22c55e',
+  red: '#ef4444',
+  amber: '#f59e0b',
+  purple: '#a855f7',
+} as const
+
+const containerVariants = {
+  hidden: { opacity: 0 },
+  show: { opacity: 1, transition: { staggerChildren: 0.08, delayChildren: 0.1 } },
+}
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 16 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.4, ease: 'easeOut' } },
+}
+
+/* ------------------------------------------------------------------ */
+/* Animated counter                                                   */
+/* ------------------------------------------------------------------ */
+
+function AnimatedCounter({
+  value,
+  formatter = (v: number) => formatNumber(v),
+  className = '',
+}: {
+  value: number
+  formatter?: (v: number) => string
+  className?: string
+}) {
+  const [display, setDisplay] = useState(value)
+  const prev = useRef(value)
+
+  useEffect(() => {
+    if (prev.current === value) return
+    const start = prev.current
+    const end = value
+    const startTime = performance.now()
+    const duration = 900
+
+    const step = (now: number) => {
+      const t = Math.min(1, (now - startTime) / duration)
+      const eased = 1 - Math.pow(1 - t, 3)
+      setDisplay(start + (end - start) * eased)
+      if (t < 1) {
+        requestAnimationFrame(step)
+      } else {
+        prev.current = end
+      }
+    }
+
+    requestAnimationFrame(step)
+  }, [value])
+
+  return (
+    <span className={`font-mono font-bold text-white ${className}`}>{formatter(Math.round(display))}</span>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Gradient border card                                               */
+/* ------------------------------------------------------------------ */
+
+interface GradientBorderCardProps {
+  children: React.ReactNode
+  className?: string
+  gradient?: string
+}
+
+function GradientBorderCard({ children, className, gradient = 'from-shield-blue-500/40 via-transparent to-shield-purple-500/40' }: GradientBorderCardProps) {
+  return (
+    <div className={`relative rounded-2xl p-[1px] bg-gradient-to-r ${gradient}`}>
+      <div
+        className={`relative rounded-[calc(1rem-1px)] border border-white/10 bg-background-card/80 dark:bg-white/70 dark:border-black/20 backdrop-blur-xl p-6 ${className ?? ''}`}
+      >
+        {children}
+      </div>
+    </div>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Animated shield icon                                               */
+/* ------------------------------------------------------------------ */
+
+function AnimatedShield() {
+  return (
+    <motion.div
+      animate={{ scale: [1, 1.06, 1], rotate: [0, 2, 0] }}
+      transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
+      className="w-16 h-16 flex items-center justify-center"
+    >
+      <div
+        className="w-14 h-14 rounded-2xl bg-gradient-to-br from-shield-blue-500/20 to-shield-blue-900/20 backdrop-blur-md border border-shield-blue-500/30 flex items-center justify-center shadow-glow-blue/20"
+      >
+        <Shield className="w-8 h-8 text-shield-blue-400 drop-shadow-[0_0_8px_rgba(59,130,246,0.6)]" />
+      </div>
+    </motion.div>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Status indicator (pulsing green / red)                             */
+/* ------------------------------------------------------------------ */
+
+interface StatusIndicatorProps {
+  online: boolean
+  label?: string
+}
+
+function StatusIndicator({ online, label = 'System Status' }: StatusIndicatorProps) {
+  return (
+    <motion.div
+      whileHover={{ scale: 1.05 }}
+      className="flex items-center gap-2.5 px-3 py-1.5 rounded-full border"
+      style={{
+        borderColor: online
+          ? 'rgba(34, 197, 94, 0.5)'
+          : 'rgba(239, 68, 68, 0.5)',
+        background: online
+          ? 'rgba(34, 197, 94, 0.15)'
+          : 'rgba(239, 68, 68, 0.15)',
+      }}
+    >
+      <span
+        className={`w-2.5 h-2.5 rounded-full ${online ? 'animate-pulse-glow-green' : 'animate-pulse-glow-red'}`}
+        style={{
+          background: online ? COLORS.green : COLORS.red,
+          boxShadow: online
+            ? `0 0 12px ${COLORS.green}`
+            : `0 0 12px ${COLORS.red}`,
+        }}
+      />
+      <span className={`text-xs font-medium ${online ? 'text-shield-green-400' : 'text-shield-red-400'}`}>
+        {online ? 'Online' : 'Offline'}
+      </span>
+      <span className="text-xs text-gray-500">{label}</span>
+    </motion.div>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Mini sparkline (SVG)                                               */
+/* ------------------------------------------------------------------ */
+
+interface SparklineProps {
+  data: number[]
+  color?: string
+  height?: number
+}
+
+function Sparkline({ data, color = COLORS.blue, height = 44 }: SparklineProps) {
+  const points = data.filter((v) => Number.isFinite(v))
+  if (points.length < 2) return null
+
+  const max = Math.max(...points)
+  const min = Math.min(...points)
+  const range = max === min ? 1 : max - min
+
+  const path = points
+    .map((v, i) => {
+      const x = (i / (points.length - 1)) * 100
+      const y = 100 - ((v - min) / range) * 100
+      return `${i === 0 ? 'M' : 'L'} ${x}% ${y}%`
+    })
+    .join(' ')
+
+  return (
+    <svg className="w-full" style={{ height }} viewBox="0 0 100 100" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="spark-gradient" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={color} stopOpacity="0.5" />
+          <stop offset="100%" stopColor={color} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path
+        d={`M 0% 100% ${path} L 100% 100% Z`}
+        fill="url(#spark-gradient)"
+      />
+      <path
+        d={path}
+        fill="none"
+        stroke={color}
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        style={{
+          strokeDasharray: '1000',
+          strokeDashoffset: '1000',
+          animation: 'path-draw 1s ease-out forwards',
+        }}
+      />
+      {points.length > 0 && (
+        <circle
+          cx="100%"
+          cy={100 - ((points[points.length - 1] - min) / range) * 100}
+          r="3"
+          fill={color}
+          className="animate-pulse"
+        />
+      )}
+    </svg>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Particle network background (canvas)                               */
+/* ------------------------------------------------------------------ */
+
+function ParticleNetwork({ enabled }: { enabled: boolean }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const [dimensions, setDimensions] = useState({ width: 0, height: 0 })
+
+  useEffect(() => {
+    if (!enabled) return
+    const canvas = canvasRef.current
+    if (!canvas) return
+
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+
+    let width = 0
+    let height = 0
+    const particles: Array<{ x: number; y: number; vx: number; vy: number; size: number }> = []
+    const particleCount = 45
+    const connectionDistance = 140
+    let mouse = { x: -1000, y: -1000 }
+
+    const resize = () => {
+      const rect = canvas.parentElement?.getBoundingClientRect()
+      width = canvas.width = rect?.width ?? window.innerWidth
+      height = canvas.height = rect?.height ?? window.innerHeight
+      setDimensions({ width, height })
+    }
+
+    const onMove = (e: MouseEvent) => {
+      mouse.x = e.clientX
+      mouse.y = e.clientY
+    }
+
+    window.addEventListener('mousemove', onMove)
+    window.addEventListener('resize', resize)
+    resize()
+
+    for (let i = 0; i < particleCount; i++) {
+      particles.push({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        vx: (Math.random() - 0.5) * 0.4,
+        vy: (Math.random() - 0.5) * 0.4,
+        size: Math.random() * 2 + 1,
+      })
+    }
+
+    const draw = () => {
+      ctx.clearRect(0, 0, width, height)
+
+      particles.forEach((p, i) => {
+        p.x += p.vx
+        p.y += p.vy
+
+        if (p.x < 0 || p.x > width) p.vx *= -1
+        if (p.y < 0 || p.y > height) p.vy *= -1
+
+        ctx.fillStyle = `rgba(59, 130, 246, ${0.2 + Math.sin(Date.now() / 2000 + i) * 0.2})`
+        ctx.beginPath()
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2)
+        ctx.fill()
+
+        for (let j = i + 1; j < particles.length; j++) {
+          const q = particles[j]
+          const dx = p.x - q.x
+          const dy = p.y - q.y
+          const dist = Math.sqrt(dx * dx + dy * dy)
+
+          if (dist < connectionDistance) {
+            ctx.strokeStyle = `rgba(59, 130, 246, ${0.08 * (1 - dist / connectionDistance)})`
+            ctx.lineWidth = 0.8
+            ctx.beginPath()
+            ctx.moveTo(p.x, p.y)
+            ctx.lineTo(q.x, q.y)
+            ctx.stroke()
+          }
+        }
+
+        const mx = p.x - mouse.x
+        const my = p.y - mouse.y
+        const mdist = Math.sqrt(mx * mx + my * my)
+        if (mdist < 200) {
+          ctx.strokeStyle = `rgba(59, 130, 246, ${0.2 * (1 - mdist / 200)})`
+          ctx.lineWidth = 1
+          ctx.beginPath()
+          ctx.moveTo(p.x, p.y)
+          ctx.lineTo(mouse.x, mouse.y)
+          ctx.stroke()
+        }
+      })
+
+      requestAnimationFrame(draw)
+    }
+
+    draw()
+
+    return () => {
+      window.removeEventListener('mousemove', onMove)
+      window.removeEventListener('resize', resize)
+    }
+  }, [enabled])
+
+  return (
+    <canvas
+      ref={canvasRef}
+      className="fixed inset-0 -z-10 w-full h-full pointer-events-none"
+      style={{ width: dimensions.width || '100%', height: dimensions.height || '100%' }}
+    />
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Connection flow animation between nodes                            */
+/* ------------------------------------------------------------------ */
+
+interface FlowNode {
+  id: string
+  x: number
+  y: number
+  label: string
+  color: string
+}
+
+function ConnectionFlow() {
+  const nodes: FlowNode[] = [
+    { id: 'core', x: 50, y: 30, label: 'Shield Core', color: COLORS.blue },
+    { id: 'n1', x: 15, y: 75, label: 'Ingress', color: COLORS.green },
+    { id: 'n2', x: 85, y: 75, label: 'Egress', color: COLORS.green },
+    { id: 'n3', x: 30, y: 100, label: 'Filter', color: COLORS.amber },
+    { id: 'n4', x: 70, y: 100, label: 'Gateway', color: COLORS.amber },
+  ]
+
+  const links = [
+    { from: 'core', to: 'n1' },
+    { from: 'core', to: 'n2' },
+    { from: 'core', to: 'n3' },
+    { from: 'core', to: 'n4' },
+    { from: 'n1', to: 'n3' },
+    { from: 'n2', to: 'n4' },
+  ]
+
+  return (
+    <div className="relative w-full h-64 flex items-center justify-center overflow-hidden">
+      <svg className="w-full h-full absolute inset-0" viewBox="0 0 100 120" preserveAspectRatio="none">
+        {links.map((link, i) => {
+          const from = nodes.find((n) => n.id === link.from)!
+          const to = nodes.find((n) => n.id === link.to)!
+          const midX = (from.x + to.x) / 2 + (i % 2 === 0 ? -12 : 12)
+          const midY = (from.y + to.y) / 2
+          return (
+            <motion.path
+              key={i}
+              d={`M ${from.x} ${from.y} Q ${midX} ${midY} ${to.x} ${to.y}`}
+              fill="none"
+              stroke="rgba(59, 130, 246, 0.25)"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              className="animate-connection-flow"
+              style={{
+                strokeDasharray: '20',
+                strokeDashoffset: '20',
+                animation: `connectionFlow 2s linear infinite`,
+              }}
+            />
+          )
+        })}
+      </svg>
+
+      <div className="absolute inset-0 flex items-center justify-center">
+        {nodes.map((node) => {
+          const rgb = node.color === COLORS.blue ? '59,130,246' : node.color === COLORS.green ? '34,197,94' : '245,158,11'
+          return (
+            <motion.div
+              key={node.id}
+              initial={{ opacity: 0, scale: 0.5 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ delay: Math.random() * 0.6, duration: 0.6 }}
+              style={{
+                left: `${node.x}%`,
+                top: `${node.y}%`,
+                transform: `translate(-50%, -50%)`,
+              }}
+              className="flex flex-col items-center gap-1"
+            >
+              <motion.div
+                whileHover={{ scale: 1.2 }}
+                className="w-8 h-8 rounded-full flex items-center justify-center text-[10px] font-bold shadow-lg"
+                style={{
+                  background: `rgba(${rgb}, 0.15)`,
+                  border: `1px solid ${node.color}`,
+                  color: node.color,
+                  boxShadow: `0 0 16px ${node.color}40`,
+                }}
+              >
+                <Network className="w-4 h-4" />
+              </motion.div>
+              <span className="text-[10px] text-gray-400 whitespace-nowrap">{node.label}</span>
+              <motion.div
+                animate={{
+                  y: [0, 14, 0],
+                  opacity: [0.4, 1, 0.4],
+                }}
+                transition={{
+                  duration: 2,
+                  repeat: Infinity,
+                  ease: 'easeInOut',
+                  delay: Math.random() * 2,
+                }}
+                className="w-1.5 h-1.5 rounded-full absolute"
+                style={{
+                  background: node.color,
+                  left: '50%',
+                  top: '-6px',
+                  boxShadow: `0 0 8px ${node.color}`,
+                }}
+              />
+            </motion.div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Stat card                                                          */
+/* ------------------------------------------------------------------ */
+
+interface StatCardProps {
+  title: string
+  value: number
+  formatter: (v: number) => string
+  icon: React.ReactNode
+  accent: string
+  hint: string
+  trend?: { label: string; up: boolean }
+  sparklineData?: number[]
+}
+
+function StatCard({
+  title,
+  value,
+  formatter,
+  icon,
+  accent,
+  hint,
+  trend,
+  sparklineData,
+}: StatCardProps) {
+  const isBlue = accent.includes('blue')
+
+  return (
+    <motion.div
+      variants={itemVariants}
+      initial="hidden"
+      animate="show"
+      whileHover={{ y: -6 }}
+      transition={{ type: 'spring', stiffness: 300, damping: 25 }}
+    >
+      <GradientBorderCard gradient="from-shield-blue-500/40 via-transparent to-shield-purple-500/40">
+        <div className="flex items-start justify-between">
+          <div className="w-10 h-10 rounded-xl flex items-center justify-center text-shield-blue-400 bg-shield-blue-500/10 border border-shield-blue-500/20">
+            {icon}
+          </div>
+          <div className="w-8 h-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center">
+            <ArrowUpRight className="w-4 h-4 text-gray-400" />
+          </div>
+        </div>
+        <div className="mt-4">
+          <span className="text-xs text-gray-400 uppercase tracking-wider">{title}</span>
+          <div className="mt-1 flex items-baseline gap-1">
+            <AnimatedCounter value={value} formatter={formatter} className="text-3xl" />
+            {trend && <span className="text-xs text-gray-500 mt-0.5">{trend.label}</span>}
+          </div>
+        </div>
+        <div className="mt-3 flex items-center gap-1.5 text-xs text-gray-500">
+          <span className="flex items-center gap-1">
+            {trend?.up ? <TrendingUp className="w-3 h-3 text-shield-green-400" /> : <TrendingDown className="w-3 h-3 text-shield-red-400" />}
+            {hint}
+          </span>
+        </div>
+        {sparklineData && sparklineData.length > 0 && (
+          <div className="mt-4 h-10 w-full">
+            <Sparkline data={sparklineData} color={isBlue ? COLORS.blue : COLORS.green} />
+          </div>
+        )}
+      </GradientBorderCard>
+    </motion.div>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Bandwidth AreaChart                                                */
+/* ------------------------------------------------------------------ */
+
+function BandwidthChartPanel({ height = 320 }: { height?: number }) {
+  const { getBandwidthHistory } = useNetworkData()
+  const { stats } = useStats()
+  const history = getBandwidthHistory(3600000)
+
+  const chartData = useMemo(
+    () =>
+      history.map((point) => ({
+        time: new Date(point.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        upload: point.up,
+        download: point.down,
+      })),
+    [history],
+  )
+
+  const latest = chartData[chartData.length - 1]
+  const peakDown = Math.max(0, ...chartData.map((d) => d.download))
+  const peakUp = Math.max(0, ...chartData.map((d) => d.upload))
+
+  return (
+    <GradientBorderCard gradient="from-shield-blue-500/30 via-transparent to-shield-green-500/30">
+      <div className="flex items-center justify-between mb-4">
+        <div>
+          <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+            <Activity className="w-5 h-5 text-shield-blue-400" />
+            Bandwidth Usage
+          </h3>
+          <p className="text-sm text-gray-400">Real-time throughput — last 60 minutes</p>
+        </div>
+        <div className="flex gap-3 text-xs">
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-shield-blue-400" />
+            <span className="text-white">{latest ? formatRate(latest.download) : '0 B/s'}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-shield-green-400" />
+            <span className="text-white">{latest ? formatRate(latest.upload) : '0 B/s'}</span>
+          </div>
+        </div>
+      </div>
+      <AreaChartComponent
+        data={chartData}
+        xKey="time"
+        areas={[
+          { key: 'download', label: 'Download', color: COLORS.blue, opacity: 0.35 },
+          { key: 'upload', label: 'Upload', color: COLORS.green, opacity: 0.35 },
+        ]}
+        height={height}
+        stacked={false}
+        animated={true}
+      />
+      <div className="mt-4 grid grid-cols-3 gap-4 text-xs">
+        <div className="p-3 rounded-xl border border-white/10 bg-background-card/50 dark:bg-white/10">
+          <span className="text-gray-400 block text-[10px] uppercase mb-1">Peak Download</span>
+          <span className="font-mono text-white">{peakDown > 0 ? formatRate(peakDown) : '0 B/s'}</span>
+        </div>
+        <div className="p-3 rounded-xl border border-white/10 bg-background-card/50 dark:bg-white/10">
+          <span className="text-gray-400 block text-[10px] uppercase mb-1">Peak Upload</span>
+          <span className="font-mono text-white">{peakUp > 0 ? formatRate(peakUp) : '0 B/s'}</span>
+        </div>
+        <div className="p-3 rounded-xl border border-white/10 bg-background-card/50 dark:bg-white/10">
+          <span className="text-gray-400 block text-[10px] uppercase mb-1">Updated</span>
+          <span className="font-mono text-shield-blue-400">{new Date().toLocaleTimeString()}</span>
+        </div>
+      </div>
+    </GradientBorderCard>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Protocol donut chart                                               */
+/* ------------------------------------------------------------------ */
+
+function ProtocolPanel() {
+  const { stats } = useStats()
+
+  const counts = useMemo(() => {
+    const raw = stats?.connectionsByProtocol || {}
+    const tcp = (raw.TCP || 0) + (raw.TCP6 || 0)
+    const udp = (raw.UDP || 0) + (raw.UDP6 || 0)
+    const icmp = raw.ICMP || 0
+    return [
+      { name: 'TCP', value: tcp, color: COLORS.blue },
+      { name: 'UDP', value: udp, color: COLORS.green },
+      { name: 'ICMP', value: icmp, color: COLORS.amber },
+    ]
+  }, [stats])
+
+  const total = useMemo(() => counts.reduce((s, c) => s + c.value, 0), [counts])
+
+  return (
+    <GradientBorderCard gradient="from-shield-amber-500/30 via-transparent to-shield-purple-500/30">
+      <div className="flex items-center justify-between mb-4">
+        <div>
+          <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+            <BarChart3 className="w-5 h-5 text-shield-amber-400" />
+            Protocol Distribution
+          </h3>
+          <p className="text-sm text-gray-400">{total} active connections by protocol</p>
+        </div>
+        <Badge variant={total > 0 ? 'success' : 'neutral'} size="sm" dot>
+          Live
+        </Badge>
+      </div>
+      <div className="flex flex-col lg:flex-row gap-6 items-center">
+        <div className="flex-1 lg:w-[260px]">
+          <PieChartComponent
+            data={counts}
+            height={260}
+            innerRadius={70}
+            outerRadius={110}
+            animated={true}
+            showLabels={false}
+          />
+        </div>
+        <div className="flex-1 space-y-3">
+          {counts.map((proto, i) => {
+            const pct = total > 0 ? ((proto.value / total) * 100).toFixed(1) : '0.0'
+            return (
+              <motion.div
+                key={proto.name}
+                variants={itemVariants}
+                initial="hidden"
+                animate="show"
+                className="flex items-center justify-between p-3 rounded-xl border border-white/10 bg-background-card/50 dark:bg-white/10"
+              >
+                <div className="flex items-center gap-3">
+                  <div
+                    className="w-8 h-8 rounded-xl flex items-center justify-center"
+                    style={{ background: `${proto.color}20`, border: `1px solid ${proto.color}40` }}
+                  >
+                    <span className="text-[10px] font-bold" style={{ color: proto.color }}>
+                      {proto.name[0]}
+                    </span>
+                  </div>
+                  <span className="font-medium text-white truncate">{proto.name}</span>
+                </div>
+                <div className="text-right">
+                  <span className="font-mono font-bold text-white">{proto.value}</span>
+                  <span className="text-xs text-gray-400">{pct}%</span>
+                </div>
+              </motion.div>
+            )
+          })}
+          {total === 0 && (
+            <div className="h-24 flex flex-col items-center justify-center text-gray-500 text-sm">
+              <PlayCircle className="w-8 h-8 mb-2 opacity-40" />
+              No connections recorded yet
+            </div>
+          )}
+        </div>
+      </div>
+    </GradientBorderCard>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Top processes by bandwidth (horizontal bar chart)                  */
+/* ------------------------------------------------------------------ */
+
+function TopProcessesPanel() {
+  const { stats } = useStats()
+  const { connections } = useConnections()
+
+  const processes = useMemo(() => {
+    if (stats?.topProcesses?.length) {
+      return stats.topProcesses
+        .map((p) => ({ ...p, total: p.bandwidthUp + p.bandwidthDown }))
+        .sort((a, b) => b.total - a.total)
+        .slice(0, 6)
+    }
+    const map = new Map<
+      string,
+      {
+        pid: number
+        name: string
+        path: string
+        threatLevel: NetworkConnection['threatLevel']
+        connections: number
+        bandwidthUp: number
+        bandwidthDown: number
+      }
+    >()
+    connections.forEach((c) => {
+      const key = `${c.pid}-${c.processName}`
+      const ex = map.get(key) || {
+        pid: c.pid,
+        name: c.processName,
+        path: c.processPath,
+        threatLevel: c.threatLevel,
+        connections: 0,
+        bandwidthUp: 0,
+        bandwidthDown: 0,
+      }
+      ex.connections++
+      ex.bandwidthUp += c.bytesSent
+      ex.bandwidthDown += c.bytesReceived
+      map.set(key, ex)
+    })
+    return Array.from(map.values())
+      .map((p) => ({ ...p, total: p.bandwidthUp + p.bandwidthDown }))
+      .sort((a, b) => b.total - a.total)
+      .slice(0, 6)
+  }, [stats?.topProcesses, connections])
+
+  const maxBW = useMemo(() => Math.max(1, ...processes.map((p) => p.total)), [processes])
+
+  return (
+    <GradientBorderCard gradient="from-shield-blue-500/30 via-transparent to-shield-red-500/30">
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+          <Activity className="w-5 h-5 text-shield-blue-400" />
+          Top Processes by Bandwidth
+        </h3>
+        <span className="text-xs text-gray-400">{processes.length} active</span>
+      </div>
+      <div className="h-[300px]">
+        <BarChartComponent
+          data={processes.map((p, i) => ({ name: p.name, value: p.total, index: i }))}
+          xKey="name"
+          bars={[{ key: 'value', label: 'Bandwidth', color: COLORS.blue }]}
+          height={260}
+          horizontal={true}
+          animated={true}
+        />
+      </div>
+      <div className="mt-4 space-y-2">
+        {processes.map((p, i) => {
+          const pct = (p.total / maxBW) * 100
+          const threatColor =
+            p.threatLevel === 'malicious'
+              ? COLORS.red
+              : p.threatLevel === 'suspicious'
+                ? COLORS.amber
+                : COLORS.green
+          return (
+            <motion.div
+              key={`${p.pid}-${p.name}`}
+              variants={itemVariants}
+              initial="hidden"
+              animate="show"
+              transition={{ delay: i * 0.05 }}
+              className="flex items-center gap-3 p-3 rounded-xl border border-white/10 bg-background-card/50 dark:bg-white/10"
+            >
+              <div className="w-8 h-8 rounded-xl flex items-center justify-center text-[10px] font-bold" style={{ background: `${COLORS.blue}20`, border: `1px solid ${COLORS.blue}40` }}>
+                {i + 1}
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-medium text-white truncate">{p.name}</span>
+                  <span
+                    className={`text-[10px] px-1.5 py-0.5 rounded border font-mono`}
+                    style={{
+                      background: `${threatColor}20`,
+                      borderColor: `${threatColor}40`,
+                      color: threatColor,
+                    }}
+                  >
+                    {p.threatLevel.charAt(0).toUpperCase() + p.threatLevel.slice(1)}
+                  </span>
+                </div>
+                <div className="text-xs text-gray-400 truncate">{p.path}</div>
+              </div>
+              <div className="w-24">
+                <div className="flex items-end gap-1">
+                  <div className="h-2 rounded-full bg-gray-700/50" style={{ width: '100%' }}>
+                    <motion.div
+                      className="h-full rounded-full"
+                      style={{
+                        background: `linear-gradient(90deg, ${COLORS.blue}, ${COLORS.green})`,
+                        width: `${pct}%`,
+                      }}
+                      initial={{ width: 0 }}
+                      animate={{ width: `${pct}%` }}
+                      transition={{ duration: 1, ease: 'easeOut' }}
+                    />
+                  </div>
+                </div>
+                <div className="flex items-center justify-between mt-1 text-xs">
+                  <span className="text-gray-400">{p.connections} conn</span>
+                  <span className="font-mono text-shield-blue-400">
+                    {formatBytes(p.bandwidthUp + p.bandwidthDown)}
+                  </span>
+                </div>
+              </div>
+            </motion.div>
+          )
+        })}
+        {processes.length === 0 && (
+          <div className="h-24 flex flex-col items-center justify-center text-gray-500 text-sm">
+            <PlayCircle className="w-8 h-8 mb-2 opacity-40" />
+            No process data available
+          </div>
+        )}
+      </div>
+    </GradientBorderCard>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Recent activity feed                                               */
+/* ------------------------------------------------------------------ */
+
+interface FeedItem {
+  id: string
+  time: string
+  title: string
+  subtitle: string
+  type: 'alert' | 'connection' | 'system' | 'quarantine'
+  severity?: 'info' | 'warning' | 'critical'
+  icon: React.ReactNode
+  color: string
+}
+
+function buildFeedItems(alerts: Alert[], connections: NetworkConnection[]): FeedItem[] {
+  const items: FeedItem[] = []
+
+  alerts.slice(0, 6).forEach((a) => {
+    const iconMap: Record<Alert['type'], React.ReactNode> = {
+      connection: <Wifi className="w-4 h-4" />,
+      firewall: <Shield className="w-4 h-4" />,
+      quarantine: <Archive className="w-4 h-4" />,
+      system: <Activity className="w-4 h-4" />,
+      network: <Network className="w-4 h-4" />,
+      threat: <ShieldAlert className="w-4 h-4" />,
+    }
+    const colorMap: Record<Alert['severity'], string> = {
+      critical: COLORS.red,
+      warning: COLORS.amber,
+      info: COLORS.blue,
+    }
+    items.push({
+      id: `alert-${a.id}`,
+      time: new Date(a.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      title: a.title,
+      subtitle: a.message,
+      type: 'alert',
+      severity: a.severity,
+      icon: iconMap[a.type],
+      color: colorMap[a.severity],
+    })
+  })
+
+  connections.slice(0, 4).forEach((c) => {
+    if (c.threatLevel === 'malicious') {
+      items.push({
+        id: `conn-${c.id}`,
+        time: new Date(c.lastActivity).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        title: 'Threat connection detected',
+        subtitle: `${c.processName} → ${c.remoteAddress}:${c.remotePort}`,
+        type: 'connection',
+        severity: 'critical',
+        icon: <ShieldAlert className="w-4 h-4" />,
+        color: COLORS.red,
+      })
+    }
+  })
+
+  return items.sort((a, b) => b.time.localeCompare(a.time)).slice(0, 8)
+}
+
+function ActivityFeed() {
+  const { alerts } = useAlerts()
+  const { connections } = useConnections()
+  const [dismissed, setDismissed] = useState<Set<string>>(new Set())
+
+  const items = useMemo(() => buildFeedItems(alerts, connections), [alerts, connections])
+
+  const handleDismiss = (id: string) => {
+    setDismissed((prev) => new Set([...prev, id]))
+    toast.dismiss(id)
+  }
+
+  return (
+    <GradientBorderCard gradient="from-shield-red-500/30 via-transparent to-shield-blue-500/30">
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+          <Bell className="w-5 h-5 text-shield-amber-400" />
+          Recent Activity
+        </h3>
+        <Badge
+          variant={alerts.some((a) => a.severity === 'critical' && !a.dismissed) ? 'danger' : 'success'}
+          size="sm"
+          dot
+          pulse
+        >
+          Live Feed
+        </Badge>
+      </div>
+      <div className="max-h-[340px] overflow-y-auto pr-2">
+        <div className="space-y-2">
+          {items.map((item) => (
+            <motion.div
+              key={item.id}
+              variants={itemVariants}
+              initial="hidden"
+              animate="show"
+              exit={{ opacity: 0, height: 0, margin: 0, transition: { duration: 0.2 } }}
+              className={clsx(
+                'flex items-start gap-3 p-3 rounded-xl border border-white/10 bg-background-card/50 dark:bg-white/10',
+                dismissed.has(item.id) ? 'max-h-0 opacity-0 margin-0 p-0' : '',
+              )}
+            >
+              <div
+                className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+                style={{
+                  background: `${item.color}15`,
+                  border: `1px solid ${item.color}40`,
+                  color: item.color,
+                  boxShadow: `0 0 10px ${item.color}40`,
+                }}
+              >
+                {item.icon}
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-medium text-white truncate">{item.title}</span>
+                  <span className="text-xs font-mono text-gray-500">{item.time}</span>
+                </div>
+                <p className="text-xs text-gray-400 truncate mt-0.5">{item.subtitle}</p>
+              </div>
+              {!dismissed.has(item.id) && (
+                <button
+                  onClick={() => handleDismiss(item.id)}
+                  className="text-gray-500 hover:text-white transition-colors p-1"
+                  aria-label="Dismiss"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+            </motion.div>
+          ))}
+          {items.length === 0 && (
+            <div className="h-24 flex flex-col items-center justify-center text-gray-500 text-sm">
+              <PlayCircle className="w-8 h-8 mb-2 opacity-40" />
+              No recent activity
+            </div>
+          )}
+        </div>
+      </div>
+    </GradientBorderCard>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Quick actions                                                      */
+/* ------------------------------------------------------------------ */
+
+function QuickActions({ onScan }: { onScan: () => void }) {
+  const navigate = useNavigate()
+
+  const actions = [
+    { label: 'Scan Now', icon: <PlayCircle className="w-5 h-5" />, variant: 'primary' as const, onClick: onScan },
+    { label: 'Open Firewall', icon: <Shield className="w-5 h-5" />, variant: 'secondary' as const, onClick: () => navigate('/firewall') },
+    { label: 'View Quarantine', icon: <Archive className="w-5 h-5" />, variant: 'outline' as const, onClick: () => navigate('/quarantine') },
+    { label: 'Settings', icon: <SettingsIcon className="w-5 h-5" />, variant: 'ghost' as const, onClick: () => navigate('/settings') },
+  ]
+
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      {actions.map((action) => (
+        <motion.button
+          key={action.label}
+          whileTap={{ scale: 0.96 }}
+          whileHover={{ scale: 1.02 }}
+          onClick={action.onClick}
+          className="flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl border border-white/10 bg-background-card/80 dark:bg-white/20 text-white font-medium text-sm transition-all backdrop-blur-sm hover:border-shield-blue-500/50 hover:shadow-glow-blue"
+          style={{
+            backgroundImage:
+              action.variant === 'primary' ? `linear-gradient(135deg, ${COLORS.blue}, #2563eb)` : undefined,
+          }}
+        >
+          {action.icon}
+          <span>{action.label}</span>
+        </motion.button>
+      ))}
+    </div>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Theme toggle                                                       */
+/* ------------------------------------------------------------------ */
+
+function ThemeToggleButton() {
+  const { theme, toggleTheme, resolvedTheme } = useTheme()
+
+  return (
+    <Tooltip content={theme === 'dark' || (theme === 'system' && resolvedTheme === 'dark') ? 'Light mode' : 'Dark mode'}>
+      <motion.button
+        whileTap={{ scale: 0.9 }}
+        onClick={toggleTheme}
+        className="w-10 h-10 rounded-xl border border-white/10 bg-background-card/80 dark:bg-white/20 flex items-center justify-center text-white transition-all hover:border-shield-blue-500/50"
+        aria-label="Toggle theme"
+      >
+        {theme === 'dark' || (theme === 'system' && resolvedTheme === 'dark') ? (
+          <EyeOff className="w-5 h-5" />
+        ) : (
+          <Eye className="w-5 h-5" />
+        )}
+      </motion.button>
+    </Tooltip>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Loading state                                                      */
+/* ------------------------------------------------------------------ */
+
+function DashboardLoading() {
+  return (
+    <div className="space-y-6">
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        className="flex flex-col gap-1"
+      >
+        <h2 className="text-2xl font-bold text-white flex items-center gap-2">
+          <Shield className="w-6 h-6 text-shield-blue-400 animate-pulse" />
+          Network Shield
+        </h2>
+        <p className="text-gray-400">Real-time protection across all monitored interfaces</p>
+      </motion.div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        {[0, 1, 2, 3].map((i) => (
+          <StatCardSkeleton key={i} />
+        ))}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div className="lg:col-span-8"><ChartSkeleton height={320} /></div>
+        <div className="lg:col-span-4"><ChartSkeleton height={320} /></div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div className="lg:col-span-6"><ChartSkeleton height={340} /></div>
+        <div className="lg:col-span-6"><ListSkeleton items={5} /></div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        {[0, 1, 2, 3].map((i) => (
+          <Skeleton key={i} variant="rectangular" height="80px" className="rounded-xl" />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Main dashboard                                                     */
+/* ------------------------------------------------------------------ */
+
+export default function Dashboard() {
+  const { state, fetchData } = useApp()
+  const { isConnected } = useWebSocket()
+  const { theme, resolvedTheme } = useTheme()
+  const { config } = useConfig()
+  const { connections, stats } = state
+  const { alerts } = useAlerts()
+  const { items: quarantineItems } = useQuarantine()
+  const { getBandwidthHistory } = useNetworkData()
+
+  const [refreshInterval, setRefreshInterval] = useState<number | null>(null)
+
+  const intervalMs = config?.general?.updateInterval ?? 5000
+  const showParticles = config?.appearance?.showParticles ?? true
+  const prefersReduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+  const bandwidthHistory = useMemo(() => getBandwidthHistory(3600000), [connections, stats])
+  const latestBW = bandwidthHistory[bandwidthHistory.length - 1]
+
+  const totalConnections = stats?.totalConnections ?? connections.length
+  const activeConnections = stats?.activeConnections ?? connections.filter((c) => c.state === 'ESTABLISHED').length
+  const blockedConnections = stats?.blockedConnections ?? connections.filter((c) => c.threatLevel === 'malicious').length
+  const pendingAlerts = alerts.filter((a) => !a.dismissed).length
+  const criticalAlerts = alerts.filter((a) => a.severity === 'critical' && !a.dismissed).length
+  const quarantined = quarantineItems.length
+  const lockedQuarantine = quarantineItems.filter((i) => !i.canRestore).length
+
+  const downRate = latestBW ? formatRate(latestBW.down) : '0 B/s'
+  const upRate = latestBW ? formatRate(latestBW.up) : '0 B/s'
+
+  // Auto-refresh interval (configurable via config.general.updateInterval)
+  useEffect(() => {
+    if (refreshInterval) clearInterval(refreshInterval)
+    const id = setInterval(() => {
+      fetchData()
+    }, intervalMs)
+    setRefreshInterval(id)
+    return () => clearInterval(id)
+  }, [intervalMs, fetchData])
+
+  const sparklineData = useMemo(
+    () => bandwidthHistory.map((p) => p.up + p.down),
+    [bandwidthHistory],
+  )
+
+  const loading = state.isLoading
+
+  if (loading) {
+    return <DashboardLoading />
+  }
+
+  return (
+    <div className="min-h-screen relative bg-background-dark overflow-x-hidden">
+      {showParticles && !prefersReduced && <ParticleNetwork enabled={showParticles} />}
+
+      <div className="relative z-10 max-w-7xl mx-auto px-4 py-6">
+        {/* Hero */}
+        <motion.div
+          variants={containerVariants}
+          initial="hidden"
+          animate="show"
+          className="flex flex-col items-center gap-6 rounded-3xl p-[1px] bg-gradient-to-br from-shield-blue-500/20 via-shield-purple-500/10 to-shield-blue-500/20 border border-white/10 backdrop-blur-xl mb-6"
+        >
+          <div className="relative flex flex-col items-center justify-center text-center py-8 px-4">
+            <AnimatedShield />
+            <div className="mt-4 flex items-center justify-center gap-4">
+              <StatusIndicator online={isConnected} label={config?.network?.monitorInterfaces?.length ? 'Interfaces monitored' : ''} />
+              <span className="text-xs text-gray-500">
+                <span className="w-1.5 h-1.5 rounded-full bg-gray-600" />
+                {resolvedTheme.charAt(0).toUpperCase() + resolvedTheme.slice(1)} theme
+              </span>
+            </div>
+            <h1 className="mt-2 text-3xl md:text-4xl font-bold text-white tracking-tight">
+              Network Shield
+            </h1>
+            <p className="mt-1 text-sm text-gray-400 max-w-md">
+              Real-time protection across all monitored network interfaces. {connections.length} connections tracked.
+            </p>
+          </div>
+          {!prefersReduced && (
+            <div className="absolute -top-10 -right-10 w-64 h-64 pointer-events-none opacity-30 animate-float-slow">
+              <ConnectionFlow />
+            </div>
+          )}
+        </motion.div>
+
+        {/* Stats grid */}
+        <motion.div
+          variants={containerVariants}
+          initial="hidden"
+          animate="show"
+          className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6"
+        >
+          <StatCard
+            title="Total Connections"
+            value={totalConnections}
+            formatter={formatNumber}
+            icon={<Activity className="w-5 h-5 text-shield-blue-400" />}
+            accent="from-shield-blue-500/20"
+            hint={`${activeConnections} active`}
+            trend={{ label: `${blockedConnections} blocked`, up: blockedConnections === 0 }}
+            sparklineData={sparklineData}
+          />
+          <StatCard
+            title="Bandwidth In / Out"
+            value={0}
+            formatter={() => ''}
+            icon={<Wifi className="w-5 h-5 text-shield-green-400" />}
+            accent="from-shield-green-500/20"
+            hint={`↓ ${downRate}`}
+            trend={{ label: `↑ ${upRate}`, up: true }}
+            sparklineData={sparklineData}
+          />
+          <StatCard
+            title="Active Alerts"
+            value={pendingAlerts}
+            formatter={formatNumber}
+            icon={<Bell className="w-5 h-5 text-shield-amber-400" />}
+            accent="from-shield-amber-500/20"
+            hint={`${criticalAlerts} critical`}
+            trend={{
+              label: `${alerts.filter((a) => a.severity === 'warning' && !a.dismissed).length} warnings`,
+              up: criticalAlerts === 0,
+            }}
+          />
+          <StatCard
+            title="Quarantined Items"
+            value={quarantined}
+            formatter={formatNumber}
+            icon={<Archive className="w-5 h-5 text-shield-red-400" />}
+            accent="from-shield-red-500/20"
+            hint={`${lockedQuarantine} locked`}
+            trend={{ label: 'Threats isolated', up: true }}
+          />
+        </motion.div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Bandwidth chart */}
+          <motion.div
+            variants={itemVariants}
+            initial="hidden"
+            animate="show"
+            className="lg:col-span-8"
+          >
+            <BandwidthChartPanel height={340} />
+          </motion.div>
+
+          {/* Protocol donut */}
+          <motion.div
+            variants={itemVariants}
+            initial="hidden"
+            animate="show"
+            transition={{ delay: 0.1 }}
+            className="lg:col-span-4"
+          >
+            <ProtocolPanel />
+          </motion.div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6">
+          {/* Top processes */}
+          <motion.div
+            variants={itemVariants}
+            initial="hidden"
+            animate="show"
+            className="lg:col-span-6"
+          >
+            <TopProcessesPanel />
+          </motion.div>
+
+          {/* Activity feed */}
+          <motion.div
+            variants={itemVariants}
+            initial="hidden"
+            animate="show"
+            transition={{ delay: 0.15 }}
+            className="lg:col-span-6"
+          >
+            <ActivityFeed />
+          </motion.div>
+        </div>
+
+        {/* Quick actions + theme toggle */}
+        <motion.div
+          variants={itemVariants}
+          initial="hidden"
+          animate="show"
+          transition={{ delay: 0.2 }}
+          className="mt-8 flex items-center justify-between gap-4"
+        >
+          <div className="flex-1">
+            <QuickActions
+              onScan={useCallback(() => {
+                fetchData()
+                toast.success('Network scan initiated', {
+                  icon: '🛡️',
+                  style: { background: 'rgba(17, 24, 39, 0.95)', color: '#fff' },
+                })
+              }, [fetchData])}
+            />
+          </div>
+          <ThemeToggleButton />
+        </motion.div>
+      </div>
+    </div>
+  )
+}
