@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useReducer, useEffect, useCallback } from 'react'
+import i18n from '@/i18n'
 import type {
   NetworkConnection,
   FirewallRule,
@@ -7,7 +8,155 @@ import type {
   NetworkStats,
   AppConfig,
   SystemStats,
+  BackendNetworkConnection,
+  BackendFirewallRule,
+  BackendQuarantineItem,
+  BackendAlert,
+  BackendAppConfig,
 } from '@/types'
+
+export function convertBackendConnection(b: BackendNetworkConnection): NetworkConnection {
+  return {
+    id: `${b.pid ?? 0}-${b.protocol}-${b.local_port}-${b.remote_port}`,
+    pid: b.pid ?? 0,
+    processName: b.process_name ?? 'Unknown',
+    processPath: '',
+    localAddress: b.local_addr,
+    localPort: b.local_port,
+    remoteAddress: b.remote_addr,
+    remotePort: b.remote_port,
+    protocol: b.protocol as NetworkConnection['protocol'],
+    state: b.state as NetworkConnection['state'],
+    direction: b.direction as NetworkConnection['direction'],
+    bytesSent: 0,
+    bytesReceived: 0,
+    packetsSent: 0,
+    packetsReceived: 0,
+    startTime: new Date(b.timestamp),
+    lastActivity: new Date(b.timestamp),
+    threatLevel: 'unknown',
+    tags: [],
+  }
+}
+
+function convertBackendFirewallRule(b: BackendFirewallRule): FirewallRule {
+  return {
+    id: b.id,
+    name: b.name,
+    description: '',
+    enabled: b.enabled,
+    action: b.action as FirewallRule['action'],
+    direction: b.direction as FirewallRule['direction'],
+    protocol: b.protocol as FirewallRule['protocol'] ?? 'ANY',
+    priority: 0,
+    createdAt: new Date(b.created_at),
+    updatedAt: new Date(b.created_at),
+    hitCount: 0,
+    tags: [],
+    conflicts: [],
+  }
+}
+
+function convertBackendQuarantineItem(b: BackendQuarantineItem): QuarantineItem {
+  return {
+    id: b.id,
+    fileName: b.original_path.split('\\').pop() ?? b.original_path,
+    filePath: b.original_path,
+    fileSize: b.size_bytes,
+    fileHash: '',
+    threatName: b.reason ?? 'Unknown',
+    threatType: 'suspicious',
+    severity: 'medium',
+    detectedAt: new Date(b.timestamp),
+    quarantinedAt: new Date(b.timestamp),
+    originalLocation: b.original_path,
+    signature: b.reason ?? '',
+    engineVersion: '',
+    canRestore: !b.restored,
+    isFalsePositive: false,
+    scanResults: [],
+  }
+}
+
+function convertBackendAlert(b: BackendAlert): Alert {
+  return {
+    id: b.id,
+    type: b.type as Alert['type'],
+    severity: b.severity as Alert['severity'],
+    title: b.message,
+    message: b.message,
+    source: b.process_name ?? 'system',
+    timestamp: new Date(b.timestamp),
+    acknowledged: b.acknowledged,
+    dismissed: false,
+    metadata: {},
+    actions: [],
+  }
+}
+
+function convertBackendConfig(b: BackendAppConfig): AppConfig {
+  const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
+  const lang = (typeof localStorage !== 'undefined' && localStorage.getItem('language')) || 'en'
+  return {
+    general: {
+      autoStart: false,
+      minimizeToTray: false,
+      notificationsEnabled: true,
+      language: lang,
+      theme: 'dark',
+      updateInterval: Math.round(b.monitor_interval) || 2,
+    },
+    network: {
+      monitorInterfaces: [],
+      capturePackets: true,
+      resolveHostnames: true,
+      geoIpEnabled: false,
+      maxConnections: 1000,
+      alertThresholds: {
+        connectionsPerSecond: b.port_scan_threshold,
+        bandwidthMBps: 50,
+        suspiciousPorts: [],
+      },
+      dnsCacheTtl: b.dns_cache_ttl,
+    } as AppConfig['network'],
+    firewall: {
+      enabled: b.firewall_enabled,
+      defaultInbound: 'block',
+      defaultOutbound: 'allow',
+      logBlocked: true,
+      logAllowed: false,
+      autoBlockThreats: false,
+      blockLists: [],
+    },
+    quarantine: {
+      autoQuarantine: true,
+      maxSizeGB: 10,
+      maxAgeDays: 30,
+      scanOnRestore: true,
+      deleteAfterDays: 0,
+      excludedPaths: [],
+    },
+    voice: {
+      enabled: b.voice_enabled,
+      voice: b.voice_name ?? 'system',
+      rate: clamp(b.voice_rate / 100, 0.5, 2),
+      pitch: 1,
+      volume: clamp(b.voice_volume, 0, 1),
+      announceThreats: true,
+      announceConnections: false,
+      announceBlocked: true,
+      language: lang,
+    },
+    appearance: {
+      theme: 'dark',
+      accentColor: '#3b82f6',
+      animationsEnabled: true,
+      compactMode: false,
+      showParticles: true,
+      chartAnimationDuration: 300,
+    },
+  }
+}
 
 interface AppState {
   connections: NetworkConnection[]
@@ -174,12 +323,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         fetch('/api/config').then(r => r.json()),
       ])
 
-      if (connectionsRes.status === 'fulfilled') dispatch({ type: 'SET_CONNECTIONS', payload: connectionsRes.value })
-      if (rulesRes.status === 'fulfilled') dispatch({ type: 'SET_FIREWALL_RULES', payload: rulesRes.value })
-      if (quarantineRes.status === 'fulfilled') dispatch({ type: 'SET_QUARANTINE_ITEMS', payload: quarantineRes.value })
-      if (alertsRes.status === 'fulfilled') dispatch({ type: 'SET_ALERTS', payload: alertsRes.value })
+      if (connectionsRes.status === 'fulfilled') {
+        const converted = (connectionsRes.value as BackendNetworkConnection[]).map(convertBackendConnection)
+        dispatch({ type: 'SET_CONNECTIONS', payload: converted })
+      }
+      if (rulesRes.status === 'fulfilled') {
+        const converted = (rulesRes.value as BackendFirewallRule[]).map(convertBackendFirewallRule)
+        dispatch({ type: 'SET_FIREWALL_RULES', payload: converted })
+      }
+      if (quarantineRes.status === 'fulfilled') {
+        const converted = (quarantineRes.value as BackendQuarantineItem[]).map(convertBackendQuarantineItem)
+        dispatch({ type: 'SET_QUARANTINE_ITEMS', payload: converted })
+      }
+      if (alertsRes.status === 'fulfilled') {
+        const converted = (alertsRes.value as BackendAlert[]).map(convertBackendAlert)
+        dispatch({ type: 'SET_ALERTS', payload: converted })
+      }
       if (statsRes.status === 'fulfilled') dispatch({ type: 'SET_STATS', payload: statsRes.value })
-      if (configRes.status === 'fulfilled') dispatch({ type: 'SET_CONFIG', payload: configRes.value })
+      if (configRes.status === 'fulfilled') dispatch({ type: 'SET_CONFIG', payload: convertBackendConfig(configRes.value as BackendAppConfig) })
     } catch (error) {
       dispatch({ type: 'SET_ERROR', payload: 'Failed to load data' })
     }
@@ -188,6 +349,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     fetchData()
   }, [fetchData])
+
+  useEffect(() => {
+    const lang = state.config?.general?.language
+    if (lang && lang !== i18n.language) {
+      i18n.changeLanguage(lang)
+      localStorage.setItem('language', lang)
+    }
+  }, [state.config])
 
   const acknowledgeAlert = useCallback((id: string) => {
     dispatch({ type: 'ACKNOWLEDGE_ALERT', payload: id })
