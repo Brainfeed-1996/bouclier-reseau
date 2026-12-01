@@ -32,6 +32,7 @@ import { useConnections, useAlerts, useQuarantine, useStats, useConfig, useApp }
 import { useWebSocket } from '@/context/WebSocketContext'
 import { useTheme } from '@/context/ThemeContext'
 import { useNetworkData } from '@/hooks'
+import { useTranslation } from '@/hooks/useTranslation'
 import { formatNumber, formatBytes, formatRate } from '@/utils/formatters'
 import { toast } from 'react-hot-toast'
 import type { Alert } from '@/types'
@@ -148,7 +149,8 @@ interface StatusIndicatorProps {
   label?: string
 }
 
-function StatusIndicator({ online, label = 'System Status' }: StatusIndicatorProps) {
+function StatusIndicator({ online, label }: StatusIndicatorProps) {
+  const { t } = useTranslation()
   return (
     <motion.div
       whileHover={{ scale: 1.05 }}
@@ -172,9 +174,9 @@ function StatusIndicator({ online, label = 'System Status' }: StatusIndicatorPro
         }}
       />
       <span className={`text-xs font-medium ${online ? 'text-shield-green-400' : 'text-shield-red-400'}`}>
-        {online ? 'Online' : 'Offline'}
+        {online ? t('dashboard.status.online') : t('dashboard.status.offline')}
       </span>
-      <span className="text-xs text-gray-500">{label}</span>
+      <span className="text-xs text-gray-500">{label ?? t('dashboard.status.systemStatus')}</span>
     </motion.div>
   )
 }
@@ -201,7 +203,7 @@ function Sparkline({ data, color = COLORS.blue, height = 44 }: SparklineProps) {
     .map((v, i) => {
       const x = (i / (points.length - 1)) * 100
       const y = 100 - ((v - min) / range) * 100
-      return `${i === 0 ? 'M' : 'L'} ${x}% ${y}%`
+      return `${i === 0 ? 'M' : 'L'} ${x} ${y}`
     })
     .join(' ')
 
@@ -214,7 +216,7 @@ function Sparkline({ data, color = COLORS.blue, height = 44 }: SparklineProps) {
         </linearGradient>
       </defs>
       <path
-        d={`M 0% 100% ${path} L 100% 100% Z`}
+        d={`M 0 100 ${path} L 100 100 Z`}
         fill="url(#spark-gradient)"
       />
       <path
@@ -232,7 +234,7 @@ function Sparkline({ data, color = COLORS.blue, height = 44 }: SparklineProps) {
       />
       {points.length > 0 && (
         <circle
-          cx="100%"
+          cx="100"
           cy={100 - ((points[points.length - 1] - min) / range) * 100}
           r="3"
           fill={color}
@@ -369,12 +371,14 @@ interface FlowNode {
 }
 
 function ConnectionFlow() {
+  const { t } = useTranslation()
+
   const nodes: FlowNode[] = [
-    { id: 'core', x: 50, y: 30, label: 'Shield Core', color: COLORS.blue },
-    { id: 'n1', x: 15, y: 75, label: 'Ingress', color: COLORS.green },
-    { id: 'n2', x: 85, y: 75, label: 'Egress', color: COLORS.green },
-    { id: 'n3', x: 30, y: 100, label: 'Filter', color: COLORS.amber },
-    { id: 'n4', x: 70, y: 100, label: 'Gateway', color: COLORS.amber },
+    { id: 'core', x: 50, y: 30, label: t('dashboard.flow.shieldCore'), color: COLORS.blue },
+    { id: 'n1', x: 15, y: 75, label: t('dashboard.flow.ingress'), color: COLORS.green },
+    { id: 'n2', x: 85, y: 75, label: t('dashboard.flow.egress'), color: COLORS.green },
+    { id: 'n3', x: 30, y: 100, label: t('dashboard.flow.filter'), color: COLORS.amber },
+    { id: 'n4', x: 70, y: 100, label: t('dashboard.flow.gateway'), color: COLORS.amber },
   ]
 
   const links = [
@@ -543,6 +547,7 @@ function StatCard({
 function BandwidthChartPanel({ height = 320 }: { height?: number }) {
   const { getBandwidthHistory } = useNetworkData()
   const { stats } = useStats()
+  const { t } = useTranslation()
   const history = getBandwidthHistory(3600000)
 
   const chartData = useMemo(
@@ -565,9 +570,9 @@ function BandwidthChartPanel({ height = 320 }: { height?: number }) {
         <div>
           <h3 className="text-lg font-semibold text-white flex items-center gap-2">
             <Activity className="w-5 h-5 text-shield-blue-400" />
-            Bandwidth Usage
+            {t('dashboard.charts.bandwidthUsage')}
           </h3>
-          <p className="text-sm text-gray-400">Real-time throughput — last 60 minutes</p>
+          <p className="text-sm text-gray-400">{t('dashboard.bandwidth.subtitle')}</p>
         </div>
         <div className="flex gap-3 text-xs">
           <div className="flex items-center gap-2">
@@ -593,15 +598,15 @@ function BandwidthChartPanel({ height = 320 }: { height?: number }) {
       />
       <div className="mt-4 grid grid-cols-3 gap-4 text-xs">
         <div className="p-3 rounded-xl border border-white/10 bg-background-card/50 dark:bg-white/10">
-          <span className="text-gray-400 block text-[10px] uppercase mb-1">Peak Download</span>
+          <span className="text-gray-400 block text-[10px] uppercase mb-1">{t('dashboard.bandwidth.peakDownload')}</span>
           <span className="font-mono text-white">{peakDown > 0 ? formatRate(peakDown) : '0 B/s'}</span>
         </div>
         <div className="p-3 rounded-xl border border-white/10 bg-background-card/50 dark:bg-white/10">
-          <span className="text-gray-400 block text-[10px] uppercase mb-1">Peak Upload</span>
+          <span className="text-gray-400 block text-[10px] uppercase mb-1">{t('dashboard.bandwidth.peakUpload')}</span>
           <span className="font-mono text-white">{peakUp > 0 ? formatRate(peakUp) : '0 B/s'}</span>
         </div>
         <div className="p-3 rounded-xl border border-white/10 bg-background-card/50 dark:bg-white/10">
-          <span className="text-gray-400 block text-[10px] uppercase mb-1">Updated</span>
+          <span className="text-gray-400 block text-[10px] uppercase mb-1">{t('dashboard.bandwidth.updated')}</span>
           <span className="font-mono text-shield-blue-400">{new Date().toLocaleTimeString()}</span>
         </div>
       </div>
@@ -615,6 +620,7 @@ function BandwidthChartPanel({ height = 320 }: { height?: number }) {
 
 function ProtocolPanel() {
   const { stats } = useStats()
+  const { t } = useTranslation()
 
   const counts = useMemo(() => {
     const raw = stats?.connectionsByProtocol || {}
@@ -636,12 +642,12 @@ function ProtocolPanel() {
         <div>
           <h3 className="text-lg font-semibold text-white flex items-center gap-2">
             <BarChart3 className="w-5 h-5 text-shield-amber-400" />
-            Protocol Distribution
+            {t('dashboard.charts.protocolDistribution')}
           </h3>
-          <p className="text-sm text-gray-400">{total} active connections by protocol</p>
+          <p className="text-sm text-gray-400">{t('dashboard.protocol.subtitle', { count: total })}</p>
         </div>
         <Badge variant={total > 0 ? 'success' : 'neutral'} size="sm" dot>
-          Live
+          {t('dashboard.protocol.live')}
         </Badge>
       </div>
       <div className="flex flex-col lg:flex-row gap-6 items-center">
@@ -687,7 +693,7 @@ function ProtocolPanel() {
           {total === 0 && (
             <div className="h-24 flex flex-col items-center justify-center text-gray-500 text-sm">
               <PlayCircle className="w-8 h-8 mb-2 opacity-40" />
-              No connections recorded yet
+              {t('dashboard.protocol.empty')}
             </div>
           )}
         </div>
@@ -703,6 +709,7 @@ function ProtocolPanel() {
 function TopProcessesPanel() {
   const { stats } = useStats()
   const { connections } = useConnections()
+  const { t } = useTranslation()
 
   const processes = useMemo(() => {
     if (stats?.topProcesses?.length) {
@@ -752,9 +759,9 @@ function TopProcessesPanel() {
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-lg font-semibold text-white flex items-center gap-2">
           <Activity className="w-5 h-5 text-shield-blue-400" />
-          Top Processes by Bandwidth
+          {t('dashboard.charts.topProcessesByBandwidth')}
         </h3>
-        <span className="text-xs text-gray-400">{processes.length} active</span>
+        <span className="text-xs text-gray-400">{processes.length} {t('dashboard.stats.active')}</span>
       </div>
       <div className="h-[300px]">
         <BarChartComponent
@@ -767,15 +774,16 @@ function TopProcessesPanel() {
         />
       </div>
       <div className="mt-4 space-y-2">
-        {processes.map((p, i) => {
-          const pct = (p.total / maxBW) * 100
-          const threatColor =
-            p.threatLevel === 'malicious'
-              ? COLORS.red
-              : p.threatLevel === 'suspicious'
-                ? COLORS.amber
-                : COLORS.green
-          return (
+{processes.map((p, i) => {
+            const pct = (p.total / maxBW) * 100
+            const threatLevel = p.threatLevel ?? 'safe'
+            const threatColor =
+              threatLevel === 'malicious'
+                ? COLORS.red
+                : threatLevel === 'suspicious'
+                  ? COLORS.amber
+                  : COLORS.green
+            return (
             <motion.div
               key={`${p.pid}-${p.name}`}
               variants={itemVariants}
@@ -789,7 +797,7 @@ function TopProcessesPanel() {
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium text-white truncate">{p.name}</span>
+                  <span className="text-sm font-medium text-white truncate">{p.name ?? 'Unknown'}</span>
                   <span
                     className={`text-[10px] px-1.5 py-0.5 rounded border font-mono`}
                     style={{
@@ -798,7 +806,7 @@ function TopProcessesPanel() {
                       color: threatColor,
                     }}
                   >
-                    {p.threatLevel.charAt(0).toUpperCase() + p.threatLevel.slice(1)}
+                    {threatLevel.charAt(0).toUpperCase() + threatLevel.slice(1)}
                   </span>
                 </div>
                 <div className="text-xs text-gray-400 truncate">{p.path}</div>
@@ -831,7 +839,7 @@ function TopProcessesPanel() {
         {processes.length === 0 && (
           <div className="h-24 flex flex-col items-center justify-center text-gray-500 text-sm">
             <PlayCircle className="w-8 h-8 mb-2 opacity-40" />
-            No process data available
+            {t('dashboard.topProcesses.empty')}
           </div>
         )}
       </div>
@@ -854,7 +862,7 @@ interface FeedItem {
   color: string
 }
 
-function buildFeedItems(alerts: Alert[], connections: NetworkConnection[]): FeedItem[] {
+function buildFeedItems(alerts: Alert[], connections: NetworkConnection[], t: (key: string) => string): FeedItem[] {
   const items: FeedItem[] = []
 
   alerts.slice(0, 6).forEach((a) => {
@@ -888,7 +896,7 @@ function buildFeedItems(alerts: Alert[], connections: NetworkConnection[]): Feed
       items.push({
         id: `conn-${c.id}`,
         time: new Date(c.lastActivity).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        title: 'Threat connection detected',
+        title: t('dashboard.activity.threatConnectionDetected'),
         subtitle: `${c.processName} → ${c.remoteAddress}:${c.remotePort}`,
         type: 'connection',
         severity: 'critical',
@@ -905,8 +913,9 @@ function ActivityFeed() {
   const { alerts } = useAlerts()
   const { connections } = useConnections()
   const [dismissed, setDismissed] = useState<Set<string>>(new Set())
+  const { t } = useTranslation()
 
-  const items = useMemo(() => buildFeedItems(alerts, connections), [alerts, connections])
+  const items = useMemo(() => buildFeedItems(alerts, connections, t), [alerts, connections, t])
 
   const handleDismiss = (id: string) => {
     setDismissed((prev) => new Set([...prev, id]))
@@ -918,7 +927,7 @@ function ActivityFeed() {
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-lg font-semibold text-white flex items-center gap-2">
           <Bell className="w-5 h-5 text-shield-amber-400" />
-          Recent Activity
+          {t('dashboard.charts.recentActivity')}
         </h3>
         <Badge
           variant={alerts.some((a) => a.severity === 'critical' && !a.dismissed) ? 'danger' : 'success'}
@@ -926,7 +935,7 @@ function ActivityFeed() {
           dot
           pulse
         >
-          Live Feed
+          {t('dashboard.charts.liveFeed')}
         </Badge>
       </div>
       <div className="max-h-[340px] overflow-y-auto pr-2">
@@ -975,7 +984,7 @@ function ActivityFeed() {
           {items.length === 0 && (
             <div className="h-24 flex flex-col items-center justify-center text-gray-500 text-sm">
               <PlayCircle className="w-8 h-8 mb-2 opacity-40" />
-              No recent activity
+              {t('dashboard.activity.noRecentActivity')}
             </div>
           )}
         </div>
@@ -990,12 +999,13 @@ function ActivityFeed() {
 
 function QuickActions({ onScan }: { onScan: () => void }) {
   const navigate = useNavigate()
+  const { t } = useTranslation()
 
   const actions = [
-    { label: 'Scan Now', icon: <PlayCircle className="w-5 h-5" />, variant: 'primary' as const, onClick: onScan },
-    { label: 'Open Firewall', icon: <Shield className="w-5 h-5" />, variant: 'secondary' as const, onClick: () => navigate('/firewall') },
-    { label: 'View Quarantine', icon: <Archive className="w-5 h-5" />, variant: 'outline' as const, onClick: () => navigate('/quarantine') },
-    { label: 'Settings', icon: <SettingsIcon className="w-5 h-5" />, variant: 'ghost' as const, onClick: () => navigate('/settings') },
+    { label: t('dashboard.quickActions.scanNow'), icon: <PlayCircle className="w-5 h-5" />, variant: 'primary' as const, onClick: onScan },
+    { label: t('dashboard.quickActions.openFirewall'), icon: <Shield className="w-5 h-5" />, variant: 'secondary' as const, onClick: () => navigate('/firewall') },
+    { label: t('dashboard.quickActions.viewQuarantine'), icon: <Archive className="w-5 h-5" />, variant: 'outline' as const, onClick: () => navigate('/quarantine') },
+    { label: t('dashboard.quickActions.settings'), icon: <SettingsIcon className="w-5 h-5" />, variant: 'ghost' as const, onClick: () => navigate('/settings') },
   ]
 
   return (
@@ -1026,9 +1036,16 @@ function QuickActions({ onScan }: { onScan: () => void }) {
 
 function ThemeToggleButton() {
   const { theme, toggleTheme, resolvedTheme } = useTheme()
+  const { t } = useTranslation()
 
   return (
-    <Tooltip content={theme === 'dark' || (theme === 'system' && resolvedTheme === 'dark') ? 'Light mode' : 'Dark mode'}>
+    <Tooltip
+      content={
+        theme === 'dark' || (theme === 'system' && resolvedTheme === 'dark')
+          ? t('dashboard.theme.lightMode')
+          : t('dashboard.theme.darkMode')
+      }
+    >
       <motion.button
         whileTap={{ scale: 0.9 }}
         onClick={toggleTheme}
@@ -1050,6 +1067,7 @@ function ThemeToggleButton() {
 /* ------------------------------------------------------------------ */
 
 function DashboardLoading() {
+  const { t } = useTranslation()
   return (
     <div className="space-y-6">
       <motion.div
@@ -1059,9 +1077,9 @@ function DashboardLoading() {
       >
         <h2 className="text-2xl font-bold text-white flex items-center gap-2">
           <Shield className="w-6 h-6 text-shield-blue-400 animate-pulse" />
-          Network Shield
+          {t('dashboard.loading.title')}
         </h2>
-        <p className="text-gray-400">Real-time protection across all monitored interfaces</p>
+        <p className="text-gray-400">{t('dashboard.loading.subtitle')}</p>
       </motion.div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
@@ -1094,7 +1112,7 @@ function DashboardLoading() {
 /* ------------------------------------------------------------------ */
 
 export default function Dashboard() {
-  const { state, fetchData } = useApp()
+  const { state, fetchData, dispatch } = useApp()
   const { isConnected } = useWebSocket()
   const { theme, resolvedTheme } = useTheme()
   const { config } = useConfig()
@@ -1102,6 +1120,7 @@ export default function Dashboard() {
   const { alerts } = useAlerts()
   const { items: quarantineItems } = useQuarantine()
   const { getBandwidthHistory } = useNetworkData()
+  const { t } = useTranslation()
 
   const [refreshInterval, setRefreshInterval] = useState<number | null>(null)
 
@@ -1123,15 +1142,29 @@ export default function Dashboard() {
   const downRate = latestBW ? formatRate(latestBW.down) : '0 B/s'
   const upRate = latestBW ? formatRate(latestBW.up) : '0 B/s'
 
+  const handleScan = useCallback(() => {
+    fetchData()
+    toast.success(t('dashboard.toast.scanInitiated'), {
+      icon: '🛡️',
+      style: { background: 'rgba(17, 24, 39, 0.95)', color: '#fff' },
+    })
+  }, [fetchData])
+
   // Auto-refresh interval (configurable via config.general.updateInterval)
   useEffect(() => {
     if (refreshInterval) clearInterval(refreshInterval)
     const id = setInterval(() => {
-      fetchData()
+      // Use a silent fetch that doesn't trigger loading state
+      fetch('/api/connections').then(r => r.json()).then(data => {
+        dispatch({ type: 'SET_CONNECTIONS', payload: data })
+      }).catch(() => {})
+      fetch('/api/stats').then(r => r.json()).then(data => {
+        dispatch({ type: 'SET_STATS', payload: data })
+      }).catch(() => {})
     }, intervalMs)
     setRefreshInterval(id)
     return () => clearInterval(id)
-  }, [intervalMs, fetchData])
+  }, [intervalMs, dispatch])
 
   const sparklineData = useMemo(
     () => bandwidthHistory.map((p) => p.up + p.down),
@@ -1166,10 +1199,10 @@ export default function Dashboard() {
               </span>
             </div>
             <h1 className="mt-2 text-3xl md:text-4xl font-bold text-white tracking-tight">
-              Network Shield
+              {t('dashboard.hero.title')}
             </h1>
             <p className="mt-1 text-sm text-gray-400 max-w-md">
-              Real-time protection across all monitored network interfaces. {connections.length} connections tracked.
+              {t('dashboard.hero.subtitle', { count: connections.length })}
             </p>
           </div>
           {!prefersReduced && (
@@ -1187,17 +1220,17 @@ export default function Dashboard() {
           className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6"
         >
           <StatCard
-            title="Total Connections"
+            title={t('dashboard.stats.totalConnections')}
             value={totalConnections}
             formatter={formatNumber}
             icon={<Activity className="w-5 h-5 text-shield-blue-400" />}
             accent="from-shield-blue-500/20"
-            hint={`${activeConnections} active`}
-            trend={{ label: `${blockedConnections} blocked`, up: blockedConnections === 0 }}
+            hint={`${activeConnections} {t('dashboard.stats.active')}`}
+            trend={{ label: `${blockedConnections} {t('dashboard.stats.blocked')}`, up: blockedConnections === 0 }}
             sparklineData={sparklineData}
           />
           <StatCard
-            title="Bandwidth In / Out"
+            title={t('dashboard.stats.bandwidthInOut')}
             value={0}
             formatter={() => ''}
             icon={<Wifi className="w-5 h-5 text-shield-green-400" />}
@@ -1207,25 +1240,25 @@ export default function Dashboard() {
             sparklineData={sparklineData}
           />
           <StatCard
-            title="Active Alerts"
+            title={t('dashboard.stats.activeAlerts')}
             value={pendingAlerts}
             formatter={formatNumber}
             icon={<Bell className="w-5 h-5 text-shield-amber-400" />}
             accent="from-shield-amber-500/20"
-            hint={`${criticalAlerts} critical`}
+            hint={`${criticalAlerts} {t('dashboard.stats.critical')}`}
             trend={{
-              label: `${alerts.filter((a) => a.severity === 'warning' && !a.dismissed).length} warnings`,
+              label: `${alerts.filter((a) => a.severity === 'warning' && !a.dismissed).length} {t('dashboard.stats.warnings')}`,
               up: criticalAlerts === 0,
             }}
           />
           <StatCard
-            title="Quarantined Items"
+            title={t('dashboard.stats.quarantinedItems')}
             value={quarantined}
             formatter={formatNumber}
             icon={<Archive className="w-5 h-5 text-shield-red-400" />}
             accent="from-shield-red-500/20"
-            hint={`${lockedQuarantine} locked`}
-            trend={{ label: 'Threats isolated', up: true }}
+            hint={`${lockedQuarantine} {t('dashboard.stats.locked')}`}
+            trend={{ label: t('dashboard.stats.threatsIsolated'), up: true }}
           />
         </motion.div>
 
@@ -1285,13 +1318,7 @@ export default function Dashboard() {
         >
           <div className="flex-1">
             <QuickActions
-              onScan={useCallback(() => {
-                fetchData()
-                toast.success('Network scan initiated', {
-                  icon: '🛡️',
-                  style: { background: 'rgba(17, 24, 39, 0.95)', color: '#fff' },
-                })
-              }, [fetchData])}
+              onScan={handleScan}
             />
           </div>
           <ThemeToggleButton />

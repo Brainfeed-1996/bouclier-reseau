@@ -374,10 +374,12 @@ function CustomTooltip({ active, payload, label }: { active?: boolean; payload?:
 }
 
 function formatValue(value: number): string {
-  if (value >= 1e9) return `${(value / 1e9).toFixed(1)}B`
-  if (value >= 1e6) return `${(value / 1e6).toFixed(1)}M`
-  if (value >= 1e3) return `${(value / 1e3).toFixed(1)}K`
-  return value.toFixed(value < 1 ? 2 : 0)
+  const num = Number(value)
+  if (Number.isNaN(num) || !Number.isFinite(num)) return '0'
+  if (num >= 1e9) return `${(num / 1e9).toFixed(1)}B`
+  if (num >= 1e6) return `${(num / 1e6).toFixed(1)}M`
+  if (num >= 1e3) return `${(num / 1e3).toFixed(1)}K`
+  return num.toFixed(num < 1 ? 2 : 0)
 }
 
 function formatTime(value: string | number): string {
