@@ -27,7 +27,7 @@ class Settings(BaseSettings):
     app_name: str = "Bouclier Reseau"
     app_version: str = "1.0.0"
     api_prefix: str = "/api"
-    debug: bool = False
+    debug: bool = True
 
     # --- Server ---
     host: str = "127.0.0.1"
@@ -36,7 +36,12 @@ class Settings(BaseSettings):
 
     # --- CORS ---
     cors_origins: List[str] = Field(
-        default_factory=lambda: ["http://localhost:3000", "http://127.0.0.1:3000"]
+        default_factory=lambda: [
+            "http://localhost:3000",
+            "http://127.0.0.1:3000",
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+        ]
     )
 
     # --- Storage paths ---

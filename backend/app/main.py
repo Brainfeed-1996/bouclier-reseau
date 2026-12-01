@@ -7,9 +7,13 @@ import os
 import subprocess
 import webbrowser
 from contextlib import asynccontextmanager
+from typing import Callable, Awaitable
 
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.requests import Request
+from starlette.responses import Response
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.api.routes import add_alert, router as api_router
 from app.core.config import get_settings
@@ -79,9 +83,9 @@ async def lifespan(app: FastAPI):
                 "open_firewall": open_firewall,
                 "view_quarantine": view_quarantine,
                 "open_settings": lambda: webbrowser.open(settings.dashboard_url),
-                "exit": tray.exit_requested.set,
             }
         )
+        tray._on_exit = tray.exit_requested.set
         tray.start()
 
         async def _tray_exit_watcher() -> None:
@@ -109,6 +113,40 @@ async def lifespan(app: FastAPI):
         _log.info("shutdown complete")
 
 
+class HTTPOnlyCORSMiddleware:
+    """ASGI middleware that applies CORS headers only to HTTP requests."""
+    
+    def __init__(self, app: ASGIApp, allowed_origins: list[str]):
+        self.app = app
+        self.allowed_origins = allowed_origins
+    
+    def _add_cors_headers(self, headers: list[tuple[bytes, bytes]], origin: str) -> list[tuple[bytes, bytes]]:
+        if origin in self.allowed_origins:
+            headers.append((b"access-control-allow-origin", origin.encode()))
+            headers.append((b"access-control-allow-credentials", b"true"))
+            headers.append((b"access-control-allow-methods", b"*"))
+            headers.append((b"access-control-allow-headers", b"*"))
+        return headers
+    
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http":
+            # Wrap send to add CORS headers
+            async def send_with_cors(message):
+                if message["type"] == "http.response.start":
+                    origin = ""
+                    for name, value in scope.get("headers", []):
+                        if name == b"origin":
+                            origin = value.decode()
+                            break
+                    message["headers"] = self._add_cors_headers(list(message.get("headers", [])), origin)
+                await send(message)
+            
+            await self.app(scope, receive, send_with_cors)
+        else:
+            # WebSocket - skip CORS, let endpoint handle origin validation
+            await self.app(scope, receive, send)
+
+
 def create_app() -> FastAPI:
     """Application factory."""
     app = FastAPI(
@@ -117,15 +155,10 @@ def create_app() -> FastAPI:
         description="Network shield backend: monitoring, firewall, quarantine, alerts.",
         lifespan=lifespan,
     )
-
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=settings.cors_origins,
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
-
+    
+    # Add custom CORS middleware that only applies to HTTP
+    app.add_middleware(HTTPOnlyCORSMiddleware, allowed_origins=settings.cors_origins)
+    
     app.include_router(api_router, prefix=settings.api_prefix)
 
     @app.get("/health", tags=["system"])

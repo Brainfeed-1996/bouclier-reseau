@@ -239,6 +239,17 @@ async def trigger_scan(payload: ScanRequest) -> dict:
 @router.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket) -> None:
     """Stream real-time updates and alerts to a client."""
+    # Accept with origin check for CORS - allow localhost frontend
+    origin = websocket.headers.get("origin", "")
+    allowed_origins = [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+    ]
+    if origin and origin not in allowed_origins:
+        await websocket.close(code=4008)
+        return
     await websocket.accept()
     monitor = get_monitor()
 
