@@ -12,6 +12,7 @@ Le format s'inspire de Keep a Changelog et du versionnage sémantique.
 
 ### Modifié
 - Curseur de souris réécrit sur un seul canvas avec une boucle requestAnimationFrame (aucun re-render React par frame) : beaucoup moins gourmand en CPU/GPU, plus rapide et fluide, tout en gardant le style moderne cyberpunk science-fiction (réticule rotatif, halo, noyau néon, traînée de particules).
+- Curseur de souris ultra-léger: un seul élément DOM déplacé en translate3d (composé GPU), rotation et halo en CSS pur, sans canvas plein écran ni lissage ni boucle requestAnimationFrame — suivi 1:1 instantané, fluidité maximale et consommation CPU/GPU minimale, style cyberpunk science-fiction conservé.
 
 ### Corrigé
 - Page Network Monitor : correction de l'erreur « Cannot access 'getValue' before initialization » (TDZ) dans ConnectionTable.
