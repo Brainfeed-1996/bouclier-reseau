@@ -6,7 +6,7 @@ import { twMerge } from 'tailwind-merge'
 import {
   Search, Filter, ChevronUp, ChevronDown, ChevronsUpDown,
   Download, Upload, ExternalLink, Wifi, Shield, AlertTriangle,
-  MapPin, Server, Cpu, MoreHorizontal, Info
+  MapPin, Server, Cpu, MoreHorizontal, Info, HelpCircle
 } from 'lucide-react'
 import { formatDistanceToNow, format } from 'date-fns'
 import { Table, Column } from '@/components/ui/Table'
@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Input'
 import { Badge, StatusBadge } from '@/components/ui/Badge'
+import { Tooltip } from '@/components/ui/Tooltip'
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from './DropdownMenu'
 import type { NetworkConnection } from '@/types'
 
@@ -70,9 +71,25 @@ export function ConnectionTable({
     if (threatFilter.length) result = result.filter(c => threatFilter.includes(c.threatLevel))
 
     if (sortConfig) {
+      const getVal = (c: NetworkConnection, key: string) => {
+        switch (key) {
+          case 'processName': return c.processName
+          case 'protocol': return c.protocol
+          case 'state': return c.state
+          case 'direction': return c.direction
+          case 'threatLevel': return c.threatLevel
+          case 'localAddress': return c.localAddress
+          case 'remoteAddress': return c.remoteAddress
+          case 'bytesSent': return c.bytesSent
+          case 'bytesReceived': return c.bytesReceived
+          case 'lastActivity': return c.lastActivity.getTime()
+          case 'startTime': return c.startTime.getTime()
+          default: return ''
+        }
+      }
       result.sort((a, b) => {
-        const aVal = getValue(a, sortConfig.key)
-        const bVal = getValue(b, sortConfig.key)
+        const aVal = getVal(a, sortConfig.key)
+        const bVal = getVal(b, sortConfig.key)
         if (aVal < bVal) return sortConfig.direction === 'asc' ? -1 : 1
         if (aVal > bVal) return sortConfig.direction === 'asc' ? 1 : -1
         return 0
@@ -81,23 +98,6 @@ export function ConnectionTable({
 
     return result
   }, [connections, search, protocolFilter, stateFilter, directionFilter, threatFilter, sortConfig])
-
-  const getValue = (connection: NetworkConnection, key: string) => {
-    switch (key) {
-      case 'processName': return connection.processName
-      case 'protocol': return connection.protocol
-      case 'state': return connection.state
-      case 'direction': return connection.direction
-      case 'threatLevel': return connection.threatLevel
-      case 'localAddress': return connection.localAddress
-      case 'remoteAddress': return connection.remoteAddress
-      case 'bytesSent': return connection.bytesSent
-      case 'bytesReceived': return connection.bytesReceived
-      case 'lastActivity': return connection.lastActivity.getTime()
-      case 'startTime': return connection.startTime.getTime()
-      default: return ''
-    }
-  }
 
   const handleSort = (key: string) => {
     setSortConfig(prev => ({
@@ -245,32 +245,34 @@ export function ConnectionTable({
       key: 'actions',
       header: tNetwork('connectionTable.headers.actions'),
       accessor: (row) => (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="h-8 w-8">
-              <MoreHorizontal className="w-4 h-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => onViewDetails?.(row)}>
-              <Info className="w-4 h-4 mr-2" />
-              {tNetwork('connectionTable.menu.viewDetails')}
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => onBlockConnection?.(row)} className="text-shield-red-400">
-              <Shield className="w-4 h-4 mr-2" />
-              {tNetwork('connectionTable.menu.block')}
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => onQuarantineProcess?.(row)} className="text-shield-amber-400">
-              <AlertTriangle className="w-4 h-4 mr-2" />
-              {tNetwork('connectionTable.menu.quarantine')}
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => navigator.clipboard.writeText(`${row.remoteAddress}:${row.remotePort}`)}>
-              <ExternalLink className="w-4 h-4 mr-2" />
-              {tNetwork('connectionTable.menu.copyRemote')}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <Tooltip title="Actions sur la connexion" description="Menu rapide : afficher les détails, bloquer le processus, mettre en quarantaine ou copier l'adresse distante." position="top">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-8 w-8">
+                <MoreHorizontal className="w-4 h-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => onViewDetails?.(row)}>
+                <Info className="w-4 h-4 mr-2" />
+                {tNetwork('connectionTable.menu.viewDetails')}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onBlockConnection?.(row)} className="text-shield-red-400">
+                <Shield className="w-4 h-4 mr-2" />
+                {tNetwork('connectionTable.menu.block')}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onQuarantineProcess?.(row)} className="text-shield-amber-400">
+                <AlertTriangle className="w-4 h-4 mr-2" />
+                {tNetwork('connectionTable.menu.quarantine')}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => navigator.clipboard.writeText(`${row.remoteAddress}:${row.remotePort}`)}>
+                <ExternalLink className="w-4 h-4 mr-2" />
+                {tNetwork('connectionTable.menu.copyRemote')}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </Tooltip>
       ),
     },
   ]
@@ -281,44 +283,57 @@ export function ConnectionTable({
         <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
           <div className="relative w-full sm:w-64">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
-            <Input
-              placeholder={tNetwork('connectionTable.searchPlaceholder')}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-10"
-            />
+            <Tooltip title="Rechercher dans les connexions" description="Filtre les connexions affichées par nom de processus, chemin d'exécution ou adresse IP locale/distante." shortcut="Ctrl+F" position="top">
+              <Input
+                placeholder={tNetwork('connectionTable.searchPlaceholder')}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="pl-10"
+              />
+            </Tooltip>
           </div>
-          <Select
-            placeholder={tNetwork('connectionTable.filterPlaceholder.protocol')}
-            options={protocols.map(p => ({ value: p, label: p }))}
-            value={protocolFilter.join(',')}
-            onChange={(e) => setProtocolFilter(e.target.value ? e.target.value.split(',') : [])}
-            className="w-40"
-          />
-          <Select
-            placeholder={tNetwork('connectionTable.filterPlaceholder.state')}
-            options={states.map(s => ({ value: s, label: s }))}
-            value={stateFilter.join(',')}
-            onChange={(e) => setStateFilter(e.target.value ? e.target.value.split(',') : [])}
-            className="w-40"
-          />
-          <Select
-            placeholder={tNetwork('connectionTable.filterPlaceholder.direction')}
-            options={[{ value: 'inbound', label: tNetwork('connectionTable.direction.inbound') }, { value: 'outbound', label: tNetwork('connectionTable.direction.outbound') }]}
-            value={directionFilter.join(',')}
-            onChange={(e) => setDirectionFilter(e.target.value ? e.target.value.split(',') : [])}
-            className="w-40"
-          />
-          <Select
-            placeholder={tNetwork('connectionTable.filterPlaceholder.threat')}
-            options={['safe', 'suspicious', 'malicious', 'unknown'].map(t => ({ value: t, label: tNetwork(`connectionTable.threatLevel.${t}`) }))}
-            value={threatFilter.join(',')}
-            onChange={(e) => setThreatFilter(e.target.value ? e.target.value.split(',') : [])}
-            className="w-40"
-          />
+          <Tooltip title="Filtrer par protocole" description="Affiche uniquement les connexions utilisant le protocole sélectionné (TCP, UDP, etc.)." position="top">
+            <Select
+              placeholder={tNetwork('connectionTable.filterPlaceholder.protocol')}
+              options={protocols.map(p => ({ value: p, label: p }))}
+              value={protocolFilter.join(',')}
+              onChange={(e) => setProtocolFilter(e.target.value ? e.target.value.split(',') : [])}
+              className="w-40"
+            />
+          </Tooltip>
+          <Tooltip title="Filtrer par état" description="Affiche uniquement les connexions dans l'état sélectionné (Établi, Fermé, En écoute, etc.)." position="top">
+            <Select
+              placeholder={tNetwork('connectionTable.filterPlaceholder.state')}
+              options={states.map(s => ({ value: s, label: s }))}
+              value={stateFilter.join(',')}
+              onChange={(e) => setStateFilter(e.target.value ? e.target.value.split(',') : [])}
+              className="w-40"
+            />
+          </Tooltip>
+          <Tooltip title="Filtrer par direction" description="Affiche uniquement les connexions entrantes ou sortantes." position="top">
+            <Select
+              placeholder={tNetwork('connectionTable.filterPlaceholder.direction')}
+              options={[{ value: 'inbound', label: tNetwork('connectionTable.direction.inbound') }, { value: 'outbound', label: tNetwork('connectionTable.direction.outbound') }]}
+              value={directionFilter.join(',')}
+              onChange={(e) => setDirectionFilter(e.target.value ? e.target.value.split(',') : [])}
+              className="w-40"
+            />
+          </Tooltip>
+          <Tooltip title="Filtrer par niveau de menace" description="Affiche uniquement les connexions selon leur niveau de risque (Sûr, Suspect, Malveillant, Inconnu)." position="top">
+            <Select
+              placeholder={tNetwork('connectionTable.filterPlaceholder.threat')}
+              options={['safe', 'suspicious', 'malicious', 'unknown'].map(t => ({ value: t, label: tNetwork(`connectionTable.threatLevel.${t}`) }))}
+              value={threatFilter.join(',')}
+              onChange={(e) => setThreatFilter(e.target.value ? e.target.value.split(',') : [])}
+              className="w-40"
+            />
+          </Tooltip>
         </div>
         <div className="flex items-center gap-2 text-sm text-gray-400">
           <span>{tNetwork('connectionTable.stats', { filtered: filteredConnections.length, total: connections.length })}</span>
+          <Tooltip title="Statistiques" description="Nombre de connexions affichées après application des filtres, sur le total de connexions capturées." position="top">
+            <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help ml-1" />
+          </Tooltip>
         </div>
       </div>
 
