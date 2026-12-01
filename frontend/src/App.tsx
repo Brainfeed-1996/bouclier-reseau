@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Sidebar, Navbar, CustomCursor } from '@/components/ui'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
+import { useTranslation } from '@/hooks/useTranslation'
 import {
   Dashboard,
   Network,
@@ -18,21 +19,22 @@ interface RouteMeta {
   subtitle: string
 }
 
-const ROUTE_META: Record<string, RouteMeta> = {
-  '/': { title: 'Dashboard', subtitle: 'Security overview' },
-  '/network': { title: 'Network Monitor', subtitle: 'Live connections' },
-  '/firewall': { title: 'Firewall', subtitle: 'Rule management' },
-  '/quarantine': { title: 'Quarantine', subtitle: 'Isolated threats' },
-  '/alerts': { title: 'Alerts', subtitle: 'Security events' },
-  '/reports': { title: 'Reports', subtitle: 'Aggregated activity' },
-  '/settings': { title: 'Settings', subtitle: 'Preferences' },
-}
-
 function Layout() {
   const location = useLocation()
   const [isCollapsed, setIsCollapsed] = useState(false)
   const reduce = useReducedMotion()
-  const meta = ROUTE_META[location.pathname] ?? ROUTE_META['/']
+  const { t } = useTranslation()
+
+  const routeMeta: Record<string, RouteMeta> = {
+    '/': { title: t('navigation.dashboard'), subtitle: t('navigation.route.dashboard') },
+    '/network': { title: t('navigation.network'), subtitle: t('navigation.route.network') },
+    '/firewall': { title: t('navigation.firewall'), subtitle: t('navigation.route.firewall') },
+    '/quarantine': { title: t('navigation.quarantine'), subtitle: t('navigation.route.quarantine') },
+    '/alerts': { title: t('navigation.alerts'), subtitle: t('navigation.route.alerts') },
+    '/reports': { title: t('navigation.reports'), subtitle: t('navigation.route.reports') },
+    '/settings': { title: t('navigation.settings'), subtitle: t('navigation.route.settings') },
+  }
+  const meta = routeMeta[location.pathname] ?? routeMeta['/']
 
   const pageTransition = reduce
     ? { duration: 0 }
