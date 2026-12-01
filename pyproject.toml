@@ -1,0 +1,80 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bouclier-reseau"
+version = "1.0.0"
+description = "Network shield: monitoring, firewall, quarantine, and alerting backend with system tray integration."
+readme = "README.md"
+requires-python = ">=3.9"
+authors = [{ name = "Xavier" }]
+license = { text = "Proprietary" }
+
+[project.dependencies]
+fastapi = "0.115.6"
+uvicorn = "0.34.0"
+python-multipart = "0.0.20"
+websockets = "14.1"
+pydantic = "2.10.4"
+pydantic-settings = "2.7.0"
+psutil = "6.1.1"
+pywin32 = "308"
+pyttsx3 = "2.98"
+watchdog = "6.0.0"
+aiofiles = "24.1.0"
+pystray = "0.19.5"
+Pillow = "10.4.0"
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "pytest-asyncio",
+    "black",
+    "ruff",
+    "mypy",
+]
+
+[tool.pyinstaller]
+# PyInstaller build configuration (mirrored in bouclier.spec).
+entry_point = "backend/app/main.py"
+workdir = "backend"
+mode = "onefile"           # onefile | onedir
+console = false            # GUI application: no console window
+icon = "assets/icon.ico"
+upx = true
+hiddenimports = [
+    "pystray",
+    "pystray._win32",
+    "PIL",
+    "PIL.Image",
+    "win32api",
+    "win32con",
+    "win32gui",
+    "win32com.shell",
+    "pywin32",
+    "fastapi",
+    "uvicorn",
+    "psutil",
+    "pydantic",
+    "pydantic_settings",
+    "websockets",
+    "watchdog",
+    "pyttsx3",
+    "aiofiles",
+]
+datas = [
+    ["frontend/dist", "frontend/dist"],
+    ["assets/icon.ico", "assets"],
+]
+version_file = "assets/version.txt"
+manifest = "assets/app.manifest"
+spec_file = "bouclier.spec"
+
+[tool.pyinstaller.runtime_hooks]
+# no custom runtime hooks by default
+includes = []
+
+[tool.setuptools.packages.find]
+where = ["backend"]
+include = ["app*"]
