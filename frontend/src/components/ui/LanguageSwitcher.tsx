@@ -21,6 +21,7 @@ export function LanguageSwitcher({ className, showLabel = true }: LanguageSwitch
 
   const handleChange = useCallback(
     (code: LangCode) => {
+      localStorage.setItem('language', code)
       void i18n.changeLanguage(code)
     },
     [i18n]
