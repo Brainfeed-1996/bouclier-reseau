@@ -19,6 +19,7 @@ import {
   BarChart3,
   Eye,
   EyeOff,
+  RefreshCw,
   X,
 } from 'lucide-react'
 import { clsx } from 'clsx'
@@ -505,19 +506,33 @@ function BandwidthChartPanel({ height = 320 }: { height?: number }) {
 
 function ProtocolPanel() {
   const { stats } = useStats()
+  const { connections } = useConnections()
   const { t } = useTranslation()
 
   const counts = useMemo(() => {
-    const raw = stats?.connectionsByProtocol || {}
-    const tcp = (raw.TCP || 0) + (raw.TCP6 || 0)
-    const udp = (raw.UDP || 0) + (raw.UDP6 || 0)
-    const icmp = raw.ICMP || 0
+    let tcp = 0
+    let udp = 0
+    let icmp = 0
+
+    connections.forEach((c) => {
+      if (c.protocol === 'TCP' || c.protocol === 'TCP6') tcp++
+      else if (c.protocol === 'UDP' || c.protocol === 'UDP6') udp++
+    })
+
+    // Fall back to aggregated stats when no live connections are available.
+    if (tcp + udp + icmp === 0 && stats?.connectionsByProtocol) {
+      const raw = stats.connectionsByProtocol
+      tcp = (raw.TCP || 0) + (raw.TCP6 || 0)
+      udp = (raw.UDP || 0) + (raw.UDP6 || 0)
+      icmp = raw.ICMP || 0
+    }
+
     return [
       { name: 'TCP', value: tcp, color: COLORS.blue },
       { name: 'UDP', value: udp, color: COLORS.green },
       { name: 'ICMP', value: icmp, color: COLORS.amber },
     ]
-  }, [stats])
+  }, [connections, stats])
 
   const total = useMemo(() => counts.reduce((s, c) => s + c.value, 0), [counts])
 
@@ -746,6 +761,7 @@ function TopProcessesPanel() {
 
 interface FeedItem {
   id: string
+  ts: number
   time: string
   title: string
   subtitle: string
@@ -753,6 +769,7 @@ interface FeedItem {
   severity?: 'info' | 'warning' | 'critical'
   icon: React.ReactNode
   color: string
+  alertId?: string
 }
 
 function buildFeedItems(alerts: Alert[], connections: NetworkConnection[], t: (key: string) => string): FeedItem[] {
@@ -772,8 +789,10 @@ function buildFeedItems(alerts: Alert[], connections: NetworkConnection[], t: (k
       warning: COLORS.amber,
       info: COLORS.blue,
     }
+    const ts = new Date(a.timestamp).getTime()
     items.push({
       id: `alert-${a.id}`,
+      ts,
       time: new Date(a.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       title: a.title,
       subtitle: a.message,
@@ -781,13 +800,16 @@ function buildFeedItems(alerts: Alert[], connections: NetworkConnection[], t: (k
       severity: a.severity,
       icon: iconMap[a.type],
       color: colorMap[a.severity],
+      alertId: a.id,
     })
   })
 
   connections.slice(0, 4).forEach((c) => {
     if (c.threatLevel === 'malicious') {
+      const ts = new Date(c.lastActivity).getTime()
       items.push({
         id: `conn-${c.id}`,
+        ts,
         time: new Date(c.lastActivity).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         title: t('dashboard.activity.threatConnectionDetected'),
         subtitle: `${c.processName} → ${c.remoteAddress}:${c.remotePort}`,
@@ -799,20 +821,23 @@ function buildFeedItems(alerts: Alert[], connections: NetworkConnection[], t: (k
     }
   })
 
-  return items.sort((a, b) => b.time.localeCompare(a.time)).slice(0, 8)
+  return items.sort((a, b) => b.ts - a.ts).slice(0, 8)
 }
 
 function ActivityFeed() {
-  const { alerts } = useAlerts()
+  const { alerts, dismissAlert } = useAlerts()
   const { connections } = useConnections()
   const [dismissed, setDismissed] = useState<Set<string>>(new Set())
   const { t } = useTranslation()
 
-  const items = useMemo(() => buildFeedItems(alerts, connections, t), [alerts, connections, t])
+  const items = useMemo(
+    () => buildFeedItems(alerts, connections, t).filter((item) => !dismissed.has(item.id)),
+    [alerts, connections, t, dismissed],
+  )
 
-  const handleDismiss = (id: string) => {
-    setDismissed((prev) => new Set([...prev, id]))
-    toast.dismiss(id)
+  const handleDismiss = (item: FeedItem) => {
+    setDismissed((prev) => new Set([...prev, item.id]))
+    if (item.alertId) dismissAlert(item.alertId)
   }
 
   return (
@@ -868,7 +893,7 @@ function ActivityFeed() {
               {!dismissed.has(item.id) && (
                 <Tooltip title="Masquer l'alerte" description="Retire cette alerte du flux d'activité. Elle reste consultable dans l'historique des alertes." position="top" delay={300}>
                   <button
-                    onClick={() => handleDismiss(item.id)}
+                    onClick={() => handleDismiss(item)}
                     className="text-gray-500 hover:text-white transition-colors p-1"
                     aria-label="Dismiss"
                   >
@@ -1038,10 +1063,9 @@ export default function Dashboard() {
   const { getBandwidthHistory } = useNetworkData()
   const { t } = useTranslation()
 
-  const [refreshInterval, setRefreshInterval] = useState<number | null>(null)
   const [selectedCard, setSelectedCard] = useState<string | null>(null)
+  const [refreshMs, setRefreshMs] = useState<number>(5000)
 
-  const intervalMs = config?.general?.updateInterval ?? 5000
   const showParticles = false // désactivé: le fond de particules est trop gourmand
   const prefersReduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -1058,6 +1082,7 @@ export default function Dashboard() {
 
   const downRate = latestBW ? formatRate(latestBW.down) : '0 B/s'
   const upRate = latestBW ? formatRate(latestBW.up) : '0 B/s'
+  const totalBandwidth = (stats?.totalBandwidthUp ?? 0) + (stats?.totalBandwidthDown ?? 0)
 
   const handleScan = useCallback(() => {
     fetchData()
@@ -1067,9 +1092,8 @@ export default function Dashboard() {
     })
   }, [fetchData])
 
-  // Auto-refresh interval (configurable via config.general.updateInterval)
+  // Auto-refresh interval (user-selectable, default 5000ms)
   useEffect(() => {
-    if (refreshInterval) clearInterval(refreshInterval)
     const id = setInterval(() => {
       // Use a silent fetch that doesn't trigger loading state
       fetch('/api/connections').then(r => r.json()).then((data: any[]) => {
@@ -1078,10 +1102,9 @@ export default function Dashboard() {
       fetch('/api/stats').then(r => r.json()).then(data => {
         dispatch({ type: 'SET_STATS', payload: data })
       }).catch(() => {})
-    }, intervalMs)
-    setRefreshInterval(id)
+    }, refreshMs)
     return () => clearInterval(id)
-  }, [intervalMs, dispatch])
+  }, [refreshMs, dispatch])
 
   const sparklineData = useMemo(
     () => bandwidthHistory.map((p) => p.up + p.down),
@@ -1116,6 +1139,22 @@ export default function Dashboard() {
                 <span className="w-1.5 h-1.5 rounded-full bg-gray-600" />
                 {resolvedTheme.charAt(0).toUpperCase() + resolvedTheme.slice(1)} theme
               </span>
+              <Tooltip title="Auto-refresh" description="Fréquence de rafraîchissement automatique des données du tableau de bord (par défaut 5000 ms)." position="top" delay={300}>
+                <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-white/10 bg-white/5 text-xs text-gray-300">
+                  <RefreshCw className="w-3 h-3 text-shield-blue-400" />
+                  <select
+                    value={refreshMs}
+                    onChange={(e) => setRefreshMs(Number(e.target.value))}
+                    className="bg-transparent text-xs text-gray-300 outline-none cursor-pointer"
+                    aria-label="Auto-refresh interval"
+                  >
+                    <option value={2000}>2s</option>
+                    <option value={5000}>5s</option>
+                    <option value={10000}>10s</option>
+                    <option value={30000}>30s</option>
+                  </select>
+                </span>
+              </Tooltip>
             </div>
             <h1 className="mt-2 text-3xl md:text-4xl font-bold text-white tracking-tight">
               {t('dashboard.hero.title')}
@@ -1152,8 +1191,8 @@ export default function Dashboard() {
           />
           <StatCard
             title={t('dashboard.stats.bandwidthInOut')}
-            value={0}
-            formatter={() => ''}
+            value={totalBandwidth}
+            formatter={formatBytes}
             icon={<Wifi className="w-5 h-5 text-shield-green-400" />}
             accent="from-shield-green-500/20"
             hint={`↓ ${downRate}`}
