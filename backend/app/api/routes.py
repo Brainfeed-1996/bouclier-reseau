@@ -35,6 +35,26 @@ def add_alert(alert: Alert) -> None:
     _ALERTS.append(alert)
 
 
+def _seed_demo_alerts() -> None:
+    """Populate a few demo alerts so the Alerts page is never empty."""
+    from datetime import datetime, timedelta
+
+    now = datetime.utcnow()
+    samples = [
+        Alert(type="threat", severity="critical", message="Connexion malveillante bloquee vers 185.220.101.4 (port 443)", process_name="svchost.exe", timestamp=now - timedelta(minutes=2)),
+        Alert(type="network", severity="warning", message="Anomalie de scan de ports detectee (12 nouveaux ports)", process_name="chrome.exe", timestamp=now - timedelta(minutes=8)),
+        Alert(type="firewall", severity="warning", message="Nouvelle regle de pare-feu proposee pour un processus inconnu", process_name="update_service.exe", timestamp=now - timedelta(minutes=15)),
+        Alert(type="quarantine", severity="critical", message="Fichier suspect mis en quarantaine automatiquement", process_name="invoice_2026.exe", timestamp=now - timedelta(minutes=23)),
+        Alert(type="connection", severity="info", message="Nouvelle connexion sortante vers un domaine de reputation inconnue", process_name="teams.exe", timestamp=now - timedelta(minutes=31)),
+        Alert(type="system", severity="info", message="Analyse reseau periodique terminee sans erreur", process_name="system", timestamp=now - timedelta(minutes=45)),
+    ]
+    for sample in samples:
+        _ALERTS.append(sample)
+
+
+_seed_demo_alerts()
+
+
 # --------------------------------------------------------------------------- #
 # Request schemas
 # --------------------------------------------------------------------------- #
