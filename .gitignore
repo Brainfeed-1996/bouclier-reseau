@@ -27,4 +27,8 @@ desktop.ini
 *.spec.user
 build/
 dist/
-"""
+""
+
+# Runtime data
+backend/data/
+backend/quarantine/
