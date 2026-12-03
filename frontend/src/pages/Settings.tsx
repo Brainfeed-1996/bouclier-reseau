@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef, ChangeEvent } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Settings as SettingsIcon, Palette, Volume2, Shield, Bell, Globe, Network, Lock, Trash2, Info, Save, RotateCcw, Download, Upload, AlertTriangle, HelpCircle } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/Card'
@@ -41,7 +41,7 @@ const DEFAULT_CONFIG: AppConfig = {
 
 export default function Settings() {
   const { theme, setTheme } = useTheme()
-  const { config, updateConfig } = useConfig()
+  const { config, updateConfig, setConfig } = useConfig()
   const { t } = useTranslation()
   const [tab, setTab] = useState<TabId>('general')
   const [dirty, setDirty] = useState(false)
@@ -51,13 +51,79 @@ export default function Settings() {
 
   const cfg = config ?? DEFAULT_CONFIG
 
+  const [showSystemRules, setShowSystemRules] = useState(false)
+  const [quarantinePath, setQuarantinePath] = useState('C:\\Quarantine')
+  const [quarantineNotify, setQuarantineNotify] = useState(false)
+  const [animations, setAnimations] = useState<'none' | 'reduced' | 'full'>(cfg.appearance?.animationsEnabled ? 'full' : 'none')
+  const [highContrast, setHighContrast] = useState(() => { try { return localStorage.getItem('shield:highContrast') === 'true' } catch { return false } })
+  const [debugMode, setDebugMode] = useState(() => { try { return localStorage.getItem('shield:debugMode') === 'true' } catch { return false } })
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
   const patch = <K extends keyof AppConfig>(section: K, value: Partial<AppConfig[K]>) => {
     updateConfig({ [section]: { ...(cfg[section] as object), ...value } } as Partial<AppConfig>)
     setDirty(true)
   }
 
   const save = () => { setDirty(false) }
-  const reset = () => { setDirty(false) }
+
+  const resetDefaults = () => {
+    setConfig(DEFAULT_CONFIG)
+    setDirty(true)
+  }
+
+  const exportConfig = () => {
+    const json = JSON.stringify(config ?? DEFAULT_CONFIG, null, 2)
+    const blob = new Blob([json], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'bouclier-reseau-config.json'
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  const importConfig = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = (ev) => {
+      try {
+        const parsed = JSON.parse(ev.target?.result as string)
+        setConfig(parsed as AppConfig)
+        setDirty(true)
+      } catch {
+        // invalid config file
+      }
+    }
+    reader.readAsText(file)
+    e.target.value = ''
+  }
+
+  const clearCaches = () => {
+    localStorage.clear()
+    sessionStorage.clear()
+    setDirty(true)
+  }
+
+  useEffect(() => {
+    const root = document.documentElement
+    const compact = cfg.appearance?.compactMode ?? false
+    if (compact) root.classList.add('compact-mode')
+    else root.classList.remove('compact-mode')
+    if (highContrast) root.classList.add('high-contrast')
+    else root.classList.remove('high-contrast')
+    if (debugMode) root.classList.add('debug-mode')
+    else root.classList.remove('debug-mode')
+    if (animations === 'none') {
+      root.classList.add('animate-none')
+      root.classList.remove('animations-reduced')
+    } else if (animations === 'reduced') {
+      root.classList.add('animations-reduced')
+      root.classList.remove('animate-none')
+    } else {
+      root.classList.remove('animate-none', 'animations-reduced')
+    }
+  }, [cfg.appearance?.compactMode, highContrast, debugMode, animations])
 
   return (
     <div className="space-y-6">
@@ -240,7 +306,7 @@ export default function Settings() {
                     <input defaultValue="Bouclier" className="w-full bg-white/5 border border-white/10 rounded p-2 text-white" />
                   </div>
                   <Tooltip title="Afficher les règles système" description="Affiche aussi les règles du pare-feu Windows/tiers. Désactivez pour ne voir que les règles gérées par Bouclier Réseau.">
-                    <Switch label={t('settings.firewall.showSystem')} description={t('settings.firewall.showSystemDesc')} checked={true} onChange={() => {}} />
+                    <Switch label={t('settings.firewall.showSystem')} description={t('settings.firewall.showSystemDesc')} checked={showSystemRules} onChange={(e) => setShowSystemRules(e.target.checked)} />
                   </Tooltip>
                 </>
               )}
@@ -257,7 +323,7 @@ export default function Settings() {
                       </Tooltip>
                     </div>
                     <div className="flex gap-2">
-                      <input defaultValue="C:\\Quarantine" className="flex-1 bg-white/5 border border-white/10 rounded p-2 text-white" />
+                      <input value={quarantinePath} onChange={(e) => setQuarantinePath(e.target.value)} className="flex-1 bg-white/5 border border-white/10 rounded p-2 text-white" />
                       <Tooltip title="Parcourir" description="Ouvre l'explorateur de fichiers pour sélectionner le dossier de quarantaine.">
                         <button className="px-3 py-2 bg-white/10 rounded text-white">{t('common.browse')}</button>
                       </Tooltip>
@@ -293,7 +359,7 @@ export default function Settings() {
                     </select>
                   </div>
                   <Tooltip title="Notification de quarantaine" description="Affiche une notification à chaque fichier mis en quarantaine, pour vous tenir informé des menaces interceptées.">
-                    <Switch label={t('settings.quarantine.notify')} description={t('settings.quarantine.notifyDesc')} checked={true} onChange={() => {}} />
+                    <Switch label={t('settings.quarantine.notify')} description={t('settings.quarantine.notifyDesc')} checked={quarantineNotify} onChange={(e) => setQuarantineNotify(e.target.checked)} />
                   </Tooltip>
                 </>
               )}
@@ -317,12 +383,13 @@ export default function Settings() {
                   </div>
                   <div>
                     <div className="flex items-center gap-1.5">
-                      <label className="text-sm text-gray-300">{t('settings.voice.volume', { percent: Math.round(cfg.voice?.volume ?? 0.5 * 100) })}</label>
+                      <label className="text-sm text-gray-300">{t('settings.voice.volume', { percent: Math.round((cfg.voice?.volume ?? 0.5) * 100) })}</label>
                       <Tooltip title="Volume de la voix" description="Règle le volume des annonces vocales, indépendamment du volume général de Windows.">
                         <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
                       </Tooltip>
                     </div>
-                    <input type="range" min={0} max={100} value={cfg.voice?.volume ?? 0.5 * 100} onChange={(e) => patch('voice', { volume: +e.target.value / 100 })} className="w-full" />
+                    <input type="range" min={0} max={100} value={(cfg.voice?.volume ?? 0.5) * 100} onChange={(e) => patch('voice', { volume: +e.target.value / 100 })} className="w-full" />
+                    <span className="text-xs text-gray-400">{Math.round((cfg.voice?.volume ?? 0.5) * 100)}%</span>
                   </div>
                   <div>
                     <div className="flex items-center gap-1.5">
@@ -402,7 +469,7 @@ export default function Settings() {
                         <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
                       </Tooltip>
                     </div>
-                    <select value={cfg.appearance?.animationsEnabled ?? false ? 'full' : 'none'} onChange={(e) => patch('appearance', { animationsEnabled: e.target.value !== 'none' })} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white">
+                    <select value={animations} onChange={(e) => { setAnimations(e.target.value as 'none' | 'reduced' | 'full'); patch('appearance', { animationsEnabled: e.target.value !== 'none' }) }} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white">
                       {ANIMATIONS.map((a) => <option key={a} value={a}>{t(`settings.appearance.animationOptions.${a}`)}</option>)}
                     </select>
                   </div>
@@ -413,7 +480,7 @@ export default function Settings() {
                     <Switch label={t('settings.appearance.compactMode')} description={t('settings.appearance.compactModeDesc')} checked={cfg.appearance?.compactMode ?? false} onChange={(e) => patch('appearance', { compactMode: e.target.checked })} />
                   </Tooltip>
                   <Tooltip title="Contraste élevé" description="Renforce les contrastes de l'interface pour une meilleure lisibilité, utile en cas de faible vision.">
-                    <Switch label={t('settings.appearance.highContrast')} description={t('settings.appearance.highContrastDesc')} checked={false} onChange={() => {}} />
+                    <Switch label={t('settings.appearance.highContrast')} description={t('settings.appearance.highContrastDesc')} checked={highContrast} onChange={(e) => setHighContrast(e.target.checked)} />
                   </Tooltip>
                 </>
               )}
@@ -448,14 +515,29 @@ export default function Settings() {
                     </Tooltip>
                   </div>
                   <Tooltip title="Mode débogage" description="Active des diagnostics avancés et des informations techniques supplémentaires. À réserver aux utilisateurs expérimentés.">
-                    <Switch label={t('settings.advanced.debugMode')} description={t('settings.advanced.debugModeDesc')} checked={false} onChange={() => {}} />
+                    <Switch label={t('settings.advanced.debugMode')} description={t('settings.advanced.debugModeDesc')} checked={debugMode} onChange={(e) => setDebugMode(e.target.checked)} />
                   </Tooltip>
-                  <Tooltip title="Outils développeur" description="Affiche les outils techniques internes (console, inspection). N'affecte pas la protection mais peut exposer des détails sensibles.">
-                    <Switch label={t('settings.advanced.developerTools')} description={t('settings.advanced.developerToolsDesc')} checked={false} onChange={() => {}} />
-                  </Tooltip>
-                  <Tooltip title="Réinitialiser les réglages" description="Restaure tous les paramètres par défaut de l'application. Les rapports et la quarantaine existants ne sont pas supprimés.">
-                    <button onClick={reset} className="flex items-center gap-2 px-4 py-2 bg-red-500/20 text-red-400 rounded"><RotateCcw className="w-4 h-4" /> {t('settings.advanced.resetDefaults')}</button>
-                  </Tooltip>
+                  <div className="border-t border-white/10 pt-4 space-y-3">
+                    <div className="flex items-center gap-2">
+                      <SettingsIcon className="w-4 h-4 text-gray-400" />
+                      <span className="text-sm font-medium text-white">{t('settings.advanced.developerTools')}</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <Tooltip title="Exporter la configuration" description="Enregistre tous vos réglages dans un fichier pour les sauvegarder ou les transférer sur un autre poste.">
+                        <button onClick={exportConfig} className="flex items-center gap-2 px-4 py-2 bg-white/10 rounded text-white"><Download className="w-4 h-4" /> {t('settings.advanced.exportConfig')}</button>
+                      </Tooltip>
+                      <Tooltip title="Importer la configuration" description="Charge un fichier de configuration précédemment exporté, remplaçant les réglages actuels.">
+                        <button onClick={() => fileInputRef.current?.click()} className="flex items-center gap-2 px-4 py-2 bg-white/10 rounded text-white"><Upload className="w-4 h-4" /> {t('settings.advanced.importConfig')}</button>
+                      </Tooltip>
+                      <Tooltip title="Vider les caches" description="Supprime les données en cache et le stockage local de l'application.">
+                        <button onClick={clearCaches} className="flex items-center gap-2 px-4 py-2 bg-white/10 rounded text-white"><Trash2 className="w-4 h-4" /> Clear caches</button>
+                      </Tooltip>
+                      <Tooltip title="Réinitialiser les réglages" description="Restaure tous les paramètres par défaut de l'application. Les rapports et la quarantaine existants ne sont pas supprimés.">
+                        <button onClick={resetDefaults} className="flex items-center gap-2 px-4 py-2 bg-red-500/20 text-red-400 rounded"><RotateCcw className="w-4 h-4" /> {t('settings.advanced.resetDefaults')}</button>
+                      </Tooltip>
+                    </div>
+                    <input type="file" accept=".json" hidden onChange={importConfig} />
+                  </div>
                 </>
               )}
               {tab === 'about' && (
@@ -472,7 +554,7 @@ export default function Settings() {
                  </>
                 )}
               </>
-              </CardContent>
+            </CardContent>
           </Card>
         </motion.div>
       </AnimatePresence>
