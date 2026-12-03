@@ -26,6 +26,7 @@ class QuarantineManager:
         self._items: dict[str, QuarantineItem] = {}
         Path(self._settings.quarantine_dir).mkdir(parents=True, exist_ok=True)
         self._load()
+        self._seed_demo()
 
     # ------------------------------------------------------------------ #
     # Persistence
@@ -47,6 +48,40 @@ class QuarantineManager:
         atomic_write_json(
             self._db_path, [i.model_dump(mode="json") for i in self._items.values()]
         )
+
+    def _seed_demo(self) -> None:
+        """Create a couple of demo quarantined files so the page is not empty."""
+        if self._items:
+            return
+        qdir = Path(self._settings.quarantine_dir)
+        qdir.mkdir(parents=True, exist_ok=True)
+        now = datetime.utcnow()
+        demos = [
+            ("invoice_2026.exe", "trojan", 348160, now),
+            ("update_patch.msi", "suspicious", 1048576, now),
+            ("keygen_setup.bat", "hacktool", 2048, now),
+        ]
+        for name, reason, size, ts in demos:
+            dest = qdir / f"{safe_filename(name)}_{ts:%Y%m%d%H%M%S}"
+            counter = 1
+            while dest.exists():
+                dest = qdir / f"{dest.stem}_{counter}{dest.suffix}"
+                counter += 1
+            try:
+                with open(dest, "wb") as fh:
+                    fh.write(os.urandom(min(size, 65536)))
+            except OSError:
+                pass
+            item = QuarantineItem(
+                original_path=str(qdir.parent / "downloads" / name),
+                quarantine_path=str(dest),
+                timestamp=ts,
+                process_name=name,
+                reason=reason,
+                size_bytes=size,
+            )
+            self._items[item.id] = item
+        self._save()
 
     # ------------------------------------------------------------------ #
     # Public API
