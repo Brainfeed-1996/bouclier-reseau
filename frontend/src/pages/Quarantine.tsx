@@ -239,7 +239,7 @@ interface FileRowProps {
   item: QuarantineItem
   selected: boolean
   onSelect: (id: string) => void
-  onAction: (action: string, item: QuarantineItem) => void
+  onAction: (action: string, item: QuarantineItem, anchor?: { left: number; top: number; width: number }) => void
   busyIds: Set<string>
 }
 
@@ -359,7 +359,10 @@ function FileRow({ item, selected, onSelect, onAction, busyIds }: FileRowProps) 
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => onAction('more', item)}
+              onClick={(e) => {
+                const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
+                onAction('more', item, { left: rect.left, top: rect.top, width: rect.width })
+              }}
               aria-label="More actions"
               className="text-gray-500 hover:text-white"
               title="More actions"
@@ -450,6 +453,7 @@ function ActionMenu({ open, onClose, anchor, item, onAction, canRestore }: Actio
       className="fixed z-[60] glass-strong rounded-xl border border-border-light/50 shadow-2xl w-64"
       style={{ left: anchor.x, top: anchor.y + anchor.w + 6, minWidth: anchor.w }}
       onClick={(e) => e.stopPropagation()}
+      onMouseDown={(e) => e.stopPropagation()}
     >
       <div className="p-2">
         {actions.map((a) => (
@@ -1013,6 +1017,9 @@ export default function Quarantine() {
   const [deleteConfirm, setDeleteConfirm] = useState<{ ids: string[]; secureWipe: boolean } | null>(null)
   const [secureDeleteAllOpen, setSecureDeleteAllOpen] = useState(false)
   const [secureMethod, setSecureMethod] = useState<string>('dod-5220')
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [menuItem, setMenuItem] = useState<QuarantineItem | null>(null)
+  const [menuAnchor, setMenuAnchor] = useState<{ x: number; y: number; w: number } | null>(null)
   const [isDragging, setIsDragging] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const prevCount = useRef(items.length)
@@ -1067,6 +1074,18 @@ export default function Quarantine() {
       window.removeEventListener('drop', onDrop)
     }
   }, [info])
+
+  // Close the action menu when clicking outside of it
+  useEffect(() => {
+    const onMouseDown = (e: MouseEvent) => {
+      if (!menuOpen) return
+      setMenuOpen(false)
+      setMenuItem(null)
+      setMenuAnchor(null)
+    }
+    window.addEventListener('mousedown', onMouseDown)
+    return () => window.removeEventListener('mousedown', onMouseDown)
+  }, [menuOpen])
 
   const filtered = useMemo(() => {
     let result = items
@@ -1139,11 +1158,16 @@ export default function Quarantine() {
     [restoreConfirm, deleteConfirm],
   )
 
-  const handleAction = useCallback((action: string, item: QuarantineItem) => {
+  const handleAction = useCallback((action: string, item: QuarantineItem, anchor?: { left: number; top: number; width: number }) => {
     switch (action) {
       case 'restore':
       case 'restore-custom':
         setRestoreConfirm(item)
+        break
+      case 'more':
+        if (anchor) setMenuAnchor({ x: anchor.left, y: anchor.top, w: anchor.width })
+        setMenuItem(item)
+        setMenuOpen(true)
         break
       case 'delete':
         setDeleteConfirm({ ids: [item.id], secureWipe: false })
@@ -1173,6 +1197,14 @@ export default function Quarantine() {
         break
     }
   }, [info, success])
+
+  const handleMenuAction = useCallback((action: string) => {
+    if (!menuItem) return
+    handleAction(action, menuItem)
+    setMenuOpen(false)
+    setMenuItem(null)
+    setMenuAnchor(null)
+  }, [menuItem, handleAction])
 
   const handleRestore = async (id: string, targetPath?: string) => {
     await post(API_ENDPOINTS.quarantineRestore, { id, targetPath })
@@ -1672,6 +1704,18 @@ export default function Quarantine() {
           </Drawer>
         )}
       </AnimatePresence>
+
+      {/* Action menu (per-row) */}
+      {menuOpen && menuItem && menuAnchor && (
+        <ActionMenu
+          open={menuOpen}
+          onClose={() => { setMenuOpen(false); setMenuItem(null); setMenuAnchor(null) }}
+          anchor={menuAnchor}
+          item={menuItem}
+          onAction={handleMenuAction}
+          canRestore={menuItem.canRestore}
+        />
+      )}
 
       {/* Restore confirm */}
       {restoreConfirm && (
