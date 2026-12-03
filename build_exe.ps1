@@ -10,7 +10,7 @@
 # Run from the project root: powershell -ExecutionPolicy Bypass -File build_exe.ps1
 
 $ErrorActionPreference = "Stop"
-$ProjectRoot = Split-Path -Parent $PSScriptRoot
+$ProjectRoot = $PSScriptRoot
 $BackendDir  = Join-Path $ProjectRoot "backend"
 $FrontendDir = Join-Path $ProjectRoot "frontend"
 $AssetsDir   = Join-Path $ProjectRoot "assets"
