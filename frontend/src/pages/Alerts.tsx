@@ -177,6 +177,31 @@ function cn(...inputs: (string | undefined | null | false)[]) {
   return twMerge(clsx(inputs));
 }
 
+function createSampleAlert(): Alert {
+  return {
+    id: "sample-alert",
+    type: "threat",
+    severity: "critical",
+    title: "Exemple d'alerte",
+    message:
+      "Ceci est une alerte d'exemple utilisée pour prévisualiser la fenêtre de détail lorsqu'aucune alerte réelle n'est disponible.",
+    source: "sample",
+    timestamp: new Date(),
+    acknowledged: false,
+    dismissed: false,
+    metadata: {
+      processName: "sample-process.exe",
+      processPath: "C:\\sample\\sample-process.exe",
+      remoteAddress: "203.0.113.10",
+      localAddress: "192.168.1.10",
+    },
+    actions: [
+      { label: "Acquitter", action: "acknowledge", variant: "primary" },
+      { label: "Bloquer le processus", action: "block_process", variant: "danger" },
+    ],
+  };
+}
+
 function SeverityBadge({
   severity,
   size = "sm",
@@ -243,6 +268,7 @@ function ExpandableAlertRow({
   onAcknowledge,
   onDismiss,
   onExpand,
+  onViewDetail,
   isExpanded,
   selected,
   onSelect,
@@ -253,6 +279,7 @@ function ExpandableAlertRow({
   onAcknowledge: (id: string) => void;
   onDismiss: (id: string) => void;
   onExpand: (id: string) => void;
+  onViewDetail: (id: string) => void;
   isExpanded: boolean;
   selected: boolean;
   onSelect: (id: string) => void;
@@ -422,6 +449,22 @@ function ExpandableAlertRow({
                 }}
               >
                 <X className="w-4 h-4 text-gray-500" />
+              </Button>
+            </Tooltip>
+            <Tooltip
+              title="Voir le détail"
+              description="Ouvre la fenêtre de détail complète de cette alerte (métadonnées et actions)."
+            >
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={t("alerts.row.expandTooltip")}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onViewDetail(alert.id);
+                }}
+              >
+                <Eye className="w-4 h-4 text-gray-500" />
               </Button>
             </Tooltip>
             <Tooltip
@@ -911,21 +954,26 @@ function StatsDashboard({
 }) {
   const { t } = useTranslation();
   const stats = useMemo(() => {
-    const bySeverity = alerts.reduce(
-      (acc, a) => {
-        acc[a.severity] = (acc[a.severity] || 0) + 1;
-        return acc;
-      },
-      {} as Record<AlertSeverity, number>,
-    );
+    const bySeverity: Record<AlertSeverity, number> = {
+      critical: 0,
+      warning: 0,
+      info: 0,
+    };
+    alerts.forEach((a) => {
+      bySeverity[a.severity] = (bySeverity[a.severity] || 0) + 1;
+    });
 
-    const byType = alerts.reduce(
-      (acc, a) => {
-        acc[a.type] = (acc[a.type] || 0) + 1;
-        return acc;
-      },
-      {} as Record<Alert["type"], number>,
-    );
+    const byType: Record<Alert["type"], number> = {
+      connection: 0,
+      firewall: 0,
+      quarantine: 0,
+      system: 0,
+      network: 0,
+      threat: 0,
+    };
+    alerts.forEach((a) => {
+      byType[a.type] = (byType[a.type] || 0) + 1;
+    });
 
     const topProcesses = alerts
       .filter((a) => a.metadata?.processName)
@@ -1018,6 +1066,35 @@ function StatsDashboard({
       icon: <Info className="w-5 h-5" />,
     },
   ];
+
+  const pieData = Object.entries(stats.byType)
+    .filter(([, value]) => value > 0)
+    .map(([name, value]) => ({
+      name: t("alerts.filters.typeOptions." + TYPE_KEYS[name as Alert["type"]]),
+      value,
+      color:
+        name === "threat"
+          ? "#ef4444"
+          : name === "firewall"
+            ? "#f59e0b"
+            : name === "quarantine"
+              ? "#8b5cf6"
+              : name === "network"
+                ? "#06b6d4"
+                : name === "connection"
+                  ? "#3b82f6"
+                  : "#22c55e",
+    }));
+
+  const pieChartData =
+    pieData.length > 0
+      ? pieData
+      : [{ name: t("alerts.stats.charts.noData", "Aucune donnée"), value: 1, color: "#334155" }];
+
+  const barData =
+    stats.topProcesses.length > 0
+      ? stats.topProcesses
+      : [{ name: t("alerts.stats.charts.noData", "Aucune donnée"), count: 0 }];
 
   return (
     <div className="space-y-6">
@@ -1114,29 +1191,11 @@ function StatsDashboard({
           height={350}
         >
           <PieChartComponent
-            data={Object.entries(stats.byType).map(([name, value]) => ({
-              name: t(
-                "alerts.filters.typeOptions." +
-                  TYPE_KEYS[name as Alert["type"]],
-              ),
-              value,
-              color:
-                name === "threat"
-                  ? "#ef4444"
-                  : name === "firewall"
-                    ? "#f59e0b"
-                    : name === "quarantine"
-                      ? "#8b5cf6"
-                      : name === "network"
-                        ? "#06b6d4"
-                        : name === "connection"
-                          ? "#3b82f6"
-                          : "#22c55e",
-            }))}
+            data={pieChartData}
             innerRadius={50}
             outerRadius={100}
             animated
-            showLabels={true}
+            showLabels={pieData.length > 0}
           />
         </ChartContainer>
       </div>
@@ -1148,7 +1207,7 @@ function StatsDashboard({
           height={300}
         >
           <BarChartComponent
-            data={stats.topProcesses}
+            data={barData}
             xKey="name"
             bars={[
               {
@@ -2154,6 +2213,14 @@ export default function Alerts() {
     [ctxDismiss],
   );
 
+  const handleViewDetail = useCallback(
+    (id: string) => {
+      const alert = contextAlerts.find((a) => a.id === id);
+      if (alert) setDetailAlert(alert);
+    },
+    [contextAlerts],
+  );
+
   const handleAcknowledgeAll = useCallback(() => {
     alerts
       .filter((a) => !a.acknowledged && !a.dismissed)
@@ -2591,9 +2658,23 @@ export default function Alerts() {
               <h3 className="text-lg font-medium text-white mb-1">
                 {t("alerts.page.noAlerts")}
               </h3>
-              <p className="text-gray-400">
+              <p className="text-gray-400 mb-4">
                 {t("alerts.page.noAlertsDescription")}
               </p>
+              <div className="flex items-center justify-center gap-2">
+                <Tooltip
+                  title="Voir un exemple"
+                  description="Ouvre la fenêtre de détail avec une alerte d'exemple pour prévisualiser le rendu."
+                >
+                  <Button
+                    variant="secondary"
+                    leftIcon={<Eye className="w-4 h-4" />}
+                    onClick={() => setDetailAlert(createSampleAlert())}
+                  >
+                    {t("alerts.page.viewSample", "Voir un exemple")}
+                  </Button>
+                </Tooltip>
+              </div>
             </Card>
           ) : (
             <div
@@ -2610,6 +2691,7 @@ export default function Alerts() {
                   onAcknowledge={acknowledgeAlert}
                   onDismiss={dismissAlert}
                   onExpand={setExpandedAlert}
+                  onViewDetail={handleViewDetail}
                   isExpanded={expandedAlert === alert.id}
                   selected={selectedAlerts.has(alert.id)}
                   onSelect={(id) =>
