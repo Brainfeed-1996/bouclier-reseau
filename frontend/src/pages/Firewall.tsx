@@ -357,6 +357,7 @@ export default function Firewall() {
   const [editingRule, setEditingRule] = useState<FirewallRule | null>(null)
   const [detailRuleId, setDetailRuleId] = useState<string | null>(null)
   const [resolverRuleId, setResolverRuleId] = useState<string | null>(null)
+  const [autoResolve, setAutoResolve] = useState(false)
   const [importing, setImporting] = useState(false)
   const [saving, setSaving] = useState(false)
 
@@ -1511,15 +1512,27 @@ export default function Firewall() {
                 ))}
               </div>
               <div className="flex items-center gap-3 mt-2">
-                <Switch label={t('firewall.conflict.autoResolve')} checked={false} onChange={() => {}} size="sm" disabled />
+                <Switch label={t('firewall.conflict.autoResolve')} checked={autoResolve} onChange={(e) => setAutoResolve(e.target.checked)} size="sm" />
                 <p className="text-xs text-gray-500">{t('firewall.conflict.autoResolveHint')}</p>
               </div>
               <div className="pt-4 border-t border-border-dark/50 flex items-center justify-end gap-3">
                 <Tooltip title="Fermer" description="Ferme le gestionnaire de conflits sans appliquer de modification.">
-                  <Button variant="secondary" onClick={() => setResolverRuleId(null)}>{t('firewall.common.close')}</Button>
+                  <Button variant="secondary" onClick={() => { setResolverRuleId(null); setAutoResolve(false) }}>{t('firewall.common.close')}</Button>
                 </Tooltip>
                 <Tooltip title="Appliquer les modifications" description="Enregistre les modifications apportées aux règles en conflit.">
-                  <Button onClick={() => { setResolverRuleId(null) }}>{t('firewall.common.applyChanges')}</Button>
+                  <Button onClick={() => {
+                    if (autoResolve) {
+                      resolverConflicts.forEach((c) => {
+                        updateRule({ ...c, enabled: false, updatedAt: new Date() } as FirewallRule)
+                        put(API_ENDPOINTS.firewallRule(c.id), { enabled: false } as RuleCreatePayload).catch(() => {
+                          updateRule(c)
+                          toastError(t('firewall.conflict.disableFailed'))
+                        })
+                      })
+                    }
+                    setResolverRuleId(null)
+                    setAutoResolve(false)
+                  }}>{t('firewall.common.applyChanges')}</Button>
                 </Tooltip>
               </div>
             </div>
