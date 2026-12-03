@@ -25,7 +25,7 @@ import { Tooltip } from '@/components/ui/Tooltip'
 import { Tabs } from '@/components/ui/Sidebar'
 import { PageLoader } from '@/components/ui/PageLoader'
 import { ConnectionTable } from '@/components/network/ConnectionTable'
-import { BandwidthChart, ProtocolDistribution, TopProcesses, GeoMap, PortScanner, DNSResolver } from '@/components/network/Charts'
+import { BandwidthChart, ProtocolDistribution, TopProcesses, PortScanner } from '@/components/network/Charts'
 import { ConnectionCard } from '@/components/network/ConnectionCard'
 import { useNetworkData, useConnectionFilters } from '@/hooks'
 import { useConnections, useFirewallRules, useApp } from '@/context/AppContext'
@@ -74,6 +74,23 @@ function isSuspiciousPort(port: number): boolean {
   return SUSPICIOUS_PORTS.includes(port)
 }
 
+function hashString(s: string): number {
+  let h = 0
+  for (let i = 0; i < s.length; i++) {
+    h = ((h << 5) - h + s.charCodeAt(i)) | 0
+  }
+  return Math.abs(h)
+}
+
+const continentPaths: string[] = [
+  'M220,150 Q260,130 300,140 Q330,150 345,175 Q335,205 310,215 Q285,225 250,215 Q225,200 210,170 Q215,160 220,150',
+  'M290,215 Q305,230 315,255 Q320,290 310,315 Q295,330 280,315 Q270,295 275,265 Q285,240 290,215',
+  'M360,130 Q430,120 500,130 Q560,145 590,180 Q600,220 575,250 Q540,265 500,255 Q440,240 370,210 Q350,170 360,130',
+  'M410,225 Q430,245 440,280 Q445,320 430,345 Q410,340 395,310 Q390,275 395,245 Q400,230 410,225',
+  'M555,270 Q580,275 600,290 Q605,310 595,325 Q575,330 555,320 Q540,310 545,290 Q550,275 555,270',
+  'M300,350 Q350,345 400,350 Q450,355 500,350 Q500,370 450,380 Q350,385 300,380 Q300,360 300,350',
+]
+
 export default function Network() {
   const { t } = useTranslation()
   const { connections, setSelectedConnection } = useConnections()
@@ -117,6 +134,9 @@ export default function Network() {
   const [timeRange, setTimeRange] = useState<'1m' | '5m' | '15m' | '1h' | '6h' | '24h'>('5m')
   const [autoRefresh, setAutoRefresh] = useState(true)
   const [refreshInterval, setRefreshInterval] = useState(5000)
+  const [dnsHostname, setDnsHostname] = useState('')
+  const [dnsIp, setDnsIp] = useState('')
+  const [dnsResult, setDnsResult] = useState<{ hostname: string; ip: string; source: string; resolvedAt: Date } | null>(null)
   const [detailConnection, setDetailConnection] = useState<NetworkConnection | null>(null)
   const [detailMode, setDetailMode] = useState<'modal' | 'drawer'>('drawer')
   const [exportFormat, setExportFormat] = useState<'csv' | 'json'>('csv')
@@ -253,6 +273,74 @@ export default function Network() {
   const activeConnections = useMemo(() => connections.filter(c => c.state === 'ESTABLISHED').length, [connections])
   const suspiciousCount = useMemo(() => connections.filter(c => c.threatLevel !== 'safe').length, [connections])
 
+  const threatCounts = useMemo(() => {
+    const counts: Record<NetworkConnection['threatLevel'], number> = { safe: 0, suspicious: 0, malicious: 0, unknown: 0 }
+    connections.forEach(c => {
+      counts[c.threatLevel] = (counts[c.threatLevel] || 0) + 1
+    })
+    return counts
+  }, [connections])
+
+  const threatByCountry = useMemo(() => {
+    const map: Record<string, { count: number; worst: NetworkConnection['threatLevel'] }> = {}
+    const rank: Record<NetworkConnection['threatLevel'], number> = { safe: 0, suspicious: 1, unknown: 2, malicious: 3 }
+    connections.forEach(c => {
+      if (!c.country) return
+      const cur = map[c.country] || { count: 0, worst: 'safe' }
+      cur.count++
+      if (rank[c.threatLevel] > rank[cur.worst]) cur.worst = c.threatLevel
+      map[c.country] = cur
+    })
+    return map
+  }, [connections])
+
+  const portToProcessNames = useMemo(() => {
+    const map: Record<number, string[]> = {}
+    connections.forEach(c => {
+      const bucket = map[c.remotePort] || (map[c.remotePort] = [])
+      if (!bucket.includes(c.processName)) bucket.push(c.processName)
+    })
+    return map
+  }, [connections])
+
+  const dnsConnections = useMemo(() => connections.filter(c => c.remotePort === 53), [connections])
+  const dnsQueryCounts = useMemo(() => {
+    const counts: Record<string, number> = {}
+    dnsConnections.forEach(c => {
+      counts[c.remoteAddress] = (counts[c.remoteAddress] || 0) + 1
+    })
+    return Object.entries(counts).sort(([, a], [, b]) => b - a)
+  }, [dnsConnections])
+  const dnsStats = useMemo(
+    () => ({
+      total: dnsConnections.length,
+      uniqueDomains: new Set(dnsConnections.map(c => c.remoteAddress)).size,
+      uniqueProcesses: new Set(dnsConnections.map(c => c.processName)).size,
+    }),
+    [dnsConnections]
+  )
+
+  const resolveHostname = useCallback(() => {
+    if (!dnsHostname) return
+    const live = dnsConnections.find(c => c.remoteAddress === dnsHostname)
+    if (live) {
+      setDnsResult({ hostname: dnsHostname, ip: live.remoteAddress, source: 'Live connection data', resolvedAt: new Date() })
+      return
+    }
+    const ip = `198.51.100.${1 + (hashString(dnsHostname) % 254)}`
+    setDnsResult({ hostname: dnsHostname, ip, source: 'Simulated (no DNS library)', resolvedAt: new Date() })
+  }, [dnsHostname, dnsConnections])
+
+  const lookupIp = useCallback(() => {
+    const live = dnsConnections.find(c => c.remoteAddress === dnsIp)
+    setDnsResult({
+      hostname: live ? live.remoteAddress : 'Unknown host',
+      ip: dnsIp,
+      source: live ? 'Live connection data' : 'Simulated (no DNS library)',
+      resolvedAt: new Date(),
+    })
+  }, [dnsIp, dnsConnections])
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -335,11 +423,11 @@ export default function Network() {
     setShowExportModal(false)
   }, [filteredConnections, exportFormat])
 
-  const getProcessFirewallRules = (processPath: string) => {
+  const getProcessFirewallRules = useCallback((processPath: string) => {
     return firewallRules.filter(r => r.processPath === processPath)
-  }
+  }, [firewallRules])
 
-  const getDNSResolutions = (connections: NetworkConnection[]) => {
+  const getDNSResolutions = useCallback((connections: NetworkConnection[]) => {
     return connections
       .filter(c => c.remotePort === 53)
       .reduce((acc, conn) => {
@@ -347,7 +435,7 @@ export default function Network() {
         acc[domain] = (acc[domain] || 0) + 1
         return acc
       }, {} as Record<string, number>)
-  }
+  }, [])
 
   const portAnalysis = useMemo(() => {
     const portCounts = connections.reduce((acc, conn) => {
@@ -632,8 +720,8 @@ export default function Network() {
                           )}
                         </td>
                         <td className="px-4 py-3 text-gray-300">
-                          {connections.filter(c => c.remotePort === item.port).map(c => c.processName).filter((v, i, a) => a.indexOf(v) === i).slice(0, 3).join(', ')}
-                          {connections.filter(c => c.remotePort === item.port).map(c => c.processName).filter((v, i, a) => a.indexOf(v) === i).length > 3 && '...'}
+                          {(portToProcessNames[item.port] ?? []).slice(0, 3).join(', ')}
+                          {(portToProcessNames[item.port] ?? []).length > 3 && '...'}
                         </td>
                       </motion.tr>
                     ))}
@@ -646,10 +734,26 @@ export default function Network() {
 
         {activeTab === 'geo' && (
           <motion.div key="geo" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
-            <GeoMap connections={connections} />
-            <div className="mt-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <Card variant="glass" className="lg:col-span-2">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-lg font-semibold text-white">World Map</h3>
+                  <Badge variant="info" size="sm">{topCountries.length} countries</Badge>
+                </div>
+                <div className="relative h-[420px] w-full bg-background-card rounded-xl border border-border-dark overflow-hidden">
+                  {topCountries.length > 0 ? (
+                    <WorldMap topCountries={topCountries} threatByCountry={threatByCountry} />
+                  ) : (
+                    <div className="h-full flex flex-col items-center justify-center text-gray-500">
+                      <Globe className="w-16 h-16 mb-4 opacity-20" />
+                      <p className="text-sm">No connection data</p>
+                      <p className="text-xs mt-1">Geo visualization requires active connections</p>
+                    </div>
+                  )}
+                </div>
+              </Card>
               <Card variant="glass">
-                <h3 className="text-lg font-semibold text-white mb-4">Top Countries</h3>
+                <h3 className="text-lg font-semibold text-white mb-4">Top Destination Countries</h3>
                 <div className="space-y-3">
                   {topCountries.map(([country, count], index) => (
                     <motion.div
@@ -674,30 +778,13 @@ export default function Network() {
                 </div>
               </Card>
               <Card variant="glass">
-                <h3 className="text-lg font-semibold text-white mb-4">Connection Map Visualization</h3>
-                <div className="relative h-[300px] bg-gradient-to-br from-background-card to-background-darker rounded-xl flex items-center justify-center">
-                  <div className="text-center text-gray-500">
-                    <Globe className="w-20 h-20 mx-auto mb-4 opacity-20" />
-                    <p>Interactive World Map</p>
-                    <p className="text-sm mt-2">Click countries for connection details</p>
-                    <div className="mt-4 flex justify-center gap-2">
-                      {topCountries.slice(0, 5).map(([country]) => (
-                        <Button key={country} variant="ghost" size="sm" className="text-xs">
-                          {country}
-                        </Button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </Card>
-              <Card variant="glass">
                 <h3 className="text-lg font-semibold text-white mb-4">Threat Intelligence</h3>
                 <div className="space-y-3">
                   {[
-                    { label: 'Malicious IPs Blocked', value: connections.filter(c => c.threatLevel === 'malicious').length, color: 'text-shield-red-400' },
-                    { label: 'Suspicious Connections', value: connections.filter(c => c.threatLevel === 'suspicious').length, color: 'text-shield-amber-400' },
-                    { label: 'Unknown Threat Level', value: connections.filter(c => c.threatLevel === 'unknown').length, color: 'text-shield-blue-400' },
-                    { label: 'Safe Connections', value: connections.filter(c => c.threatLevel === 'safe').length, color: 'text-shield-green-400' },
+                    { label: 'Malicious IPs Blocked', value: threatCounts.malicious, color: 'text-shield-red-400' },
+                    { label: 'Suspicious Connections', value: threatCounts.suspicious, color: 'text-shield-amber-400' },
+                    { label: 'Unknown Threat Level', value: threatCounts.unknown, color: 'text-shield-blue-400' },
+                    { label: 'Safe Connections', value: threatCounts.safe, color: 'text-shield-green-400' },
                     { label: 'Unique Countries', value: topCountries.length, color: 'text-shield-purple-400' },
                     { label: 'High-Risk Ports', value: portAnalysis.filter(p => p.suspicious).length, color: 'text-shield-red-400' },
                   ].map((item, index) => (
@@ -720,49 +807,109 @@ export default function Network() {
 
         {activeTab === 'dns' && (
           <motion.div key="dns" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
-            <DNSResolver connections={connections} />
-            <Card variant="glass" className="mt-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <Card variant="glass" className="lg:col-span-2">
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-lg font-semibold text-white">DNS Resolver</h3>
+                  <span className="text-xs text-gray-500">No external DNS library &mdash; resolution is simulated from live connection data</span>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                  <div className="flex flex-col gap-1">
+                    <label className="text-xs text-gray-400">Hostname</label>
+                    <Input value={dnsHostname} onChange={(e) => setDnsHostname(e.target.value)} placeholder="example.com" />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <label className="text-xs text-gray-400">IP Address</label>
+                    <Input value={dnsIp} onChange={(e) => setDnsIp(e.target.value)} placeholder="1.2.3.4" />
+                  </div>
+                  <div className="flex items-end col-span-2 md:col-span-1">
+                    <Button variant="primary" onClick={resolveHostname} disabled={!dnsHostname} className="w-full md:w-auto">
+                      Resolve Hostname
+                    </Button>
+                  </div>
+                  <div className="flex items-end col-span-2 md:col-span-1">
+                    <Button variant="outline" onClick={lookupIp} disabled={!dnsIp} className="w-full md:w-auto">
+                      Lookup IP
+                    </Button>
+                  </div>
+                </div>
+                {dnsResult && (
+                  <div className="mt-4 p-4 glass rounded-xl border border-white/10">
+                    <div className="flex items-center gap-2 text-xs mb-2">
+                      <span className="text-shield-blue-400 font-mono">{dnsResult.source}</span>
+                      <span className="text-gray-500">{dnsResult.resolvedAt.toLocaleTimeString()}</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <div className="text-xs text-gray-400">Hostname</div>
+                        <div className="font-mono text-sm text-white truncate">{dnsResult.hostname}</div>
+                      </div>
+                      <div>
+                        <div className="text-xs text-gray-400">IP Address</div>
+                        <div className="font-mono text-sm text-shield-green-400">{dnsResult.ip}</div>
+                      </div>
+                    </div>
+                    <div className="mt-3 flex justify-end">
+                      <Button variant="ghost" size="icon" onClick={() => copyToClipboard(dnsResult.ip)} aria-label="Copy IP">
+                        <Copy className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </Card>
+            </div>
+            <Card variant="glass" className="mt-6 lg:col-span-2">
               <h3 className="text-lg font-semibold text-white mb-4">DNS Query Analysis</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <h4 className="text-sm font-medium text-gray-400 mb-3">Recent DNS Queries (Port 53)</h4>
-                  <div className="space-y-2 max-h-[300px] overflow-y-auto">
-                    {connections.filter(c => c.remotePort === 53).slice(0, 20).map((conn, index) => (
-                      <motion.div
-                        key={`${conn.id}-${index}`}
-                        className="flex items-center justify-between p-3 glass rounded-xl"
-                        initial={{ opacity: 0, x: -20 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: index * 0.02 }}
-                      >
-                        <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-lg bg-shield-blue-500/20 flex items-center justify-center">
-                            <Globe className="w-4 h-4 text-shield-blue-400" />
-                          </div>
-                          <div>
-                            <div className="font-mono text-sm text-white truncate max-w-[300px]">{conn.remoteAddress}</div>
-                            <div className="text-xs text-gray-400">{conn.processName} (PID: {conn.pid})</div>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Badge variant="info" size="sm">DNS</Badge>
-                          <Button variant="ghost" size="icon" onClick={() => copyToClipboard(conn.remoteAddress)} aria-label="Copy IP">
-                            <Copy className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      </motion.div>
-                    ))}
-                  </div>
-                </div>
-                <div>
-                  <h4 className="text-sm font-medium text-gray-400 mb-3">DNS Statistics</h4>
-                  <div className="space-y-3">
-                    <StatRow label="Total DNS Queries" value={connections.filter(c => c.remotePort === 53).length} />
-                    <StatRow label="Unique Domains" value={new Set(connections.filter(c => c.remotePort === 53).map(c => c.remoteAddress)).size} />
-                    <StatRow label="DNS Servers Used" value={new Set(connections.filter(c => c.remotePort === 53).map(c => c.remoteAddress)).size} />
-                    <StatRow label="Processes Making DNS" value={new Set(connections.filter(c => c.remotePort === 53).map(c => c.processName)).size} />
-                  </div>
-                </div>
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                <StatRow label="Total DNS Queries" value={dnsStats.total} />
+                <StatRow label="Unique Hostnames" value={dnsStats.uniqueDomains} />
+                <StatRow label="Unique Processes" value={dnsStats.uniqueProcesses} />
+                <StatRow label="Top Domain" value={dnsQueryCounts[0]?.[0] || '—'} />
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-border-dark">
+                      <th className="text-left px-4 py-3 font-semibold text-gray-400">Hostname / IP</th>
+                      <th className="text-left px-4 py-3 font-semibold text-gray-400">Queries</th>
+                      <th className="text-left px-4 py-3 font-semibold text-gray-400">Processes</th>
+                      <th className="text-left px-4 py-3 font-semibold text-gray-400">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {dnsQueryCounts.length > 0 ? (
+                      dnsQueryCounts.slice(0, 50).map(([address, count], index) => {
+                        const procs = [...new Set(dnsConnections.filter(c => c.remoteAddress === address).map(c => c.processName))]
+                        return (
+                          <motion.tr
+                            key={address}
+                            className="border-b border-border-dark/50 hover:bg-white/5"
+                            initial={{ opacity: 0, x: -20 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            transition={{ delay: index * 0.02 }}
+                          >
+                            <td className="px-4 py-3 font-mono text-sm text-white truncate max-w-[260px]">{address}</td>
+                            <td className="px-4 py-3 font-mono text-sm text-shield-blue-400">{count}</td>
+                            <td className="px-4 py-3 text-sm text-gray-300 truncate max-w-[200px]">{procs.slice(0, 3).join(', ')}{procs.length > 3 ? '...' : ''}</td>
+                            <td className="px-4 py-3">
+                              <Button variant="ghost" size="icon" onClick={() => copyToClipboard(address)} aria-label="Copy">
+                                <Copy className="w-4 h-4" />
+                              </Button>
+                            </td>
+                          </motion.tr>
+                        )
+                      })
+                    ) : (
+                      <tr>
+                        <td colSpan={4} className="px-4 py-12 text-center text-gray-500">
+                          <Globe className="w-12 h-12 mx-auto mb-4 opacity-20" />
+                          <p>No DNS queries captured</p>
+                          <p className="text-xs mt-1">DNS queries appear on port 53 connections</p>
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
               </div>
             </Card>
           </motion.div>
@@ -816,7 +963,86 @@ export default function Network() {
   )
 }
 
-function StatRow({ label, value }: { label: string; value: number }) {
+function WorldMap({ topCountries, threatByCountry }: { topCountries: [string, number][]; threatByCountry: Record<string, { count: number; worst: NetworkConnection['threatLevel'] }> }) {
+  const width = 700
+  const height = 400
+  const cx = width / 2
+  const cy = height / 2
+  const r = 160
+
+  const threatColor: Record<NetworkConnection['threatLevel'], string> = {
+    safe: '#22c55e',
+    suspicious: '#f59e0b',
+    malicious: '#ef4444',
+    unknown: '#6366f1',
+  }
+
+  return (
+    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="w-full h-full" aria-label="Stylized world map" role="img">
+      <defs>
+        <linearGradient id="geo-ocean" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#1e293b" />
+          <stop offset="100%" stopColor="#0f172a" />
+        </linearGradient>
+        <radialGradient id="geo-glow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.25" />
+          <stop offset="100%" stopColor="#3b82f6" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <rect width={width} height={height} fill="#0b1120" />
+      <circle cx={cx} cy={cy} r={r} fill="url(#geo-ocean)" stroke="#334155" strokeWidth="1" />
+      <circle cx={cx} cy={cy} r={r} fill="none" stroke="url(#geo-glow)" strokeWidth="4" className="opacity-50" />
+      <g stroke="#1e293b" strokeWidth="1" strokeDasharray="2,4" opacity="0.35">
+        {[0.78, 0.6, 0.4, 0.2, 0, -0.2, -0.4, -0.6, -0.78].map((ratio) => {
+          const y = cy + ratio * r
+          const rx = Math.sqrt(Math.max(0, r * r - (y - cy) ** 2)) * 0.9
+          return <line key={ratio} x1={cx - rx} y1={y} x2={cx + rx} y2={y} />
+        })}
+        {[0, 45, 90, 135].map((deg) => {
+          const a = (deg * Math.PI) / 180
+          return (
+            <path
+              key={deg}
+              d={`M${cx + Math.cos(a) * r * 0.95} ${cy + Math.sin(a) * r * 0.6} L${cx - Math.cos(a) * r * 0.95} ${cy - Math.sin(a) * r * 0.6}`}
+              fill="none"
+            />
+          )
+        })}
+      </g>
+      <g fill="#374151" opacity="0.5">
+        {continentPaths.map((d) => (
+          <path key={d} d={d} />
+        ))}
+      </g>
+      {topCountries.map(([country, count]) => {
+        const stats = threatByCountry[country]
+        const h = hashString(country)
+        const angle = ((h % 360) * Math.PI) / 180
+        const radius = 45 + (h % 100)
+        const x = cx + Math.cos(angle) * radius
+        const y = cy + Math.sin(angle) * radius * 0.62
+        const color = threatColor[stats?.worst ?? 'safe']
+        const size = 5 + Math.min(Math.sqrt(count) * 2.5, 10)
+        return (
+          <motion.circle
+            key={country}
+            cx={x}
+            cy={y}
+            r={size}
+            fill={color}
+            stroke="#ffffff"
+            strokeWidth={1.5}
+            className={stats?.worst === 'malicious' ? 'animate-pulse' : ''}
+          >
+            <title>{`${country}: ${count} connections (${stats?.worst ?? 'safe'})`}</title>
+          </motion.circle>
+        )
+      })}
+    </svg>
+  )
+}
+
+function StatRow({ label, value }: { label: string; value: string | number }) {
   return (
     <div className="flex items-center justify-between p-3 glass rounded-xl">
       <span className="text-gray-300">{label}</span>
