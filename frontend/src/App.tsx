@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { Sidebar, Navbar, CustomCursor } from '@/components/ui'
+import { Sidebar, Navbar, CustomCursor, ShortcutsHelp } from '@/components/ui'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { useTranslation } from '@/hooks/useTranslation'
 import {
@@ -22,8 +22,37 @@ interface RouteMeta {
 function Layout() {
   const location = useLocation()
   const [isCollapsed, setIsCollapsed] = useState(false)
+  const [isMobile, setIsMobile] = useState(typeof window !== 'undefined' ? window.innerWidth < 768 : false)
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
+  const [shortcutsHelpOpen, setShortcutsHelpOpen] = useState(false)
   const reduce = useReducedMotion()
   const { t } = useTranslation()
+
+  useEffect(() => {
+    const onResize = () => setIsMobile(window.innerWidth < 768)
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+
+  const handleKeyDown = useCallback((e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      setShortcutsHelpOpen(false)
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+      e.preventDefault()
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+      e.preventDefault()
+    }
+    if (e.key === '?') {
+      setShortcutsHelpOpen(true)
+    }
+  }, [])
+
+  useEffect(() => {
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [handleKeyDown])
 
   const routeMeta: Record<string, RouteMeta> = {
     '/': { title: t('navigation.dashboard'), subtitle: t('navigation.route.dashboard') },
@@ -43,7 +72,13 @@ function Layout() {
   return (
     <div className="min-h-screen bg-background-dark">
       <CustomCursor />
-      <Sidebar isCollapsed={isCollapsed} onToggle={() => setIsCollapsed((v) => !v)} />
+      <Sidebar
+        isCollapsed={isCollapsed}
+        onToggle={() => setIsCollapsed((v) => !v)}
+        isMobile={isMobile}
+        isMobileOpen={mobileSidebarOpen}
+        onMobileToggle={() => setMobileSidebarOpen((v) => !v)}
+      />
 
       <div
         className={
@@ -51,7 +86,11 @@ function Layout() {
           (isCollapsed ? 'lg:pl-20' : 'lg:pl-72')
         }
       >
-        <Navbar title={meta.title} subtitle={meta.subtitle} />
+        <Navbar
+          title={meta.title}
+          subtitle={meta.subtitle}
+          onMenuToggle={() => setMobileSidebarOpen((v) => !v)}
+        />
 
         <AnimatePresence mode="wait">
           <motion.main
@@ -76,6 +115,10 @@ function Layout() {
             </ErrorBoundary>
           </motion.main>
         </AnimatePresence>
+
+        {shortcutsHelpOpen && (
+          <ShortcutsHelp isOpen={shortcutsHelpOpen} onClose={() => setShortcutsHelpOpen(false)} />
+        )}
       </div>
     </div>
   )

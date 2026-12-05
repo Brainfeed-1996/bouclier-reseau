@@ -1,4 +1,3 @@
-import { Fragment } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { clsx } from 'clsx'
@@ -47,93 +46,127 @@ const navItems: NavItem[] = [
   { label: 'navigation.settings', path: '/settings', icon: <Settings className="w-5 h-5" /> },
 ]
 
-export function Sidebar({ isCollapsed, onToggle }: { isCollapsed: boolean; onToggle: () => void }) {
+export function Sidebar({
+  isCollapsed,
+  onToggle,
+  isMobile = false,
+  isMobileOpen = false,
+  onMobileToggle,
+}: {
+  isCollapsed: boolean
+  onToggle: () => void
+  isMobile?: boolean
+  isMobileOpen?: boolean
+  onMobileToggle?: () => void
+}) {
   const location = useLocation()
   const { t } = useTranslation()
 
   return (
-    <motion.aside
-      className={clsx(
-        'fixed left-0 top-0 z-40 h-screen bg-background-card/90 backdrop-blur-xl border-r border-border-light/50 flex flex-col transition-all duration-300',
-        isCollapsed ? 'w-20' : 'w-72'
-      )}
-      animate={{ width: isCollapsed ? 80 : 288 }}
-    >
-      <div className="flex items-center justify-between h-16 px-4 border-b border-border-light/50">
-        <motion.div
-          className={clsx('flex items-center gap-3 overflow-hidden', isCollapsed && 'justify-center')}
-          animate={{ opacity: isCollapsed ? 0 : 1, width: isCollapsed ? 0 : 'auto' }}
-        >
-          <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-shield-blue-500 to-shield-blue-700">
-            <ShieldCheck className="w-6 h-6 text-white" />
-          </div>
-          <span className="font-bold text-xl text-white whitespace-nowrap">{t('navigation.brand')}</span>
-        </motion.div>
-        <Tooltip title={isCollapsed ? "Agrandir la barre latérale" : "Réduire la barre latérale"} description="Affiche ou masque les libellés et sections pour gagner de l'espace.">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={onToggle}
-            aria-label={isCollapsed ? t('navigation.expandSidebar') : t('navigation.collapseSidebar')}
-            className={clsx(isCollapsed && 'ml-auto')}
+    <>
+      <motion.aside
+        className={clsx(
+          'fixed top-0 z-40 h-screen bg-background-card/90 backdrop-blur-xl flex flex-col transition-all duration-300',
+          !isMobile && 'border-r border-border-light/50',
+          isMobile ? 'w-full translate-x-full' : isCollapsed ? 'w-20' : 'w-72',
+          isMobile && isMobileOpen ? 'translate-x-0 border-r border-border-light/50' : '',
+        )}
+        animate={{
+          width: isMobile ? 288 : isCollapsed ? 80 : 288,
+          ...(isMobile ? { x: isMobileOpen ? 0 : '100%' } : {}),
+        }}
+        initial={isMobile ? { x: '100%' } : undefined}
+      >
+        {isMobile && isMobileOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={onMobileToggle}
+            className="fixed inset-0 z-39 bg-black/60 backdrop-blur-sm"
+            aria-hidden="true"
+          />
+        )}
+        <div className="flex items-center justify-between h-16 px-4 border-b border-border-light/50">
+          <motion.div
+            className={clsx('flex items-center gap-3 overflow-hidden', isCollapsed && 'justify-center')}
+            animate={{ opacity: isCollapsed ? 0 : 1, width: isCollapsed ? 0 : 'auto' }}
           >
-            {isCollapsed ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
-          </Button>
-        </Tooltip>
-      </div>
+            <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-shield-blue-500 to-shield-blue-700">
+              <ShieldCheck className="w-6 h-6 text-white" />
+            </div>
+            {!isMobile && (
+              <span className="font-bold text-xl text-white whitespace-nowrap">{t('navigation.brand')}</span>
+            )}
+          </motion.div>
+          {!isMobile && (
+            <Tooltip title={isCollapsed ? "Agrandir la barre latérale" : "Réduire la barre latérale"} description="Affiche ou masque les libellés et sections pour gagner de l'espace.">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={onToggle}
+                aria-label={isCollapsed ? t('navigation.expandSidebar') : t('navigation.collapseSidebar')}
+                className={clsx(isCollapsed && 'ml-auto')}
+              >
+                {isCollapsed ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
+              </Button>
+            </Tooltip>
+          )}
+        </div>
 
-      <nav className="flex-1 overflow-visible p-4 space-y-1" role="navigation" aria-label="Main navigation">
-        <div className="overflow-y-auto h-full">
+        <nav className="flex-1 overflow-visible p-4 space-y-1" role="navigation" aria-label="Main navigation">
+          <div className="overflow-y-auto h-full">
+            <AnimatePresence mode="popLayout">
+              {!isCollapsed && (
+                <motion.div
+                  key="nav-items"
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
+                >
+                  {navItems.map((item) => (
+                    <NavLink key={item.path} item={item} isActive={location.pathname === item.path} />
+                  ))}
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {isCollapsed && (
+              <div className="space-y-1">
+                {navItems.map((item) => (
+                  <CollapsedNavLink key={item.path} item={item} isActive={location.pathname === item.path} />
+                ))}
+              </div>
+            )}
+          </div>
+        </nav>
+
+        <div className="p-4 border-t border-border-light/50">
           <AnimatePresence mode="popLayout">
             {!isCollapsed && (
               <motion.div
-                key="nav-items"
-                initial={{ opacity: 0, y: -10 }}
+                key="theme-toggle"
+                initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
+                exit={{ opacity: 0, y: 10 }}
               >
-                {navItems.map((item) => (
-                  <NavLink key={item.path} item={item} isActive={location.pathname === item.path} />
-                ))}
+                <ThemeToggle />
+              </motion.div>
+            )}
+            {!isCollapsed && (
+              <motion.div
+                key="language-switcher"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 10 }}
+              >
+                <LanguageSwitcher />
               </motion.div>
             )}
           </AnimatePresence>
-
-          {isCollapsed && (
-            <div className="space-y-1">
-              {navItems.map((item) => (
-                <CollapsedNavLink key={item.path} item={item} isActive={location.pathname === item.path} />
-              ))}
-            </div>
-          )}
         </div>
-      </nav>
-
-      <div className="p-4 border-t border-border-light/50">
-        <AnimatePresence mode="popLayout">
-          {!isCollapsed && (
-            <motion.div
-              key="theme-toggle"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 10 }}
-            >
-              <ThemeToggle />
-            </motion.div>
-          )}
-          {!isCollapsed && (
-            <motion.div
-              key="language-switcher"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 10 }}
-            >
-              <LanguageSwitcher />
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-    </motion.aside>
+      </motion.aside>
+    </>
   )
 }
 
@@ -219,60 +252,6 @@ function ThemeToggle() {
         ))}
       </div>
     </div>
-  )
-}
-
-interface NavbarProps {
-  title: string
-  subtitle?: string
-  actions?: React.ReactNode
-  breadcrumbs?: { label: string; path?: string }[]
-}
-
-export function Navbar({ title, subtitle, actions, breadcrumbs }: NavbarProps) {
-  const { theme, toggleTheme, isDark } = useTheme()
-  const { t } = useTranslation()
-
-  return (
-    <header className="sticky top-0 z-30 glass-strong border-b border-border-light/50">
-      <div className="flex items-center justify-between h-16 px-6">
-        <div className="flex items-center gap-4">
-          {breadcrumbs && breadcrumbs.length > 0 && (
-            <nav className="flex items-center gap-2 text-sm" aria-label={t('navigation.breadcrumb')}>
-              {breadcrumbs.map((crumb, index) => (
-                <Fragment key={crumb.label}>
-                  {index > 0 && <span className="text-gray-500">/</span>}
-                  {crumb.path ? (
-                    <Link to={crumb.path} className="text-gray-400 hover:text-white transition-colors">
-                      {crumb.label}
-                    </Link>
-                  ) : (
-                    <span className="text-white font-medium">{crumb.label}</span>
-                  )}
-                </Fragment>
-              ))}
-            </nav>
-          )}
-          <div>
-            <h1 className="text-xl font-semibold text-white">{title}</h1>
-            {subtitle && <p className="text-sm text-gray-400">{subtitle}</p>}
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3">
-          {actions}
-            <Tooltip title="Changer le thème" description="Bascule entre le mode clair et sombre de l'interface.">
-              <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label={isDark ? t('common.light') : t('common.dark')}>
-              {theme === 'dark' || (theme === 'system' && isDark) ? (
-                <span className="text-[1.2rem]">🌙</span>
-              ) : (
-                <span className="text-[1.2rem]">☀️</span>
-              )}
-            </Button>
-            </Tooltip>
-        </div>
-      </div>
-    </header>
   )
 }
 

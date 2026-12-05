@@ -571,3 +571,21 @@ html:not(.dark) .loading-skeleton { background: linear-gradient(90deg,#0a0a0a,#0
   box-shadow: 0 0 30px rgba(0, 255, 255, 0.4), 0 0 60px rgba(255, 0, 255, 0.2);
   transform: translateY(-2px);
 }
+
+@media (max-width: 639px) {
+  .stack-on-mobile {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .stack-on-mobile > * {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .stack-on-mobile .chart-container,
+  .stack-on-mobile > [class*='grid'] {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}
