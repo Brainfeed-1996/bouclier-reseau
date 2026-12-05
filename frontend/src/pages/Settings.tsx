@@ -123,6 +123,12 @@ export default function Settings() {
     } else {
       root.classList.remove('animate-none', 'animations-reduced')
     }
+    try {
+      localStorage.setItem('shield:highContrast', String(highContrast))
+      localStorage.setItem('shield:debugMode', String(debugMode))
+    } catch {
+      // storage unavailable
+    }
   }, [cfg.appearance?.compactMode, highContrast, debugMode, animations])
 
   return (
@@ -505,14 +511,6 @@ export default function Settings() {
                       </Tooltip>
                     </div>
                     <input type="number" defaultValue={14} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white" />
-                  </div>
-                  <div className="flex gap-2">
-                    <Tooltip title="Exporter la configuration" description="Enregistre tous vos réglages dans un fichier pour les sauvegarder ou les transférer sur un autre poste.">
-                      <button className="flex items-center gap-2 px-4 py-2 bg-white/10 rounded text-white"><Download className="w-4 h-4" /> {t('settings.advanced.exportConfig')}</button>
-                    </Tooltip>
-                    <Tooltip title="Importer la configuration" description="Charge un fichier de configuration précédemment exporté, remplaçant les réglages actuels.">
-                      <button className="flex items-center gap-2 px-4 py-2 bg-white/10 rounded text-white"><Upload className="w-4 h-4" /> {t('settings.advanced.importConfig')}</button>
-                    </Tooltip>
                   </div>
                   <Tooltip title="Mode débogage" description="Active des diagnostics avancés et des informations techniques supplémentaires. À réserver aux utilisateurs expérimentés.">
                     <Switch label={t('settings.advanced.debugMode')} description={t('settings.advanced.debugModeDesc')} checked={debugMode} onChange={(e) => setDebugMode(e.target.checked)} />
