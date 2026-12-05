@@ -13,6 +13,7 @@ import type {
   BackendQuarantineItem,
   BackendAlert,
   BackendAppConfig,
+  BackendSystemStats,
 } from '@/types'
 
 export function convertBackendConnection(b: BackendNetworkConnection): NetworkConnection {
@@ -28,8 +29,8 @@ export function convertBackendConnection(b: BackendNetworkConnection): NetworkCo
     protocol: b.protocol as NetworkConnection['protocol'],
     state: b.state as NetworkConnection['state'],
     direction: b.direction as NetworkConnection['direction'],
-    bytesSent: 0,
-    bytesReceived: 0,
+    bytesSent: b.bytes_sent ?? 0,
+    bytesReceived: b.bytes_received ?? 0,
     packetsSent: 0,
     packetsReceived: 0,
     startTime: new Date(b.timestamp),
@@ -155,6 +156,23 @@ function convertBackendConfig(b: BackendAppConfig): AppConfig {
       showParticles: true,
       chartAnimationDuration: 300,
     },
+  }
+}
+
+export function convertBackendSystemStats(b: BackendSystemStats): NetworkStats {
+  return {
+    totalConnections: b.connections,
+    activeConnections: b.connections,
+    blockedConnections: 0,
+    totalBandwidthUp: b.bytes_sent,
+    totalBandwidthDown: b.bytes_recv,
+    bandwidthUp: b.bandwidth_up_bps ?? 0,
+    bandwidthDown: b.bandwidth_down_bps ?? 0,
+    connectionsByProtocol: {},
+    connectionsByCountry: {},
+    topProcesses: [],
+    suspiciousActivity: 0,
+    threatsDetected: 0,
   }
 }
 

@@ -4,6 +4,7 @@ import type {
   NetworkConnection, 
   Alert, 
   NetworkStats, 
+  SystemStats,
   FirewallRule, 
   QuarantineItem, 
   AppConfig,
@@ -13,7 +14,7 @@ import type {
   BackendQuarantineItem,
   BackendSystemStats
 } from '@/types'
-import { useApp } from './AppContext'
+import { useApp, convertBackendSystemStats } from './AppContext'
 import { useConfig } from './AppContext'
 
 interface WebSocketContextType {
@@ -37,8 +38,8 @@ function convertBackendConnection(b: BackendNetworkConnection): NetworkConnectio
     protocol: b.protocol as NetworkConnection['protocol'],
     state: b.state as NetworkConnection['state'],
     direction: b.direction as NetworkConnection['direction'],
-    bytesSent: 0,
-    bytesReceived: 0,
+    bytesSent: b.bytes_sent ?? 0,
+    bytesReceived: b.bytes_received ?? 0,
     packetsSent: 0,
     packetsReceived: 0,
     startTime: new Date(b.timestamp),
@@ -64,18 +65,21 @@ function convertBackendAlert(b: BackendAlert): Alert {
   }
 }
 
-function convertBackendSystemStats(b: BackendSystemStats): NetworkStats {
+function convertBackendSystemStatsToSystemStats(b: BackendSystemStats): SystemStats {
   return {
-    totalConnections: b.connections,
-    activeConnections: b.connections,
-    blockedConnections: 0,
-    totalBandwidthUp: b.bytes_sent,
-    totalBandwidthDown: b.bytes_recv,
-    connectionsByProtocol: {},
-    connectionsByCountry: {},
-    topProcesses: [],
-    suspiciousActivity: 0,
-    threatsDetected: 0,
+    cpuUsage: 0,
+    memoryUsage: 0,
+    diskUsage: 0,
+    networkInterfaces: [{
+      name: 'aggregated',
+      ipAddress: '',
+      macAddress: '',
+      speed: 0,
+      bytesSent: b.bytes_sent,
+      bytesReceived: b.bytes_recv,
+      isUp: true,
+    }],
+    uptime: 0,
   }
 }
 
@@ -188,6 +192,13 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
           const converted = (message.connections as BackendNetworkConnection[]).map(convertBackendConnection)
           dispatch({ type: 'SET_CONNECTIONS', payload: converted })
         }
+        if (message.stats) {
+          const backendStats = message.stats as BackendSystemStats
+          const networkStats = convertBackendSystemStats(backendStats)
+          const systemStats = convertBackendSystemStatsToSystemStats(backendStats)
+          dispatch({ type: 'SET_STATS', payload: networkStats })
+          dispatch({ type: 'SET_SYSTEM_STATS', payload: systemStats })
+        }
         break
       case 'update':
         if (message.connections) {
@@ -195,8 +206,11 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
           dispatch({ type: 'SET_CONNECTIONS', payload: converted })
         }
         if (message.stats) {
-          const convertedStats = convertBackendSystemStats(message.stats as BackendSystemStats)
-          dispatch({ type: 'SET_STATS', payload: convertedStats })
+          const backendStats = message.stats as BackendSystemStats
+          const networkStats = convertBackendSystemStats(backendStats)
+          const systemStats = convertBackendSystemStatsToSystemStats(backendStats)
+          dispatch({ type: 'SET_STATS', payload: networkStats })
+          dispatch({ type: 'SET_SYSTEM_STATS', payload: systemStats })
         }
         break
       case 'alert':

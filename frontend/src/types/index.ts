@@ -102,6 +102,8 @@ export interface NetworkStats {
   blockedConnections: number
   totalBandwidthUp: number
   totalBandwidthDown: number
+  bandwidthUp: number
+  bandwidthDown: number
   connectionsByProtocol: Record<string, number>
   connectionsByCountry: Record<string, number>
   topProcesses: ProcessStats[]
@@ -248,6 +250,8 @@ export interface BackendNetworkConnection {
   state: string
   direction: string
   timestamp: string
+  bytes_sent?: number
+  bytes_received?: number
 }
 
 export interface BackendFirewallRule {
@@ -290,6 +294,8 @@ export interface BackendSystemStats {
   packets_recv: number
   connections: number
   timestamp: string
+  bandwidth_up_bps?: number
+  bandwidth_down_bps?: number
 }
 
 export interface BackendAppConfig {
