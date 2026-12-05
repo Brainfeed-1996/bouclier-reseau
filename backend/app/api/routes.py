@@ -187,10 +187,7 @@ async def acknowledge_alert(payload: AcknowledgeRequest) -> dict:
 # --------------------------------------------------------------------------- #
 @router.get("/stats", response_model=SystemStats)
 async def get_stats() -> SystemStats:
-    stats = getattr(get_monitor(), "_current_stats", None)
-    if stats is None:
-        return SystemStats()
-    return stats
+    return get_monitor().get_recent_stats()
 
 
 @router.get("/stats/bandwidth")
@@ -200,6 +197,65 @@ async def get_bandwidth() -> dict:
         "samples": [
             {"timestamp": ts, "sent_bps": s, "recv_bps": r} for ts, s, r in bw
         ]
+    }
+
+
+@router.get("/stats/summary")
+async def get_stats_summary() -> dict:
+    """Dashboard stat cards computed from current connections + stats."""
+    monitor = get_monitor()
+    stats = monitor.get_recent_stats()
+    connections = monitor.get_connections()
+
+    total_connections = len(connections)
+    active_connections = sum(1 for c in connections if c.state == "ESTABLISHED")
+
+    blocked_connections = 0
+    try:
+        rules = get_firewall_manager().list_rules()
+        block_rules = [r for r in rules if r.action == "block" and r.enabled]
+    except Exception:
+        block_rules = []
+    for c in connections:
+        if c.state == "ESTABLISHED":
+            continue
+        for rule in block_rules:
+            port_match = (
+                rule.port is not None
+                and (c.remote_port == rule.port or c.local_port == rule.port)
+            )
+            proc_match = bool(
+                rule.program_path
+                and c.process_name
+                and rule.program_path.lower().endswith(c.process_name.lower())
+            )
+            if (rule.port is None and rule.program_path is None) or port_match or proc_match:
+                blocked_connections += 1
+                break
+
+    by_protocol: Dict[str, int] = {}
+    by_process: Dict[str, int] = {}
+    for c in connections:
+        by_protocol[c.protocol] = by_protocol.get(c.protocol, 0) + 1
+        pname = c.process_name or "unknown"
+        by_process[pname] = by_process.get(pname, 0) + 1
+
+    top_processes = [
+        {"process": name, "count": count}
+        for name, count in sorted(
+            by_process.items(), key=lambda item: item[1], reverse=True
+        )[:5]
+    ]
+
+    return {
+        "totalConnections": total_connections,
+        "activeConnections": active_connections,
+        "blockedConnections": blocked_connections,
+        "bandwidthUp": stats.bandwidth_up_bps,
+        "bandwidthDown": stats.bandwidth_down_bps,
+        "connectionsByProtocol": by_protocol,
+        "topProcesses": top_processes,
+        "threatsDetected": len(_ALERTS),
     }
 
 

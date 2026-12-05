@@ -20,6 +20,8 @@ class NetworkConnection(BaseModel):
     remote_port: int = 0
     state: str = Field(default="UNKNOWN", description="TCP state or UDP/empty")
     direction: str = Field(default="outbound", description="inbound or outbound")
+    bytes_sent: int = Field(default=0, description="Cumulative bytes sent on this connection")
+    bytes_received: int = Field(default=0, description="Cumulative bytes received on this connection")
     timestamp: datetime = Field(default_factory=datetime.utcnow)
 
     @property

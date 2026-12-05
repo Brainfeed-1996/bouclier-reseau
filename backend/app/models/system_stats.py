@@ -15,4 +15,6 @@ class SystemStats(BaseModel):
     packets_sent: int = 0
     packets_recv: int = 0
     connections: int = 0
+    bandwidth_up_bps: float = Field(default=0.0, description="Current upload rate in bytes per second")
+    bandwidth_down_bps: float = Field(default=0.0, description="Current download rate in bytes per second")
     timestamp: datetime = Field(default_factory=datetime.utcnow)

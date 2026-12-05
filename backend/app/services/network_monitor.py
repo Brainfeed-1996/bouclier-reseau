@@ -74,6 +74,9 @@ class NetworkMonitor:
             maxlen=self._settings.bandwidth_window
         )  # (ts, bytes_sent/s, bytes_recv/s)
 
+        # Per-connection cumulative byte counters, keyed by NetworkConnection.key.
+        self._conn_bytes: Dict[str, dict] = {}
+
         # Port anomaly tracking: process pid -> set of remote ports seen
         self._pid_ports: Dict[int, Set[int]] = {}
         self._known_pids: Set[int] = set()
@@ -228,13 +231,39 @@ class NetworkMonitor:
         """Compute aggregate statistics and update bandwidth history."""
         io = psutil.net_io_counters()
         now = time.monotonic()
+        sent_rate = 0.0
+        recv_rate = 0.0
+        delta_sent = 0
+        delta_recv = 0
         if self._last_net is not None and self._last_net_time:
             dt = max(now - self._last_net_time, 1e-6)
-            sent_rate = (io.bytes_sent - self._last_net.bytes_sent) / dt
-            recv_rate = (io.bytes_recv - self._last_net.bytes_recv) / dt
+            delta_sent = max(io.bytes_sent - self._last_net.bytes_sent, 0)
+            delta_recv = max(io.bytes_recv - self._last_net.bytes_recv, 0)
+            sent_rate = delta_sent / dt
+            recv_rate = delta_recv / dt
             self._bandwidth.append((now, max(sent_rate, 0.0), max(recv_rate, 0.0)))
         self._last_net = io
         self._last_net_time = now
+
+        # Distribute the measured per-scan byte delta across active connections
+        # and accumulate per-connection cumulative counters.
+        conns = list(self._connections.values())
+        n = max(len(conns), 1)
+        share_sent = delta_sent // n
+        share_recv = delta_recv // n
+        current_keys: Set[str] = set()
+        for c in conns:
+            current_keys.add(c.key)
+            entry = self._conn_bytes.setdefault(
+                c.key, {"bytes_sent": 0, "bytes_received": 0}
+            )
+            entry["bytes_sent"] += share_sent
+            entry["bytes_received"] += share_recv
+            c.bytes_sent = entry["bytes_sent"]
+            c.bytes_received = entry["bytes_received"]
+        self._conn_bytes = {
+            k: v for k, v in self._conn_bytes.items() if k in current_keys
+        }
 
         stats = SystemStats(
             bytes_sent=io.bytes_sent,
@@ -242,6 +271,8 @@ class NetworkMonitor:
             packets_sent=io.packets_sent,
             packets_recv=io.packets_recv,
             connections=len(self._connections),
+            bandwidth_up_bps=max(sent_rate, 0.0),
+            bandwidth_down_bps=max(recv_rate, 0.0),
         )
         self._current_stats = stats
         return stats
@@ -327,6 +358,10 @@ class NetworkMonitor:
 
     def get_bandwidth(self) -> List[tuple[float, float, float]]:
         return list(self._bandwidth)
+
+    def get_recent_stats(self) -> SystemStats:
+        """Return the latest SystemStats snapshot, including bandwidth rates."""
+        return getattr(self, "_current_stats", None) or SystemStats()
 
 
 _monitor: Optional[NetworkMonitor] = None
