@@ -813,9 +813,10 @@ function DetailPanel({ item, onClose, onRestore, onDelete, onSecureDelete }: Det
 interface SettingsPanelProps {
   open: boolean
   onClose: () => void
+  inline?: boolean
 }
 
-function SettingsPanel({ open, onClose }: SettingsPanelProps) {
+function SettingsPanel({ open, onClose, inline = false }: SettingsPanelProps) {
   const { config, updateConfig } = useConfig()
   const { success } = useToast()
   const [autoQuarantine, setAutoQuarantine] = useState<boolean>(config?.quarantine.autoQuarantine ?? true)
@@ -853,9 +854,20 @@ function SettingsPanel({ open, onClose }: SettingsPanelProps) {
 
   if (!open) return null
 
-  return (
-    <Modal isOpen={open} onClose={onClose} title="Quarantine Settings" size="lg">
-      <div className="space-y-6">
+  const content = (
+    <div className="space-y-6">
+        {inline && (
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-white flex items-center gap-2">
+              <Shield className="w-4 h-4 text-shield-blue-400" /> Quarantine Settings
+            </h3>
+            <Tooltip title="Fermer les paramètres" description="Masque le panneau de paramètres de quarantaine.">
+              <Button variant="ghost" size="icon" onClick={onClose}>
+                <X className="w-4 h-4" />
+              </Button>
+            </Tooltip>
+          </div>
+        )}
         <div className="p-4 rounded-xl bg-white/5 border border-white/10">
           <div className="flex items-center justify-between mb-2">
             <Tooltip title="Quarantaine automatique" description="Isole automatiquement les menaces détectées sans intervention manuelle. Désactivez pour examiner chaque menace avant de la mettre en quarantaine.">
@@ -934,6 +946,15 @@ function SettingsPanel({ open, onClose }: SettingsPanelProps) {
           </Tooltip>
         </div>
       </div>
+  )
+
+  if (inline) {
+    return <div className="animate-fade-in">{content}</div>
+  }
+
+  return (
+    <Modal isOpen={open} onClose={onClose} title="Quarantine Settings" size="lg">
+      {content}
     </Modal>
   )
 }
@@ -1510,17 +1531,7 @@ export default function Quarantine() {
             exit={{ opacity: 0, y: 10 }}
             className="glass-strong rounded-xl border border-border-light/50 p-5 mb-6 animate-fade-in"
           >
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-                <Shield className="w-4 h-4 text-shield-blue-400" /> {t('quarantine.settings.title')}
-              </h3>
-              <Tooltip title="Fermer les paramètres" description="Masque le panneau de paramètres de quarantaine.">
-                <Button variant="ghost" size="icon" onClick={() => setSettingsOpen(false)}>
-                  <X className="w-4 h-4" />
-                </Button>
-              </Tooltip>
-            </div>
-            <SettingsPanel open={true} onClose={() => setSettingsOpen(false)} />
+            <SettingsPanel open={true} inline onClose={() => setSettingsOpen(false)} />
           </motion.div>
         )}
 
