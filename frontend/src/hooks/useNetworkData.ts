@@ -7,6 +7,7 @@ interface UseNetworkDataOptions {
   autoRefresh?: boolean
   refreshInterval?: number
   maxConnections?: number
+  bandwidthCacheDuration?: number
 }
 
 interface BandwidthPoint {
@@ -15,18 +16,32 @@ interface BandwidthPoint {
   down: number
 }
 
+interface BandwidthCache {
+  data: BandwidthPoint[]
+  fetchedAt: number
+  duration: number
+}
+
 export function useNetworkData(options: UseNetworkDataOptions = {}) {
-  const { autoRefresh = true, refreshInterval = 5000, maxConnections = 1000 } = options
+  const { autoRefresh = true, refreshInterval = 5000, maxConnections = 1000, bandwidthCacheDuration = 30000 } = options
   const { isConnected } = useWebSocket()
   const { state, dispatch } = useApp()
   const [isPolling, setIsPolling] = useState(false)
   const [bandwidthHistory, setBandwidthHistory] = useState<BandwidthPoint[]>([])
   const [isFetchingBandwidth, setIsFetchingBandwidth] = useState(false)
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const bandwidthCacheRef = useRef<BandwidthCache | null>(null)
 
   const connections = state.connections.slice(0, maxConnections)
   const stats = state.stats
   const bandwidth = stats ? { up: stats.bandwidthUp, down: stats.bandwidthDown } : { up: 0, down: 0 }
+
+  const isCacheValid = useCallback((duration: number): boolean => {
+    const cache = bandwidthCacheRef.current
+    if (!cache) return false
+    if (cache.duration !== duration) return false
+    return Date.now() - cache.fetchedAt < bandwidthCacheDuration
+  }, [bandwidthCacheDuration])
 
   const fetchConnections = useCallback(async () => {
     if (isPolling) return
@@ -57,18 +72,21 @@ export function useNetworkData(options: UseNetworkDataOptions = {}) {
   }, [dispatch])
 
   const fetchBandwidthHistory = useCallback(async (duration = 3600000) => {
-    if (isFetchingBandwidth) return
+    if (isFetchingBandwidth) return bandwidthHistory
+    if (isCacheValid(duration)) return bandwidthHistory
+
     setIsFetchingBandwidth(true)
     try {
       const response = await fetch(`/api/stats/bandwidth?duration=${duration}`)
       if (response.ok) {
         const data = await response.json() as BackendBandwidthSample[]
         const history: BandwidthPoint[] = data.map((sample) => ({
-          time: new Date(sample.timestamp).getTime(),
+          time: typeof sample.timestamp === 'number' ? sample.timestamp : new Date(sample.timestamp).getTime(),
           up: sample.sent_bps,
           down: sample.recv_bps,
         }))
         setBandwidthHistory(history)
+        bandwidthCacheRef.current = { data: history, fetchedAt: Date.now(), duration }
         return history
       }
     } catch (error) {
@@ -76,11 +94,11 @@ export function useNetworkData(options: UseNetworkDataOptions = {}) {
     } finally {
       setIsFetchingBandwidth(false)
     }
-    return []
-  }, [])
+    return bandwidthHistory
+  }, [isFetchingBandwidth, bandwidthHistory, isCacheValid])
 
   useEffect(() => {
-    if (!isConnected && autoRefresh) {
+    if (autoRefresh) {
       fetchConnections()
       fetchStats()
       fetchBandwidthHistory()
@@ -95,7 +113,12 @@ export function useNetworkData(options: UseNetworkDataOptions = {}) {
         clearInterval(intervalRef.current)
       }
     }
-  }, [isConnected, autoRefresh, refreshInterval, fetchConnections, fetchStats, fetchBandwidthHistory])
+  }, [autoRefresh, refreshInterval, fetchConnections, fetchStats, fetchBandwidthHistory])
+
+  const getBandwidthHistory = useCallback((duration = 3600000) => {
+    const cutoff = Date.now() - duration
+    return bandwidthHistory.filter(point => point.time >= cutoff)
+  }, [bandwidthHistory])
 
   const getConnectionsByState = useCallback((stateFilter: NetworkConnection['state']) => {
     return connections.filter(c => c.state === stateFilter)
@@ -127,16 +150,13 @@ export function useNetworkData(options: UseNetworkDataOptions = {}) {
       .slice(0, limit)
   }, [connections])
 
-  const getBandwidthHistory = useCallback((_duration = 3600000) => {
-    return bandwidthHistory
-  }, [bandwidthHistory])
-
   return {
     connections,
     stats,
     bandwidth,
     isConnected,
     isPolling,
+    isFetchingBandwidth,
     fetchConnections,
     fetchStats,
     fetchBandwidthHistory,

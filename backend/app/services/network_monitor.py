@@ -16,6 +16,7 @@ import socket
 import sys
 import time
 from collections import deque
+from datetime import datetime
 from typing import Awaitable, Callable, Deque, Dict, List, Optional, Set
 
 import psutil
@@ -77,6 +78,10 @@ class NetworkMonitor:
         # Per-connection cumulative byte counters, keyed by NetworkConnection.key.
         self._conn_bytes: Dict[str, dict] = {}
 
+        # Reverse DNS: IPs pending asynchronous resolution (kept out of the scan
+        # loop because socket.gethostbyaddr blocks and can exceed the scan timeout).
+        self._dns_pending: Set[str] = set()
+
         # Port anomaly tracking: process pid -> set of remote ports seen
         self._pid_ports: Dict[int, Set[int]] = {}
         self._known_pids: Set[int] = set()
@@ -125,6 +130,7 @@ class NetworkMonitor:
             return
         self._running = True
         self._task = asyncio.create_task(self._run(), name="network-monitor")
+        self._dns_task = asyncio.create_task(self._dns_resolver(), name="dns-resolver")
         self._logger.info("Network monitor started")
 
     async def stop(self) -> None:
@@ -137,6 +143,13 @@ class NetworkMonitor:
             except asyncio.CancelledError:
                 pass
             self._task = None
+        if self._dns_task:
+            self._dns_task.cancel()
+            try:
+                await self._dns_task
+            except asyncio.CancelledError:
+                pass
+            self._dns_task = None
         self._logger.info("Network monitor stopped")
 
     async def _run(self) -> None:
@@ -156,10 +169,23 @@ class NetworkMonitor:
     async def _scan_once(self) -> None:
         """Perform a single scan iteration (public for manual triggers)."""
         loop = asyncio.get_running_loop()
-        connections = await loop.run_in_executor(None, self._collect_connections)
+        try:
+            connections = await asyncio.wait_for(
+                loop.run_in_executor(None, self._collect_connections), timeout=10.0
+            )
+        except asyncio.TimeoutError:
+            self._logger.warning("connection scan timed out; keeping previous snapshot")
+            connections = list(self._connections.values())
         self._connections = {c.key: c for c in connections}
 
-        stats = await loop.run_in_executor(None, self._collect_stats)
+        try:
+            stats = await asyncio.wait_for(
+                loop.run_in_executor(None, self._collect_stats), timeout=10.0
+            )
+        except asyncio.TimeoutError:
+            self._logger.warning("stats scan timed out; keeping previous stats")
+            stats = getattr(self, "_current_stats", None) or SystemStats()
+        self._current_stats = stats
         self._history.append(list(connections))
 
         payload = {
@@ -208,7 +234,15 @@ class NetworkMonitor:
 
             pid = conn.pid
             pname = self._process_name(pid)
-            remote_host = self._resolve(remote_addr) if remote_addr not in ("0.0.0.0", "") else None
+            remote_addr = raddr.ip if raddr else "0.0.0.0"
+            # Reverse DNS is resolved asynchronously (see _dns_resolver) to avoid
+            # blocking socket.gethostbyaddr calls inside the scan loop.
+            if remote_addr not in ("0.0.0.0", ""):
+                self._dns_pending.add(remote_addr)
+            remote_host = None
+
+            # Determine threat level based on connection properties
+            threat_level = self._assess_threat(pname, remote_addr, remote_port, proto)
 
             nc = NetworkConnection(
                 pid=pid,
@@ -220,10 +254,11 @@ class NetworkMonitor:
                 remote_port=remote_port,
                 state=state,
                 direction=direction,
+                threat_level=threat_level,
             )
             results.append(nc)
 
-            self._check_port_anomaly(nc, remote_host)
+            self._check_port_anomaly(nc, None)
 
         return results
 
@@ -252,15 +287,21 @@ class NetworkMonitor:
         share_sent = delta_sent // n
         share_recv = delta_recv // n
         current_keys: Set[str] = set()
+        now_dt = datetime.utcnow()
         for c in conns:
             current_keys.add(c.key)
             entry = self._conn_bytes.setdefault(
                 c.key, {"bytes_sent": 0, "bytes_received": 0}
             )
+            prev_sent = entry["bytes_sent"]
+            prev_recv = entry["bytes_received"]
             entry["bytes_sent"] += share_sent
             entry["bytes_received"] += share_recv
             c.bytes_sent = entry["bytes_sent"]
             c.bytes_received = entry["bytes_received"]
+            # Update last_activity if bytes actually changed
+            if entry["bytes_sent"] != prev_sent or entry["bytes_received"] != prev_recv:
+                c.last_activity = now_dt
         self._conn_bytes = {
             k: v for k, v in self._conn_bytes.items() if k in current_keys
         }
@@ -310,6 +351,24 @@ class NetworkMonitor:
         self._dns_cache[ip] = (host, now + self._settings.dns_cache_ttl)
         return host
 
+    async def _dns_resolver(self) -> None:
+        """Resolve pending remote IPs in the background without blocking scans."""
+        loop = asyncio.get_running_loop()
+        while self._running:
+            ip = None
+            if self._dns_pending:
+                ip = self._dns_pending.pop()
+            if ip:
+                try:
+                    result = await asyncio.wait_for(
+                        loop.run_in_executor(None, socket.gethostbyaddr, ip), timeout=3.0
+                    )
+                    host = result[0] if result else None
+                except Exception:
+                    host = None
+                self._dns_cache[ip] = (host, time.monotonic() + self._settings.dns_cache_ttl)
+            await asyncio.sleep(0.5)
+
     # ------------------------------------------------------------------ #
     # Anomaly detection
     # ------------------------------------------------------------------ #
@@ -336,6 +395,21 @@ class NetworkMonitor:
             self._emit_alert(alert)
             # Reset to avoid alert spam.
             self._pid_ports[conn.pid] = {conn.remote_port}
+
+    def _assess_threat(self, process_name: Optional[str], remote_addr: str, remote_port: int, proto: str) -> str:
+        """Basic threat assessment for a connection."""
+        if not process_name:
+            return "clean"
+        pname = process_name.lower()
+        # Suspicious: common malware ports or unknown processes on privileged ports
+        suspicious_ports = {4444, 5555, 6666, 7777, 8888, 9999, 31337, 12345, 54321}
+        if remote_port in suspicious_ports:
+            return "suspicious"
+        # Suspicious: non-system process on privileged port (< 1024)
+        if remote_port < 1024 and not any(sys in pname for sys in ("system", "svchost", "lsass", "services")):
+            return "suspicious"
+        # Malicious: known bad IPs would go here (placeholder for threat intel)
+        return "clean"
 
     def _emit_alert(self, alert: Alert) -> None:
         get_logger_service().log_alert(alert.model_dump(mode="json"))

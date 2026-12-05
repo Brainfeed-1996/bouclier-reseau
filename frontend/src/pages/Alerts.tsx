@@ -2183,7 +2183,7 @@ export default function Alerts() {
           acc[a.severity] = (acc[a.severity] || 0) + 1;
           return acc;
         },
-        {} as Record<AlertSeverity, number>,
+        { critical: 0, warning: 0, info: 0 } as Record<AlertSeverity, number>,
       ),
     }),
     [contextAlerts, alerts],

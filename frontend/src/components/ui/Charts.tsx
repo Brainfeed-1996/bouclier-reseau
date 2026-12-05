@@ -1,12 +1,34 @@
-import { forwardRef, type HTMLAttributes } from 'react'
+import { forwardRef, type HTMLAttributes, type ReactNode } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
 import {
-  LineChart, Line, AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
-  XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
-  ComposedChart, Scatter, RadarChart, Radar, PolarAngleAxis, PolarRadiusAxis,
-  ReferenceLine, ReferenceArea, Brush
+  ResponsiveContainer,
+  LineChart,
+  Line,
+  AreaChart,
+  Area,
+  BarChart,
+  Bar,
+  PieChart,
+  Pie,
+  Cell,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip as RechartsTooltip,
+  Legend,
+  ComposedChart,
+  Scatter,
+  RadarChart,
+  Radar,
+  PolarAngleAxis,
+  PolarRadiusAxis,
+  ReferenceLine,
+  ReferenceArea,
+  ReferenceDot,
+  LabelList,
+  Brush,
 } from 'recharts'
 import { Activity, TrendingUp, TrendingDown, Minimize2, Maximize2, RotateCcw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -14,15 +36,17 @@ import { useTranslation } from 'react-i18next'
 interface ChartContainerProps extends HTMLAttributes<HTMLDivElement> {
   title?: string
   subtitle?: string
-  action?: React.ReactNode
+  action?: ReactNode
   loading?: boolean
   error?: string
   height?: number
   className?: string
+  emptyMessage?: string
+  hasData?: boolean
 }
 
 export const ChartContainer = forwardRef<HTMLDivElement, ChartContainerProps>(
-  ({ className, title, subtitle, action, loading, error, height = 300, children, ...props }, ref) => {
+  ({ className, title, subtitle, action, loading, error, height = 300, children, emptyMessage, hasData = true, ...props }, ref) => {
     const { t } = useTranslation('components')
     return (
       <motion.div
@@ -78,13 +102,53 @@ export const ChartContainer = forwardRef<HTMLDivElement, ChartContainerProps>(
             <p>{error}</p>
           </div>
         )}
-        {!loading && !error && children}
+        {!loading && !error && !hasData && (
+          <div className="flex items-center justify-center h-[calc(100%-80px)] text-gray-500">
+            <div className="text-center">
+              <Activity className="w-10 h-10 mx-auto mb-3 text-gray-600" />
+              <p className="text-sm">{emptyMessage || t('charts.noData')}</p>
+            </div>
+          </div>
+        )}
+        {!loading && !error && hasData && children}
       </motion.div>
     )
   }
 )
 
 ChartContainer.displayName = 'ChartContainer'
+
+function formatValue(value: number): string {
+  const num = Number(value)
+  if (Number.isNaN(num) || !Number.isFinite(num)) return '0'
+  if (num >= 1e9) return `${(num / 1e9).toFixed(1)}B`
+  if (num >= 1e6) return `${(num / 1e6).toFixed(1)}M`
+  if (num >= 1e3) return `${(num / 1e3).toFixed(1)}K`
+  return num.toFixed(num < 1 ? 2 : 0)
+}
+
+function formatTime(value: string | number): string {
+  const date = new Date(value)
+  return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }
+  )
+}
+
+interface EmptyStateProps {
+  height: number
+  message?: string
+}
+
+function EmptyState({ height, message }: EmptyStateProps) {
+  const { t } = useTranslation('components')
+  return (
+    <div style={{ height }} className="flex items-center justify-center">
+      <div className="text-center text-gray-500">
+        <Activity className="w-10 h-10 mx-auto mb-3 text-gray-600 animate-pulse" />
+        <p className="text-sm">{message || t('charts.noData')}</p>
+      </div>
+    </div>
+  )
+}
 
 interface LineChartProps {
   data: Record<string, unknown>[]
@@ -109,6 +173,11 @@ export function LineChartComponent({
 }: LineChartProps) {
   const reduce = useReducedMotion()
   const shouldAnimate = animated && !reduce
+
+  if (!data || data.length === 0) {
+    return <EmptyState height={height} />
+  }
+
   return (
     <ResponsiveContainer width="100%" height={height}>
       <LineChart data={data} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
@@ -127,14 +196,11 @@ export function LineChartComponent({
           tickLine={false}
           axisLine={false}
           width={50}
-          tickFormatter={(value) => formatValue(value)}
+          tickFormatter={formatValue}
         />
-        <Tooltip
-          content={<CustomTooltip />}
-          labelFormatter={(value) => formatTime(value)}
-        />
+        <RechartsTooltip content={<CustomTooltip />} labelFormatter={formatTime} />
         <Legend layout="horizontal" align="center" verticalAlign="bottom" iconType="line" />
-        {lines.map((line, index) => (
+        {lines.map((line) => (
           <Line
             key={line.key}
             type="monotone"
@@ -144,7 +210,7 @@ export function LineChartComponent({
             strokeWidth={line.strokeWidth || 2}
             dot={showDots || line.dot}
             activeDot={{ r: 6, strokeWidth: 2 }}
-            isAnimationActive={false}
+            isAnimationActive={shouldAnimate}
             animationEasing="ease-out"
             onClick={onClick}
           />
@@ -173,15 +239,20 @@ export function AreaChartComponent({
 }: AreaChartProps) {
   const reduce = useReducedMotion()
   const shouldAnimate = animated && !reduce
+
+  if (!data || data.length === 0) {
+    return <EmptyState height={height} />
+  }
+
   return (
     <ResponsiveContainer width="100%" height={height}>
       <AreaChart data={data} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
         <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
         <XAxis dataKey={xKey} stroke="#64748b" fontSize={12} tickLine={false} axisLine={false} interval="preserveStartEnd" />
         <YAxis stroke="#64748b" fontSize={12} tickLine={false} axisLine={false} width={50} tickFormatter={formatValue} />
-        <Tooltip content={<CustomTooltip />} labelFormatter={formatTime} />
+        <RechartsTooltip content={<CustomTooltip />} labelFormatter={formatTime} />
         <Legend layout="horizontal" align="center" verticalAlign="bottom" />
-        {areas.map((area, index) => (
+        {areas.map((area) => (
           <Area
             key={area.key}
             type="monotone"
@@ -191,7 +262,7 @@ export function AreaChartComponent({
             stroke={area.color}
             fill={area.color}
             fillOpacity={area.opacity || 0.3}
-            isAnimationActive={false}
+            isAnimationActive={shouldAnimate}
             animationEasing="ease-out"
           />
         ))}
@@ -221,6 +292,11 @@ export function BarChartComponent({
 }: BarChartProps) {
   const reduce = useReducedMotion()
   const shouldAnimate = animated && !reduce
+
+  if (!data || data.length === 0) {
+    return <EmptyState height={height} />
+  }
+
   if (horizontal) {
     return (
       <ResponsiveContainer width="100%" height={height}>
@@ -228,9 +304,9 @@ export function BarChartComponent({
           <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" horizontal={false} />
           <YAxis type="category" dataKey={xKey} stroke="#64748b" fontSize={12} tickLine={false} axisLine={false} width={100} />
           <XAxis stroke="#64748b" fontSize={12} tickLine={false} axisLine={false} tickFormatter={formatValue} />
-          <Tooltip content={<CustomTooltip />} />
+          <RechartsTooltip content={<CustomTooltip />} />
           <Legend layout="horizontal" align="center" verticalAlign="bottom" />
-          {bars.map((bar, index) => (
+          {bars.map((bar) => (
             <Bar
               key={bar.key}
               dataKey={bar.key}
@@ -238,7 +314,7 @@ export function BarChartComponent({
               stackId={stacked ? 'stack' : undefined}
               fill={bar.color}
               radius={[4, 4, 0, 0]}
-              isAnimationActive={false}
+              isAnimationActive={shouldAnimate}
               animationEasing="ease-out"
             />
           ))}
@@ -253,9 +329,9 @@ export function BarChartComponent({
         <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
         <XAxis dataKey={xKey} stroke="#64748b" fontSize={12} tickLine={false} axisLine={false} interval="preserveStartEnd" />
         <YAxis stroke="#64748b" fontSize={12} tickLine={false} axisLine={false} width={50} tickFormatter={formatValue} />
-        <Tooltip content={<CustomTooltip />} />
+        <RechartsTooltip content={<CustomTooltip />} />
         <Legend layout="horizontal" align="center" verticalAlign="bottom" />
-        {bars.map((bar, index) => (
+        {bars.map((bar) => (
           <Bar
             key={bar.key}
             dataKey={bar.key}
@@ -263,7 +339,7 @@ export function BarChartComponent({
             stackId={stacked ? 'stack' : undefined}
             fill={bar.color}
             radius={[4, 4, 0, 0]}
-            isAnimationActive={false}
+            isAnimationActive={shouldAnimate}
             animationEasing="ease-out"
           />
         ))}
@@ -271,6 +347,8 @@ export function BarChartComponent({
     </ResponsiveContainer>
   )
 }
+
+const defaultColors = ['#3b82f6', '#22c55e', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#06b6d4', '#84cc16']
 
 interface PieChartProps {
   data: { name: string; value: number; color?: string }[]
@@ -280,8 +358,6 @@ interface PieChartProps {
   animated?: boolean
   showLabels?: boolean
 }
-
-const defaultColors = ['#3b82f6', '#22c55e', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#06b6d4', '#84cc16']
 
 export function PieChartComponent({
   data,
@@ -293,6 +369,18 @@ export function PieChartComponent({
 }: PieChartProps) {
   const reduce = useReducedMotion()
   const shouldAnimate = animated && !reduce
+
+  if (!data || data.length === 0) {
+    return <EmptyState height={height} />
+  }
+
+  const totalValue = data.reduce((sum, d) => sum + (d.value || 0), 0)
+  const hasData = totalValue > 0
+
+  if (!hasData) {
+    return <EmptyState height={height} message="Aucune valeur à afficher" />
+  }
+
   return (
     <ResponsiveContainer width="100%" height={height}>
       <PieChart>
@@ -302,19 +390,21 @@ export function PieChartComponent({
           cy="50%"
           innerRadius={innerRadius}
           outerRadius={outerRadius}
-          paddingAngle={2}
+          paddingAngle={data.length === 1 ? 0 : 2}
           dataKey="value"
           nameKey="name"
-          label={showLabels ? ({ name, percent }) => `${name} ${(percent * 100).toFixed(1)}%` : false}
-          labelLine={showLabels}
-          isAnimationActive={false}
+          label={showLabels
+            ? ({ name, percent }) => `${name} ${((percent || 0) * 100).toFixed(1)}%`
+            : false}
+          labelLine={showLabels && data.length > 1}
+          isAnimationActive={shouldAnimate}
           animationEasing="ease-out"
         >
           {data.map((entry, index) => (
             <Cell key={`cell-${index}`} fill={entry.color || defaultColors[index % defaultColors.length]} />
           ))}
         </Pie>
-        <Tooltip content={<CustomTooltip />} />
+        <RechartsTooltip content={<CustomTooltip />} />
         <Legend layout="vertical" align="right" verticalAlign="middle" />
       </PieChart>
     </ResponsiveContainer>
@@ -331,14 +421,29 @@ interface RealTimeChartProps {
 }
 
 export function RealTimeChart({ data, xKey, lines, height = 200, maxPoints = 60 }: RealTimeChartProps) {
+  const reduce = useReducedMotion()
+  const slicedData = data?.slice(-maxPoints) || []
+
+  if (!slicedData.length) {
+    return <EmptyState height={height} />
+  }
+
   return (
     <ResponsiveContainer width="100%" height={height}>
-      <LineChart data={data.slice(-maxPoints)} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
+      <LineChart data={slicedData} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
         <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
-        <XAxis dataKey={xKey} stroke="#64748b" fontSize={10} tickLine={false} axisLine={false} interval="preserveStartEnd" tickFormatter={() => ''} />
+        <XAxis
+          dataKey={xKey}
+          stroke="#64748b"
+          fontSize={10}
+          tickLine={false}
+          axisLine={false}
+          interval="preserveStartEnd"
+          tickFormatter={() => ''}
+        />
         <YAxis stroke="#64748b" fontSize={10} tickLine={false} axisLine={false} width={40} tickFormatter={formatValue} />
-        <Tooltip content={<CustomTooltip />} />
-        {lines.map(line => (
+        <RechartsTooltip content={<CustomTooltip />} />
+        {lines.map((line) => (
           <Line
             key={line.key}
             type="monotone"
@@ -347,7 +452,8 @@ export function RealTimeChart({ data, xKey, lines, height = 200, maxPoints = 60 
             strokeWidth={2}
             dot={false}
             activeDot={{ r: 4 }}
-            isAnimationActive={false}
+            isAnimationActive={!reduce}
+            animationEasing="ease-out"
           />
         ))}
       </LineChart>
@@ -355,7 +461,37 @@ export function RealTimeChart({ data, xKey, lines, height = 200, maxPoints = 60 
   )
 }
 
-function CustomTooltip({ active, payload, label }: { active?: boolean; payload?: Array<{ value: number; name: string; color: string; payload: Record<string, unknown> }>; label?: string }) {
+interface StatSkeletonProps {
+  height?: number
+  lines?: number
+}
+
+export function StatSkeleton({ height = 120, lines = 3 }: StatSkeletonProps) {
+  return (
+    <div className="space-y-3" style={{ height }}>
+      {[...Array(lines)].map((_, i) => (
+        <motion.div
+          key={i}
+          className="h-4 bg-gray-800/50 rounded animate-pulse"
+          style={{ width: `${60 + Math.random() * 30}%` }}
+          initial={{ opacity: 0.4 }}
+          animate={{ opacity: [0.4, 1, 0.4] }}
+          transition={{ duration: 1.5, repeat: Infinity, delay: i * 0.1 }}
+        />
+      ))}
+    </div>
+  )
+}
+
+function CustomTooltip({
+  active,
+  payload,
+  label,
+}: {
+  active?: boolean
+  payload?: Array<{ value: number; name: string; color: string; payload: Record<string, unknown> }>
+  label?: string
+}) {
   if (!active || !payload) return null
 
   return (
@@ -378,18 +514,31 @@ function CustomTooltip({ active, payload, label }: { active?: boolean; payload?:
   )
 }
 
-function formatValue(value: number): string {
-  const num = Number(value)
-  if (Number.isNaN(num) || !Number.isFinite(num)) return '0'
-  if (num >= 1e9) return `${(num / 1e9).toFixed(1)}B`
-  if (num >= 1e6) return `${(num / 1e6).toFixed(1)}M`
-  if (num >= 1e3) return `${(num / 1e3).toFixed(1)}K`
-  return num.toFixed(num < 1 ? 2 : 0)
+export {
+  ResponsiveContainer,
+  LineChart,
+  Line,
+  AreaChart,
+  Area,
+  BarChart,
+  Bar,
+  PieChart,
+  Pie,
+  Cell,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  RechartsTooltip as Tooltip,
+  Legend,
+  ComposedChart,
+  Scatter,
+  RadarChart,
+  Radar,
+  PolarAngleAxis,
+  PolarRadiusAxis,
+  ReferenceLine,
+  ReferenceArea,
+  ReferenceDot,
+  LabelList,
+  Brush,
 }
-
-function formatTime(value: string | number): string {
-  const date = new Date(value)
-  return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-}
-
-export { ResponsiveContainer, LineChart, Line, AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ComposedChart, Scatter, RadarChart, Radar, PolarAngleAxis, PolarRadiusAxis, ReferenceLine, ReferenceArea, Brush }

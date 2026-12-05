@@ -53,6 +53,9 @@ async def lifespan(app: FastAPI):
     monitor = get_monitor()
     monitor.add_listener(_internal_alert_listener)
     await monitor.start()
+    # Kick off an initial scan in the background (non-blocking) so data is available
+    # within the first polling interval without delaying server startup.
+    asyncio.create_task(monitor.scan())
 
     tray = None
     if not settings.debug and settings.tray_enabled:

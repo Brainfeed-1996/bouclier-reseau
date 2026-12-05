@@ -419,10 +419,23 @@ function StatCard({
 /* ------------------------------------------------------------------ */
 
 function BandwidthChartPanel({ height = 320 }: { height?: number }) {
-  const { getBandwidthHistory } = useNetworkData()
+  const { getBandwidthHistory, fetchBandwidthHistory } = useNetworkData()
   const { stats } = useStats()
   const { t } = useTranslation()
-  const history = getBandwidthHistory(3600000)
+  const [history, setHistory] = useState<{ time: number; up: number; down: number }[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+
+  useEffect(() => {
+    const loadHistory = async () => {
+      setIsLoading(true)
+      const data = await fetchBandwidthHistory(3600000)
+      setHistory(data)
+      setIsLoading(false)
+    }
+    loadHistory()
+    const interval = setInterval(loadHistory, 30000)
+    return () => clearInterval(interval)
+  }, [fetchBandwidthHistory])
 
   const chartData = useMemo(
     () =>
@@ -437,6 +450,8 @@ function BandwidthChartPanel({ height = 320 }: { height?: number }) {
   const latest = chartData[chartData.length - 1]
   const peakDown = Math.max(0, ...chartData.map((d) => d.download))
   const peakUp = Math.max(0, ...chartData.map((d) => d.upload))
+
+  const hasData = chartData.length > 0
 
   return (
     <GradientBorderCard gradient="from-shield-blue-500/30 via-transparent to-shield-green-500/30">
@@ -465,37 +480,54 @@ function BandwidthChartPanel({ height = 320 }: { height?: number }) {
           </Tooltip>
         </div>
       </div>
-      <AreaChartComponent
-        data={chartData}
-        xKey="time"
-        areas={[
-          { key: 'download', label: 'Download', color: COLORS.blue, opacity: 0.35 },
-          { key: 'upload', label: 'Upload', color: COLORS.green, opacity: 0.35 },
-        ]}
-        height={height}
-        stacked={false}
-        animated={true}
-      />
-      <div className="mt-4 grid grid-cols-3 gap-4 text-xs">
-        <Tooltip title="Pic descendant" description="Débit descendant maximum atteint durant la période affichée." position="top" delay={300}>
-          <div className="p-3 rounded-xl border border-white/10 bg-background-card/50 dark:bg-white/10">
-            <span className="text-gray-400 block text-[10px] uppercase mb-1">{t('dashboard.bandwidth.peakDownload')}</span>
-            <span className="font-mono text-white">{peakDown > 0 ? formatRate(peakDown) : '0 B/s'}</span>
+      {isLoading ? (
+        <div className="h-[320px] flex items-center justify-center">
+          <div className="flex flex-col items-center gap-4 text-gray-500">
+            <Activity className="w-8 h-8 animate-spin text-shield-blue-400" />
+            <span>{t('charts.loading')}</span>
           </div>
-        </Tooltip>
-        <Tooltip title="Pic montant" description="Débit montant maximum atteint durant la période affichée." position="top" delay={300}>
-          <div className="p-3 rounded-xl border border-white/10 bg-background-card/50 dark:bg-white/10">
-            <span className="text-gray-400 block text-[10px] uppercase mb-1">{t('dashboard.bandwidth.peakUpload')}</span>
-            <span className="font-mono text-white">{peakUp > 0 ? formatRate(peakUp) : '0 B/s'}</span>
+        </div>
+      ) : hasData ? (
+        <>
+          <AreaChartComponent
+            data={chartData}
+            xKey="time"
+            areas={[
+              { key: 'download', label: 'Download', color: COLORS.blue, opacity: 0.35 },
+              { key: 'upload', label: 'Upload', color: COLORS.green, opacity: 0.35 },
+            ]}
+            height={height}
+            stacked={false}
+            animated={true}
+          />
+          <div className="mt-4 grid grid-cols-3 gap-4 text-xs">
+            <Tooltip title="Pic descendant" description="Débit descendant maximum atteint durant la période affichée." position="top" delay={300}>
+              <div className="p-3 rounded-xl border border-white/10 bg-background-card/50 dark:bg-white/10">
+                <span className="text-gray-400 block text-[10px] uppercase mb-1">{t('dashboard.bandwidth.peakDownload')}</span>
+                <span className="font-mono text-white">{peakDown > 0 ? formatRate(peakDown) : '0 B/s'}</span>
+              </div>
+            </Tooltip>
+            <Tooltip title="Pic montant" description="Débit montant maximum atteint durant la période affichée." position="top" delay={300}>
+              <div className="p-3 rounded-xl border border-white/10 bg-background-card/50 dark:bg-white/10">
+                <span className="text-gray-400 block text-[10px] uppercase mb-1">{t('dashboard.bandwidth.peakUpload')}</span>
+                <span className="font-mono text-white">{peakUp > 0 ? formatRate(peakUp) : '0 B/s'}</span>
+              </div>
+            </Tooltip>
+            <Tooltip title="Dernière mise à jour" description="Heure de la dernière actualisation des données de trafic." position="top" delay={300}>
+              <div className="p-3 rounded-xl border border-white/10 bg-background-card/50 dark:bg-white/10">
+                <span className="text-gray-400 block text-[10px] uppercase mb-1">{t('dashboard.bandwidth.updated')}</span>
+                <span className="font-mono text-shield-blue-400">{new Date().toLocaleTimeString()}</span>
+              </div>
+            </Tooltip>
           </div>
-        </Tooltip>
-        <Tooltip title="Dernière mise à jour" description="Heure de la dernière actualisation des données de trafic." position="top" delay={300}>
-          <div className="p-3 rounded-xl border border-white/10 bg-background-card/50 dark:bg-white/10">
-            <span className="text-gray-400 block text-[10px] uppercase mb-1">{t('dashboard.bandwidth.updated')}</span>
-            <span className="font-mono text-shield-blue-400">{new Date().toLocaleTimeString()}</span>
-          </div>
-        </Tooltip>
-      </div>
+        </>
+      ) : (
+        <div className="h-[320px] flex flex-col items-center justify-center text-gray-500 p-8">
+          <Activity className="w-12 h-12 mb-4 opacity-40" />
+          <p className="text-lg font-medium text-white mb-1">{t('dashboard.bandwidth.noData')}</p>
+          <p className="text-sm text-gray-400 text-center max-w-md">{t('dashboard.bandwidth.noDataDesc')}</p>
+        </div>
+      )}
     </GradientBorderCard>
   )
 }
@@ -517,6 +549,7 @@ function ProtocolPanel() {
     connections.forEach((c) => {
       if (c.protocol === 'TCP' || c.protocol === 'TCP6') tcp++
       else if (c.protocol === 'UDP' || c.protocol === 'UDP6') udp++
+      else if (c.protocol === 'ICMP' || c.protocol === 'ICMP6') icmp++
     })
 
     // Fall back to aggregated stats when no live connections are available.
@@ -535,6 +568,8 @@ function ProtocolPanel() {
   }, [connections, stats])
 
   const total = useMemo(() => counts.reduce((s, c) => s + c.value, 0), [counts])
+  const chartData = useMemo(() => counts.filter((c) => c.value > 0), [counts])
+  const hasData = total > 0
 
   return (
     <GradientBorderCard gradient="from-shield-amber-500/30 via-transparent to-shield-purple-500/30">
@@ -549,21 +584,29 @@ function ProtocolPanel() {
           <p className="text-sm text-gray-400">{t('dashboard.protocol.subtitle', { count: total })}</p>
         </div>
         <Tooltip title="Données en direct" description="Le graphique se met à jour automatiquement dès qu'une nouvelle connexion est détectée." position="top" delay={300}>
-          <Badge variant={total > 0 ? 'success' : 'neutral'} size="sm" dot>
+          <Badge variant={hasData ? 'success' : 'neutral'} size="sm" dot>
             {t('dashboard.protocol.live')}
           </Badge>
         </Tooltip>
       </div>
       <div className="flex flex-col lg:flex-row gap-6 items-center">
         <div className="flex-1 lg:w-[260px]">
-          <PieChartComponent
-            data={counts}
-            height={260}
-            innerRadius={70}
-            outerRadius={110}
-            animated={true}
-            showLabels={false}
-          />
+          {hasData ? (
+            <PieChartComponent
+              data={chartData}
+              height={260}
+              innerRadius={70}
+              outerRadius={110}
+              animated={true}
+              showLabels={false}
+            />
+          ) : (
+            <div className="h-[260px] w-full flex flex-col items-center justify-center text-gray-500">
+              <BarChart3 className="w-12 h-12 mb-4 opacity-40" />
+              <p className="text-lg font-medium text-white mb-1">{t('dashboard.protocol.noData')}</p>
+              <p className="text-sm text-gray-400 text-center">{t('dashboard.protocol.noDataDesc')}</p>
+            </div>
+          )}
         </div>
         <div className="flex-1 space-y-3">
           {counts.map((proto, i) => {
@@ -594,12 +637,6 @@ function ProtocolPanel() {
               </motion.div>
             )
           })}
-          {total === 0 && (
-            <div className="h-24 flex flex-col items-center justify-center text-gray-500 text-sm">
-              <PlayCircle className="w-8 h-8 mb-2 opacity-40" />
-              {t('dashboard.protocol.empty')}
-            </div>
-          )}
         </div>
       </div>
     </GradientBorderCard>
@@ -657,6 +694,7 @@ function TopProcessesPanel() {
   }, [stats?.topProcesses, connections])
 
   const maxBW = useMemo(() => Math.max(1, ...processes.map((p) => p.total)), [processes])
+  const hasProcesses = processes.length > 0
 
   return (
     <GradientBorderCard gradient="from-shield-blue-500/30 via-transparent to-shield-red-500/30">
@@ -669,88 +707,92 @@ function TopProcessesPanel() {
         </Tooltip>
         <span className="text-xs text-gray-400">{processes.length} {t('dashboard.stats.active')}</span>
       </div>
-      <div className="h-[300px]">
-        <BarChartComponent
-          data={processes.map((p, i) => ({ name: p.name, value: p.total, index: i }))}
-          xKey="name"
-          bars={[{ key: 'value', label: 'Bandwidth', color: COLORS.blue }]}
-          height={260}
-          horizontal={true}
-          animated={true}
-        />
-      </div>
-      <div className="mt-4 space-y-2">
-{processes.map((p, i) => {
-            const pct = (p.total / maxBW) * 100
-            const threatLevel = p.threatLevel ?? 'safe'
-            const threatColor =
-              threatLevel === 'malicious'
-                ? COLORS.red
-                : threatLevel === 'suspicious'
-                  ? COLORS.amber
-                  : COLORS.green
-            return (
-            <motion.div
-              key={`${p.pid}-${p.name}`}
-              variants={itemVariants}
-              initial="hidden"
-              animate="show"
-              transition={{ delay: i * 0.05 }}
-              className="flex items-center gap-3 p-3 rounded-xl border border-white/10 bg-background-card/50 dark:bg-white/10"
-            >
-              <div className="w-8 h-8 rounded-xl flex items-center justify-center text-[10px] font-bold" style={{ background: `${COLORS.blue}20`, border: `1px solid ${COLORS.blue}40` }}>
-                {i + 1}
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-medium text-white truncate">{p.name ?? 'Unknown'}</span>
-                  <Tooltip title="Niveau de menace" description="safe : aucune menace détectée. suspicious : comportement suspect à surveiller. malicious : menace confirmée, connexion bloquée." position="top" delay={300}>
-                    <span
-                      className={`text-[10px] px-1.5 py-0.5 rounded border font-mono`}
-                      style={{
-                        background: `${threatColor}20`,
-                        borderColor: `${threatColor}40`,
-                        color: threatColor,
-                      }}
-                    >
-                      {threatLevel.charAt(0).toUpperCase() + threatLevel.slice(1)}
-                    </span>
-                  </Tooltip>
-                </div>
-                <div className="text-xs text-gray-400 truncate">{p.path}</div>
-              </div>
-              <div className="w-24">
-                <div className="flex items-end gap-1">
-                  <div className="h-2 rounded-full bg-gray-700/50" style={{ width: '100%' }}>
-                    <motion.div
-                      className="h-full rounded-full"
-                      style={{
-                        background: `linear-gradient(90deg, ${COLORS.blue}, ${COLORS.green})`,
-                        width: `${pct}%`,
-                      }}
-                      initial={{ width: 0 }}
-                      animate={{ width: `${pct}%` }}
-                      transition={{ duration: 1, ease: 'easeOut' }}
-                    />
-                  </div>
-                </div>
-                <div className="flex items-center justify-between mt-1 text-xs">
-                  <span className="text-gray-400">{p.connections} conn</span>
-                  <span className="font-mono text-shield-blue-400">
-                    {formatBytes(p.bandwidthUp + p.bandwidthDown)}
-                  </span>
-                </div>
-              </div>
-            </motion.div>
-          )
-        })}
-        {processes.length === 0 && (
-          <div className="h-24 flex flex-col items-center justify-center text-gray-500 text-sm">
-            <PlayCircle className="w-8 h-8 mb-2 opacity-40" />
-            {t('dashboard.topProcesses.empty')}
+      {hasProcesses ? (
+        <>
+          <div className="h-[300px]">
+            <BarChartComponent
+              data={processes.map((p, i) => ({ name: p.name, value: p.total, index: i }))}
+              xKey="name"
+              bars={[{ key: 'value', label: 'Bandwidth', color: COLORS.blue }]}
+              height={260}
+              horizontal={true}
+              animated={true}
+            />
           </div>
-        )}
-      </div>
+          <div className="mt-4 space-y-2">
+            {processes.map((p, i) => {
+              const pct = (p.total / maxBW) * 100
+              const threatLevel = p.threatLevel ?? 'safe'
+              const threatColor =
+                threatLevel === 'malicious'
+                  ? COLORS.red
+                  : threatLevel === 'suspicious'
+                    ? COLORS.amber
+                    : COLORS.green
+              return (
+                <motion.div
+                  key={`${p.pid}-${p.name}`}
+                  variants={itemVariants}
+                  initial="hidden"
+                  animate="show"
+                  transition={{ delay: i * 0.05 }}
+                  className="flex items-center gap-3 p-3 rounded-xl border border-white/10 bg-background-card/50 dark:bg-white/10"
+                >
+                  <div className="w-8 h-8 rounded-xl flex items-center justify-center text-[10px] font-bold" style={{ background: `${COLORS.blue}20`, border: `1px solid ${COLORS.blue}40` }}>
+                    {i + 1}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-medium text-white truncate">{p.name ?? 'Unknown'}</span>
+                      <Tooltip title="Niveau de menace" description="safe : aucune menace détectée. suspicious : comportement suspect à surveiller. malicious : menace confirmée, connexion bloquée." position="top" delay={300}>
+                        <span
+                          className={`text-[10px] px-1.5 py-0.5 rounded border font-mono`}
+                          style={{
+                            background: `${threatColor}20`,
+                            borderColor: `${threatColor}40`,
+                            color: threatColor,
+                          }}
+                        >
+                          {threatLevel.charAt(0).toUpperCase() + threatLevel.slice(1)}
+                        </span>
+                      </Tooltip>
+                    </div>
+                    <div className="text-xs text-gray-400 truncate">{p.path}</div>
+                  </div>
+                  <div className="w-24">
+                    <div className="flex items-end gap-1">
+                      <div className="h-2 rounded-full bg-gray-700/50" style={{ width: '100%' }}>
+                        <motion.div
+                          className="h-full rounded-full"
+                          style={{
+                            background: `linear-gradient(90deg, ${COLORS.blue}, ${COLORS.green})`,
+                            width: `${pct}%`,
+                          }}
+                          initial={{ width: 0 }}
+                          animate={{ width: `${pct}%` }}
+                          transition={{ duration: 1, ease: 'easeOut' }}
+                        />
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between mt-1 text-xs">
+                      <span className="text-gray-400">{p.connections} conn</span>
+                      <span className="font-mono text-shield-blue-400">
+                        {formatBytes(p.bandwidthUp + p.bandwidthDown)}
+                      </span>
+                    </div>
+                  </div>
+                </motion.div>
+              )
+            })}
+          </div>
+        </>
+      ) : (
+        <div className="h-[300px] flex flex-col items-center justify-center text-gray-500">
+          <Activity className="w-12 h-12 mb-4 opacity-40" />
+          <p className="text-lg font-medium text-white mb-1">{t('dashboard.topProcesses.noData')}</p>
+          <p className="text-sm text-gray-400 text-center">{t('dashboard.topProcesses.noDataDesc')}</p>
+        </div>
+      )}
     </GradientBorderCard>
   )
 }
@@ -1049,6 +1091,46 @@ function DashboardLoading() {
 }
 
 /* ------------------------------------------------------------------ */
+/* Auto-refresh indicator                                             */
+/* ------------------------------------------------------------------ */
+
+interface AutoRefreshIndicatorProps {
+  value: number
+  onChange: (ms: number) => void
+}
+
+function AutoRefreshIndicator({ value, onChange }: AutoRefreshIndicatorProps) {
+  const { t } = useTranslation()
+  const intervals = [
+    { value: 2000, label: '2s' },
+    { value: 5000, label: '5s' },
+    { value: 10000, label: '10s' },
+    { value: 30000, label: '30s' },
+  ] as const
+
+  return (
+    <Tooltip title="Auto-actualisation" description={t('dashboard.autoRefresh.desc')} position="top" delay={300}>
+      <div className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-white/10 bg-white/5 backdrop-blur-sm">
+        <RefreshCw className="w-4 h-4 text-shield-blue-400 animate-spin-slow" />
+        <span className="text-xs font-mono text-white">{intervals.find((i) => i.value === value)?.label ?? `${value}ms`}</span>
+        <select
+          value={value}
+          onChange={(e) => onChange(Number(e.target.value))}
+          className="bg-transparent text-xs text-white outline-none cursor-pointer appearance-none pr-6"
+          aria-label={t('dashboard.autoRefresh.ariaLabel')}
+        >
+          {intervals.map((i) => (
+            <option key={i.value} value={i.value}>
+              {i.label}
+            </option>
+          ))}
+        </select>
+      </div>
+    </Tooltip>
+  )
+}
+
+/* ------------------------------------------------------------------ */
 /* Main dashboard                                                     */
 /* ------------------------------------------------------------------ */
 
@@ -1080,8 +1162,10 @@ export default function Dashboard() {
   const quarantined = quarantineItems.length
   const lockedQuarantine = quarantineItems.filter((i) => !i.canRestore).length
 
-  const downRate = latestBW ? formatRate(latestBW.down) : '0 B/s'
-  const upRate = latestBW ? formatRate(latestBW.up) : '0 B/s'
+  const bandwidthUp = stats?.bandwidthUp ?? 0
+  const bandwidthDown = stats?.bandwidthDown ?? 0
+  const downRate = formatRate(bandwidthDown)
+  const upRate = formatRate(bandwidthUp)
   const totalBandwidth = (stats?.totalBandwidthUp ?? 0) + (stats?.totalBandwidthDown ?? 0)
 
   const handleScan = useCallback(() => {
@@ -1139,22 +1223,7 @@ export default function Dashboard() {
                 <span className="w-1.5 h-1.5 rounded-full bg-gray-600" />
                 {resolvedTheme.charAt(0).toUpperCase() + resolvedTheme.slice(1)} theme
               </span>
-              <Tooltip title="Auto-refresh" description="Fréquence de rafraîchissement automatique des données du tableau de bord (par défaut 5000 ms)." position="top" delay={300}>
-                <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-white/10 bg-white/5 text-xs text-gray-300">
-                  <RefreshCw className="w-3 h-3 text-shield-blue-400" />
-                  <select
-                    value={refreshMs}
-                    onChange={(e) => setRefreshMs(Number(e.target.value))}
-                    className="bg-transparent text-xs text-gray-300 outline-none cursor-pointer"
-                    aria-label="Auto-refresh interval"
-                  >
-                    <option value={2000}>2s</option>
-                    <option value={5000}>5s</option>
-                    <option value={10000}>10s</option>
-                    <option value={30000}>30s</option>
-                  </select>
-                </span>
-              </Tooltip>
+              <AutoRefreshIndicator value={refreshMs} onChange={setRefreshMs} />
             </div>
             <h1 className="mt-2 text-3xl md:text-4xl font-bold text-white tracking-tight">
               {t('dashboard.hero.title')}
@@ -1191,8 +1260,8 @@ export default function Dashboard() {
           />
           <StatCard
             title={t('dashboard.stats.bandwidthInOut')}
-            value={totalBandwidth}
-            formatter={formatBytes}
+            value={bandwidthUp + bandwidthDown}
+            formatter={formatRate}
             icon={<Wifi className="w-5 h-5 text-shield-green-400" />}
             accent="from-shield-green-500/20"
             hint={`↓ ${downRate}`}

@@ -22,6 +22,8 @@ class NetworkConnection(BaseModel):
     direction: str = Field(default="outbound", description="inbound or outbound")
     bytes_sent: int = Field(default=0, description="Cumulative bytes sent on this connection")
     bytes_received: int = Field(default=0, description="Cumulative bytes received on this connection")
+    threat_level: str = Field(default="clean", description="threat level: clean, suspicious, malicious")
+    last_activity: datetime = Field(default_factory=datetime.utcnow, description="Last time bytes changed on this connection")
     timestamp: datetime = Field(default_factory=datetime.utcnow)
 
     @property
@@ -31,3 +33,11 @@ class NetworkConnection(BaseModel):
             f"{self.protocol}:{self.local_addr}:{self.local_port}-"
             f"{self.remote_addr}:{self.remote_port}:{self.pid}"
         )
+
+    @property
+    def is_active(self) -> bool:
+        """Connection is active if ESTABLISHED or had recent activity (< 60s)."""
+        if self.state == "ESTABLISHED":
+            return True
+        delta = (datetime.utcnow() - self.last_activity).total_seconds()
+        return delta < 60

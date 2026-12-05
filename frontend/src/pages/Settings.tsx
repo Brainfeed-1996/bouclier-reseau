@@ -57,6 +57,7 @@ export default function Settings() {
   const [animations, setAnimations] = useState<'none' | 'reduced' | 'full'>(cfg.appearance?.animationsEnabled ? 'full' : 'none')
   const [highContrast, setHighContrast] = useState(() => { try { return localStorage.getItem('shield:highContrast') === 'true' } catch { return false } })
   const [debugMode, setDebugMode] = useState(() => { try { return localStorage.getItem('shield:debugMode') === 'true' } catch { return false } })
+  const [urgentBoost, setUrgentBoost] = useState(true)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const patch = <K extends keyof AppConfig>(section: K, value: Partial<AppConfig[K]>) => {
@@ -407,7 +408,7 @@ export default function Settings() {
                     <input type="range" min={0.5} max={2} step={0.05} value={cfg.voice?.rate ?? 1} onChange={(e) => patch('voice', { rate: +e.target.value })} className="w-full" />
                   </div>
                   <Tooltip title="Priorité aux urgences" description="Accélère et met en avant les annonces critiques pour qu'elles soient entendues immédiatement, avant les messages secondaires.">
-                    <Switch label={t('settings.voice.urgentBoost')} description={t('settings.voice.urgentBoostDesc')} checked={true} onChange={() => {}} />
+                    <Switch label={t('settings.voice.urgentBoost')} description={t('settings.voice.urgentBoostDesc')} checked={urgentBoost} onChange={(e) => setUrgentBoost(e.target.checked)} />
                   </Tooltip>
                   <Tooltip title="Tester la voix" description="Joue un échantillon vocal avec les réglages actuels (voix, volume, vitesse) pour vérifier le rendu avant de valider.">
                     <button className="px-4 py-2 bg-shield-green-500 rounded text-white">{t('settings.voice.test')}</button>

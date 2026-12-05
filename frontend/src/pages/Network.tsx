@@ -2,7 +2,6 @@ import { useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import { useTranslation } from '@/hooks/useTranslation'
 import { motion, AnimatePresence } from 'framer-motion'
 import { clsx } from 'clsx'
-import { twMerge } from 'tailwind-merge'
 import {
   Search, Filter, ChevronUp, ChevronDown, ChevronsUpDown,
   Download, Upload, ExternalLink, Wifi, Shield, AlertTriangle,
@@ -11,7 +10,7 @@ import {
   X, Minus, Plus, Eye, EyeOff, Copy, FileText, Save,
   Clock, Info, Ban, Unlock, Share2, Keyboard,
   Zap, Target, Crosshair, Layers, Network as NetworkIcon,
-  Folder,
+  Folder, HelpCircle, Globe as GlobeIcon,
 } from 'lucide-react'
 import { formatDistanceToNow, format } from 'date-fns'
 import { copyToClipboard } from '@/utils/formatters'
@@ -91,6 +90,143 @@ const continentPaths: string[] = [
   'M300,350 Q350,345 400,350 Q450,355 500,350 Q500,370 450,380 Q350,385 300,380 Q300,360 300,350',
 ]
 
+const THREAT_RANK: Record<NetworkConnection['threatLevel'], number> = {
+  safe: 0, suspicious: 1, unknown: 2, malicious: 3,
+}
+
+const THREAT_COLOR: Record<NetworkConnection['threatLevel'], string> = {
+  safe: '#22c55e',
+  suspicious: '#f59e0b',
+  malicious: '#ef4444',
+  unknown: '#6366f1',
+}
+
+const TIME_RANGE_MS: Record<string, number> = {
+  '1m': 60 * 1000,
+  '5m': 5 * 60 * 1000,
+  '15m': 15 * 60 * 1000,
+  '1h': 60 * 60 * 1000,
+  '6h': 6 * 60 * 60 * 1000,
+  '24h': 24 * 60 * 60 * 1000,
+}
+
+function getValue(connection: NetworkConnection, key: string) {
+  switch (key) {
+    case 'processName': return connection.processName
+    case 'pid': return connection.pid
+    case 'protocol': return connection.protocol
+    case 'state': return connection.state
+    case 'direction': return connection.direction
+    case 'threatLevel': return connection.threatLevel
+    case 'localAddress': return connection.localAddress
+    case 'localPort': return connection.localPort
+    case 'remoteAddress': return connection.remoteAddress
+    case 'remotePort': return connection.remotePort
+    case 'bytesSent': return connection.bytesSent
+    case 'bytesReceived': return connection.bytesReceived
+    case 'packetsSent': return connection.packetsSent
+    case 'packetsReceived': return connection.packetsReceived
+    case 'lastActivity': return new Date(connection.lastActivity).getTime()
+    case 'startTime': return new Date(connection.startTime).getTime()
+    default: return ''
+  }
+}
+
+type ActiveTab = 'connections' | 'bandwidth' | 'processes' | 'ports' | 'geo' | 'dns'
+
+interface WorldMapProps {
+  topCountries: [string, number][]
+  threatByCountry: Record<string, { count: number; worst: NetworkConnection['threatLevel'] }>
+}
+
+function WorldMap({ topCountries, threatByCountry }: WorldMapProps) {
+  const width = 700
+  const height = 400
+  const cx = width / 2
+  const cy = height / 2
+  const r = 160
+
+  return (
+    <svg
+      width={width}
+      height={height}
+      viewBox={`0 0 ${width} ${height}`}
+      className="w-full h-full"
+      aria-label="Stylized world map"
+      role="img"
+    >
+      <defs>
+        <linearGradient id="geo-ocean" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#1e293b" />
+          <stop offset="100%" stopColor="#0f172a" />
+        </linearGradient>
+        <radialGradient id="geo-glow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.25" />
+          <stop offset="100%" stopColor="#3b82f6" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <rect width={width} height={height} fill="#0b1120" />
+      <circle cx={cx} cy={cy} r={r} fill="url(#geo-ocean)" stroke="#334155" strokeWidth="1" />
+      <circle cx={cx} cy={cy} r={r} fill="none" stroke="url(#geo-glow)" strokeWidth="4" className="opacity-50" />
+      <g stroke="#1e293b" strokeWidth="1" strokeDasharray="2,4" opacity="0.35">
+        {[0.78, 0.6, 0.4, 0.2, 0, -0.2, -0.4, -0.6, -0.78].map((ratio) => {
+          const y = cy + ratio * r
+          const rx = Math.sqrt(Math.max(0, r * r - (y - cy) ** 2)) * 0.9
+          return <line key={ratio} x1={cx - rx} y1={y} x2={cx + rx} y2={y} />
+        })}
+        {[0, 45, 90, 135].map((deg) => {
+          const a = (deg * Math.PI) / 180
+          return (
+            <path
+              key={deg}
+              d={`M${cx + Math.cos(a) * r * 0.95} ${cy + Math.sin(a) * r * 0.6} L${cx - Math.cos(a) * r * 0.95} ${cy - Math.sin(a) * r * 0.6}`}
+              fill="none"
+            />
+          )
+        })}
+      </g>
+      <g fill="#374151" opacity="0.5">
+        {continentPaths.map((d) => (
+          <path key={d} d={d} />
+        ))}
+      </g>
+      {topCountries.map(([country, count]) => {
+        const stats = threatByCountry[country]
+        const h = hashString(country)
+        const angle = ((h % 360) * Math.PI) / 180
+        const radius = 45 + (h % 100)
+        const x = cx + Math.cos(angle) * radius
+        const y = cy + Math.sin(angle) * radius * 0.62
+        const color = THREAT_COLOR[stats?.worst ?? 'safe']
+        const size = 5 + Math.min(Math.sqrt(count) * 2.5, 10)
+        return (
+          <motion.circle
+            key={country}
+            cx={x}
+            cy={y}
+            r={size}
+            fill={color}
+            stroke="#ffffff"
+            strokeWidth={1.5}
+            className={stats?.worst === 'malicious' ? 'animate-pulse' : ''}
+          >
+            <title>{`${country}: ${count} connections (${stats?.worst ?? 'safe'})`}</title>
+          </motion.circle>
+        )
+      })}
+    </svg>
+  )
+}
+
+function StatRow({ label, value }: { label: string; value: string | number }) {
+  return (
+    <div className="flex items-center justify-between p-3 glass rounded-xl">
+      <span className="text-gray-300">{label}</span>
+      <span className="font-mono text-xl font-bold text-shield-blue-400">{value}</span>
+    </div>
+  )
+}
+
 export default function Network() {
   const { t } = useTranslation()
   const { connections, setSelectedConnection } = useConnections()
@@ -100,28 +236,6 @@ export default function Network() {
   const { getBandwidthHistory, getTopProcesses } = useNetworkData({ autoRefresh: true, refreshInterval: 5000 })
   const { filters, setFilters, applyFilters } = useConnectionFilters()
 
-  function getValue(connection: NetworkConnection, key: string) {
-    switch (key) {
-      case 'processName': return connection.processName
-      case 'pid': return connection.pid
-      case 'protocol': return connection.protocol
-      case 'state': return connection.state
-      case 'direction': return connection.direction
-      case 'threatLevel': return connection.threatLevel
-      case 'localAddress': return connection.localAddress
-      case 'localPort': return connection.localPort
-      case 'remoteAddress': return connection.remoteAddress
-      case 'remotePort': return connection.remotePort
-      case 'bytesSent': return connection.bytesSent
-      case 'bytesReceived': return connection.bytesReceived
-      case 'packetsSent': return connection.packetsSent
-      case 'packetsReceived': return connection.packetsReceived
-      case 'lastActivity': return new Date(connection.lastActivity).getTime()
-      case 'startTime': return new Date(connection.startTime).getTime()
-      default: return ''
-    }
-  }
-
   const [search, setSearch] = useState('')
   const [protocolFilter, setProtocolFilter] = useState<string[]>([])
   const [stateFilter, setStateFilter] = useState<string[]>([])
@@ -130,7 +244,7 @@ export default function Network() {
   const [showOnlySuspicious, setShowOnlySuspicious] = useState(false)
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>({ key: 'lastActivity', direction: 'desc' })
   const [selectedConnections, setSelectedConnections] = useState<Set<string>>(new Set())
-  const [activeTab, setActiveTab] = useState<'connections' | 'bandwidth' | 'processes' | 'ports' | 'geo' | 'dns'>('connections')
+  const [activeTab, setActiveTab] = useState<ActiveTab>('connections')
   const [timeRange, setTimeRange] = useState<'1m' | '5m' | '15m' | '1h' | '6h' | '24h'>('5m')
   const [autoRefresh, setAutoRefresh] = useState(true)
   const [refreshInterval, setRefreshInterval] = useState(5000)
@@ -154,7 +268,6 @@ export default function Network() {
         c.processName.toLowerCase().includes(lowerSearch) ||
         c.processPath.toLowerCase().includes(lowerSearch) ||
         c.localAddress.includes(lowerSearch) ||
-        c.remoteAddress.includes(lowerSearch) ||
         c.remoteAddress.includes(lowerSearch)
       )
     }
@@ -178,12 +291,12 @@ export default function Network() {
     return result
   }, [connections, search, protocolFilter, stateFilter, directionFilter, threatFilter, showOnlySuspicious, sortConfig])
 
-  const handleSort = (key: string) => {
+  const handleSort = useCallback((key: string) => {
     setSortConfig(prev => ({
       key,
       direction: prev?.key === key && prev.direction === 'asc' ? 'desc' : 'asc'
     }))
-  }
+  }, [])
 
   const handleBlockConnection = useCallback((connection: NetworkConnection) => {
     const rule: FirewallRule = {
@@ -266,7 +379,6 @@ export default function Network() {
 
   const protocols = useMemo(() => [...new Set(connections.map(c => c.protocol))].sort(), [connections])
   const states = useMemo(() => [...new Set(connections.map(c => c.state))].sort(), [connections])
-  const countries = useMemo(() => [...new Set(connections.map(c => c.country).filter(Boolean))].sort(), [connections])
 
   const totalUpload = useMemo(() => connections.reduce((sum, c) => sum + c.bytesSent, 0), [connections])
   const totalDownload = useMemo(() => connections.reduce((sum, c) => sum + c.bytesReceived, 0), [connections])
@@ -283,12 +395,11 @@ export default function Network() {
 
   const threatByCountry = useMemo(() => {
     const map: Record<string, { count: number; worst: NetworkConnection['threatLevel'] }> = {}
-    const rank: Record<NetworkConnection['threatLevel'], number> = { safe: 0, suspicious: 1, unknown: 2, malicious: 3 }
     connections.forEach(c => {
       if (!c.country) return
       const cur = map[c.country] || { count: 0, worst: 'safe' }
       cur.count++
-      if (rank[c.threatLevel] > rank[cur.worst]) cur.worst = c.threatLevel
+      if (THREAT_RANK[c.threatLevel] > THREAT_RANK[cur.worst]) cur.worst = c.threatLevel
       map[c.country] = cur
     })
     return map
@@ -304,6 +415,7 @@ export default function Network() {
   }, [connections])
 
   const dnsConnections = useMemo(() => connections.filter(c => c.remotePort === 53), [connections])
+
   const dnsQueryCounts = useMemo(() => {
     const counts: Record<string, number> = {}
     dnsConnections.forEach(c => {
@@ -311,6 +423,7 @@ export default function Network() {
     })
     return Object.entries(counts).sort(([, a], [, b]) => b - a)
   }, [dnsConnections])
+
   const dnsStats = useMemo(
     () => ({
       total: dnsConnections.length,
@@ -319,6 +432,37 @@ export default function Network() {
     }),
     [dnsConnections]
   )
+
+  const topCountries = useMemo(() => {
+    const countryCounts = connections.reduce((acc, conn) => {
+      if (conn.country) {
+        acc[conn.country] = (acc[conn.country] || 0) + 1
+      }
+      return acc
+    }, {} as Record<string, number>)
+
+    return Object.entries(countryCounts)
+      .sort(([, a], [, b]) => b - a)
+      .slice(0, 10)
+  }, [connections])
+
+  const portAnalysis = useMemo(() => {
+    const portCounts = connections.reduce((acc, conn) => {
+      const port = conn.remotePort
+      acc[port] = (acc[port] || 0) + 1
+      return acc
+    }, {} as Record<number, number>)
+
+    return Object.entries(portCounts)
+      .sort(([, a], [, b]) => b - a)
+      .slice(0, 30)
+      .map(([port, count]) => ({
+        port: parseInt(port, 10),
+        count,
+        service: getPortService(parseInt(port, 10)),
+        suspicious: isSuspiciousPort(parseInt(port, 10)),
+      }))
+  }, [connections])
 
   const resolveHostname = useCallback(() => {
     if (!dnsHostname) return
@@ -427,8 +571,8 @@ export default function Network() {
     return firewallRules.filter(r => r.processPath === processPath)
   }, [firewallRules])
 
-  const getDNSResolutions = useCallback((connections: NetworkConnection[]) => {
-    return connections
+  const getDNSResolutions = useCallback((conns: NetworkConnection[]) => {
+    return conns
       .filter(c => c.remotePort === 53)
       .reduce((acc, conn) => {
         const domain = conn.remoteAddress
@@ -437,40 +581,11 @@ export default function Network() {
       }, {} as Record<string, number>)
   }, [])
 
-  const portAnalysis = useMemo(() => {
-    const portCounts = connections.reduce((acc, conn) => {
-      const port = conn.remotePort
-      acc[port] = (acc[port] || 0) + 1
-      return acc
-    }, {} as Record<number, number>)
-
-    return Object.entries(portCounts)
-      .sort(([, a], [, b]) => b - a)
-      .slice(0, 30)
-      .map(([port, count]) => ({
-        port: parseInt(port),
-        count,
-        service: getPortService(parseInt(port)),
-        suspicious: isSuspiciousPort(parseInt(port)),
-      }))
-  }, [connections])
-
-  const topCountries = useMemo(() => {
-    const countryCounts = connections.reduce((acc, conn) => {
-      if (conn.country) {
-        acc[conn.country] = (acc[conn.country] || 0) + 1
-      }
-      return acc
-    }, {} as Record<string, number>)
-
-    return Object.entries(countryCounts)
-      .sort(([, a], [, b]) => b - a)
-      .slice(0, 10)
-  }, [connections])
-
   if (state.isLoading && connections.length === 0) {
     return <PageLoader variant="table" title="Network Monitor" subtitle="Loading live connections…" />
   }
+
+  const bandwidthHistory = getBandwidthHistory(TIME_RANGE_MS[timeRange])
 
   return (
     <div className="space-y-6">
@@ -529,23 +644,23 @@ export default function Network() {
             </Tooltip>
             <Tooltip title="Actualisation automatique" description="Définit l'intervalle de rafraîchissement automatique des données réseau. Sélectionnez 'Désactivé' pour arrêter l'actualisation." position="top">
               <Select
-              placeholder={t('network.autoRefresh.label')}
-              options={[
-                { value: '0', label: t('network.autoRefresh.off') },
-                { value: '1000', label: t('network.autoRefresh.1s') },
-                { value: '2000', label: t('network.autoRefresh.2s') },
-                { value: '5000', label: t('network.autoRefresh.5s') },
-                { value: '10000', label: t('network.autoRefresh.10s') },
-                { value: '30000', label: t('network.autoRefresh.30s') },
-              ]}
-              value={autoRefresh ? String(refreshInterval) : '0'}
-              onChange={(e) => {
-                const val = parseInt(e.target.value, 10)
-                setAutoRefresh(val > 0)
-                if (val > 0) setRefreshInterval(val)
-              }}
-              className="w-32"
-            />
+                placeholder={t('network.autoRefresh.label')}
+                options={[
+                  { value: '0', label: t('network.autoRefresh.off') },
+                  { value: '1000', label: t('network.autoRefresh.1s') },
+                  { value: '2000', label: t('network.autoRefresh.2s') },
+                  { value: '5000', label: t('network.autoRefresh.5s') },
+                  { value: '10000', label: t('network.autoRefresh.10s') },
+                  { value: '30000', label: t('network.autoRefresh.30s') },
+                ]}
+                value={autoRefresh ? String(refreshInterval) : '0'}
+                onChange={(e) => {
+                  const val = parseInt(e.target.value, 10)
+                  setAutoRefresh(val > 0)
+                  if (val > 0) setRefreshInterval(val)
+                }}
+                className="w-32"
+              />
             </Tooltip>
           </div>
         </div>
@@ -557,11 +672,11 @@ export default function Network() {
           { label: 'Bandwidth', value: 'bandwidth', icon: <TrendingUp className="w-4 h-4" /> },
           { label: 'Processes', value: 'processes', icon: <Cpu className="w-4 h-4" /> },
           { label: 'Ports', value: 'ports', icon: <Target className="w-4 h-4" /> },
-          { label: 'Geography', value: 'geo', icon: <Globe className="w-4 h-4" /> },
+          { label: 'Geography', value: 'geo', icon: <GlobeIcon className="w-4 h-4" /> },
           { label: 'DNS', value: 'dns', icon: <Crosshair className="w-4 h-4" /> },
         ]}
         activeTab={activeTab}
-        onChange={(value: string) => setActiveTab(value as any)}
+        onChange={(value: string) => setActiveTab(value as ActiveTab)}
         className="w-full"
       />
 
@@ -745,7 +860,7 @@ export default function Network() {
                     <WorldMap topCountries={topCountries} threatByCountry={threatByCountry} />
                   ) : (
                     <div className="h-full flex flex-col items-center justify-center text-gray-500">
-                      <Globe className="w-16 h-16 mb-4 opacity-20" />
+                      <GlobeIcon className="w-16 h-16 mb-4 opacity-20" />
                       <p className="text-sm">No connection data</p>
                       <p className="text-xs mt-1">Geo visualization requires active connections</p>
                     </div>
@@ -775,6 +890,12 @@ export default function Network() {
                       <Badge variant="info" size="sm">{count}</Badge>
                     </motion.div>
                   ))}
+                  {topCountries.length === 0 && (
+                    <div className="text-center py-8 text-gray-500">
+                      <GlobeIcon className="w-10 h-10 mx-auto mb-3 opacity-20" />
+                      <p>No geographic data</p>
+                    </div>
+                  )}
                 </div>
               </Card>
               <Card variant="glass">
@@ -902,7 +1023,7 @@ export default function Network() {
                     ) : (
                       <tr>
                         <td colSpan={4} className="px-4 py-12 text-center text-gray-500">
-                          <Globe className="w-12 h-12 mx-auto mb-4 opacity-20" />
+                          <GlobeIcon className="w-12 h-12 mx-auto mb-4 opacity-20" />
                           <p>No DNS queries captured</p>
                           <p className="text-xs mt-1">DNS queries appear on port 53 connections</p>
                         </td>
@@ -963,94 +1084,6 @@ export default function Network() {
   )
 }
 
-function WorldMap({ topCountries, threatByCountry }: { topCountries: [string, number][]; threatByCountry: Record<string, { count: number; worst: NetworkConnection['threatLevel'] }> }) {
-  const width = 700
-  const height = 400
-  const cx = width / 2
-  const cy = height / 2
-  const r = 160
-
-  const threatColor: Record<NetworkConnection['threatLevel'], string> = {
-    safe: '#22c55e',
-    suspicious: '#f59e0b',
-    malicious: '#ef4444',
-    unknown: '#6366f1',
-  }
-
-  return (
-    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="w-full h-full" aria-label="Stylized world map" role="img">
-      <defs>
-        <linearGradient id="geo-ocean" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#1e293b" />
-          <stop offset="100%" stopColor="#0f172a" />
-        </linearGradient>
-        <radialGradient id="geo-glow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.25" />
-          <stop offset="100%" stopColor="#3b82f6" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <rect width={width} height={height} fill="#0b1120" />
-      <circle cx={cx} cy={cy} r={r} fill="url(#geo-ocean)" stroke="#334155" strokeWidth="1" />
-      <circle cx={cx} cy={cy} r={r} fill="none" stroke="url(#geo-glow)" strokeWidth="4" className="opacity-50" />
-      <g stroke="#1e293b" strokeWidth="1" strokeDasharray="2,4" opacity="0.35">
-        {[0.78, 0.6, 0.4, 0.2, 0, -0.2, -0.4, -0.6, -0.78].map((ratio) => {
-          const y = cy + ratio * r
-          const rx = Math.sqrt(Math.max(0, r * r - (y - cy) ** 2)) * 0.9
-          return <line key={ratio} x1={cx - rx} y1={y} x2={cx + rx} y2={y} />
-        })}
-        {[0, 45, 90, 135].map((deg) => {
-          const a = (deg * Math.PI) / 180
-          return (
-            <path
-              key={deg}
-              d={`M${cx + Math.cos(a) * r * 0.95} ${cy + Math.sin(a) * r * 0.6} L${cx - Math.cos(a) * r * 0.95} ${cy - Math.sin(a) * r * 0.6}`}
-              fill="none"
-            />
-          )
-        })}
-      </g>
-      <g fill="#374151" opacity="0.5">
-        {continentPaths.map((d) => (
-          <path key={d} d={d} />
-        ))}
-      </g>
-      {topCountries.map(([country, count]) => {
-        const stats = threatByCountry[country]
-        const h = hashString(country)
-        const angle = ((h % 360) * Math.PI) / 180
-        const radius = 45 + (h % 100)
-        const x = cx + Math.cos(angle) * radius
-        const y = cy + Math.sin(angle) * radius * 0.62
-        const color = threatColor[stats?.worst ?? 'safe']
-        const size = 5 + Math.min(Math.sqrt(count) * 2.5, 10)
-        return (
-          <motion.circle
-            key={country}
-            cx={x}
-            cy={y}
-            r={size}
-            fill={color}
-            stroke="#ffffff"
-            strokeWidth={1.5}
-            className={stats?.worst === 'malicious' ? 'animate-pulse' : ''}
-          >
-            <title>{`${country}: ${count} connections (${stats?.worst ?? 'safe'})`}</title>
-          </motion.circle>
-        )
-      })}
-    </svg>
-  )
-}
-
-function StatRow({ label, value }: { label: string; value: string | number }) {
-  return (
-    <div className="flex items-center justify-between p-3 glass rounded-xl">
-      <span className="text-gray-300">{label}</span>
-      <span className="font-mono text-xl font-bold text-shield-blue-400">{value}</span>
-    </div>
-  )
-}
-
 interface ProcessDetailModalProps {
   connection: NetworkConnection
   onClose: () => void
@@ -1084,7 +1117,7 @@ const ProcessDetailModal = ({ connection, onClose, onBlock, onAllow, onQuarantin
           tabs={[
             { label: t('network.processModal.tabs.info'), value: 'info', icon: <Info className="w-4 h-4" /> },
             { label: t('network.processModal.tabs.activity'), value: 'activity', icon: <Activity className="w-4 h-4" /> },
-            { label: t('network.processModal.tabs.dns'), value: 'dns', icon: <Globe className="w-4 h-4" /> },
+            { label: t('network.processModal.tabs.dns'), value: 'dns', icon: <GlobeIcon className="w-4 h-4" /> },
             { label: t('network.processModal.tabs.firewall'), value: 'firewall', icon: <Shield className="w-4 h-4" /> },
           ]}
           activeTab={activeTab}
@@ -1209,7 +1242,7 @@ const ProcessDetailModal = ({ connection, onClose, onBlock, onAllow, onQuarantin
                   >
                     <div className="flex items-center gap-3">
                       <div className="w-8 h-8 rounded-lg bg-shield-blue-500/20 flex items-center justify-center">
-                        <Globe className="w-4 h-4 text-shield-blue-400" />
+                        <GlobeIcon className="w-4 h-4 text-shield-blue-400" />
                       </div>
                       <div>
                         <div className="font-mono text-sm text-white truncate max-w-[300px]">{domain}</div>
@@ -1227,7 +1260,7 @@ const ProcessDetailModal = ({ connection, onClose, onBlock, onAllow, onQuarantin
               </div>
             ) : (
               <div className="text-center py-12 text-gray-500">
-                <Globe className="w-12 h-12 mx-auto mb-4 opacity-20" />
+                <GlobeIcon className="w-12 h-12 mx-auto mb-4 opacity-20" />
                 <p>{t('network.processModal.dnsResolutions.empty')}</p>
               </div>
             )}
@@ -1313,7 +1346,7 @@ function ProcessDetailDrawer({ connection, onClose, onBlock, onAllow, onQuaranti
           tabs={[
             { label: t('network.processModal.tabs.info'), value: 'info', icon: <Info className="w-4 h-4" /> },
             { label: t('network.processModal.tabs.activity'), value: 'activity', icon: <Activity className="w-4 h-4" /> },
-            { label: t('network.processModal.tabs.dns'), value: 'dns', icon: <Globe className="w-4 h-4" /> },
+            { label: t('network.processModal.tabs.dns'), value: 'dns', icon: <GlobeIcon className="w-4 h-4" /> },
             { label: t('network.processModal.tabs.firewall'), value: 'firewall', icon: <Shield className="w-4 h-4" /> },
           ]}
           activeTab={activeTab}
@@ -1408,7 +1441,7 @@ function ProcessDetailDrawer({ connection, onClose, onBlock, onAllow, onQuaranti
                   >
                     <div className="flex items-center gap-3">
                       <div className="w-8 h-8 rounded-lg bg-shield-blue-500/20 flex items-center justify-center">
-                        <Globe className="w-4 h-4 text-shield-blue-400" />
+                        <GlobeIcon className="w-4 h-4 text-shield-blue-400" />
                       </div>
                       <div className="min-w-0">
                         <div className="font-mono text-sm text-white truncate">{domain}</div>
@@ -1423,7 +1456,7 @@ function ProcessDetailDrawer({ connection, onClose, onBlock, onAllow, onQuaranti
               </div>
             ) : (
               <div className="text-center py-8 text-gray-500">
-                <Globe className="w-10 h-10 mx-auto mb-3 opacity-20" />
+                <GlobeIcon className="w-10 h-10 mx-auto mb-3 opacity-20" />
                 <p>No DNS queries captured</p>
               </div>
             )}
@@ -1593,4 +1626,3 @@ function ShortcutsModal({ isOpen, onClose }: ShortcutsModalProps) {
     </Modal>
   )
 }
-

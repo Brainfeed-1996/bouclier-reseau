@@ -208,30 +208,8 @@ async def get_stats_summary() -> dict:
     connections = monitor.get_connections()
 
     total_connections = len(connections)
-    active_connections = sum(1 for c in connections if c.state == "ESTABLISHED")
-
-    blocked_connections = 0
-    try:
-        rules = get_firewall_manager().list_rules()
-        block_rules = [r for r in rules if r.action == "block" and r.enabled]
-    except Exception:
-        block_rules = []
-    for c in connections:
-        if c.state == "ESTABLISHED":
-            continue
-        for rule in block_rules:
-            port_match = (
-                rule.port is not None
-                and (c.remote_port == rule.port or c.local_port == rule.port)
-            )
-            proc_match = bool(
-                rule.program_path
-                and c.process_name
-                and rule.program_path.lower().endswith(c.process_name.lower())
-            )
-            if (rule.port is None and rule.program_path is None) or port_match or proc_match:
-                blocked_connections += 1
-                break
+    active_connections = sum(1 for c in connections if c.is_active)
+    blocked_connections = sum(1 for c in connections if c.threat_level == "malicious")
 
     by_protocol: Dict[str, int] = {}
     by_process: Dict[str, int] = {}
