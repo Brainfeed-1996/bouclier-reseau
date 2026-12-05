@@ -1596,19 +1596,21 @@
       "pageInfo": "Page {{current}} of {{total}}",
       "showingInfo": "Showing {{start}} to {{end}} of {{total}} results"
     },
-    "sidebar": {
-      "expand": "Expand sidebar",
-      "collapse": "Collapse sidebar",
-      "appearance": "Appearance",
-      "light": "light",
-      "dark": "dark",
-      "system": "system",
-      "language": "Language",
-      "languages": {
-        "en": "English",
-        "fr": "French"
-      }
-    },
+      "sidebar": {
+        "expand": "Expand sidebar",
+        "collapse": "Collapse sidebar",
+        "toggle": "Toggle sidebar",
+        "toggleDescription": "Show or hide the navigation sidebar.",
+        "appearance": "Appearance",
+        "light": "light",
+        "dark": "dark",
+        "system": "system",
+        "language": "Language",
+        "languages": {
+          "en": "English",
+          "fr": "French"
+        }
+      },
     "charts": {
       "loading": "Loading chart...",
       "error": "Failed to load chart"
@@ -1655,6 +1657,40 @@
         "cancel": "Cancel",
         "delete": "Delete"
       }
+    },
+    "notifications": {
+      "bell": "Notifications",
+      "criticalAlerts": "{{count}} critical alert(s)",
+      "criticalAlertsDescription": "Critical alerts require your attention.",
+      "notificationsDescription": "View and acknowledge recent security alerts.",
+      "recentAlerts": "Recent alerts",
+      "clickToAcknowledge": "Click an alert to acknowledge it.",
+      "noAlerts": "No recent alerts",
+      "acknowledge": "Acknowledge",
+      "acknowledgeAll": "Acknowledge all"
+    },
+    "export": {
+      "title": "Export connections",
+      "description": "Download current connections as CSV or JSON.",
+      "format": "Format",
+      "exportAction": "Export",
+      "noData": "No connections to export",
+      "exported": "{{count}} connection(s) exported"
+    },
+    "shortcuts": {
+      "title": "Keyboard shortcuts",
+      "subtitle": "Available everywhere in the application.",
+      "hint": "Use these shortcuts to navigate faster.",
+      "focusSearch": "Focus search",
+      "focusSearchDesc": "Focus the search field on the current page.",
+      "commandPalette": "Open command palette",
+      "commandPaletteDesc": "Open quick actions (command palette).",
+      "closeModals": "Close modals",
+      "closeModalsDesc": "Close open modals, drawers and dropdowns.",
+      "showHelp": "Show shortcuts help",
+      "showHelpDesc": "Open this shortcuts help modal.",
+      "exportDesc": "Export current connections (CSV/JSON).",
+      "notificationsDesc": "Open the notifications panel."
     }
   },
   "hooks": {

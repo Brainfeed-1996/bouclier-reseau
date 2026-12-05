@@ -1599,6 +1599,8 @@
     "sidebar": {
       "expand": "Développer la barre latérale",
       "collapse": "Réduire la barre latérale",
+      "toggle": "Basculer la barre latérale",
+      "toggleDescription": "Afficher ou masquer la barre latérale de navigation.",
       "appearance": "Apparence",
       "light": "Clair",
       "dark": "Sombre",
@@ -1655,6 +1657,40 @@
         "cancel": "Annuler",
         "delete": "Supprimer"
       }
+    },
+    "notifications": {
+      "bell": "Notifications",
+      "criticalAlerts": "{{count}} alerte(s) critique(s)",
+      "criticalAlertsDescription": "Des alertes critiques nécessitent votre attention.",
+      "notificationsDescription": "Voir et accuser réception des alertes récentes.",
+      "recentAlerts": "Alertes récentes",
+      "clickToAcknowledge": "Cliquez sur une alerte pour l'accuser réception.",
+      "noAlerts": "Aucune alerte récente",
+      "acknowledge": "Accuser réception",
+      "acknowledgeAll": "Tout accuser réception"
+    },
+    "export": {
+      "title": "Exporter les connexions",
+      "description": "Télécharger les connexions actuelles au format CSV ou JSON.",
+      "format": "Format",
+      "exportAction": "Exporter",
+      "noData": "Aucune connexion à exporter",
+      "exported": "{{count}} connexion(s) exportée(s)"
+    },
+    "shortcuts": {
+      "title": "Raccourcis clavier",
+      "subtitle": "Disponibles partout dans l'application.",
+      "hint": "Utilisez ces raccourcis pour naviguer plus rapidement.",
+      "focusSearch": "Focus recherche",
+      "focusSearchDesc": "Placer le focus sur le champ de recherche de la page actuelle.",
+      "commandPalette": "Ouvrir la palette de commandes",
+      "commandPaletteDesc": "Ouvrir les actions rapides (palette de commandes).",
+      "closeModals": "Fermer les modales",
+      "closeModalsDesc": "Fermer les modales, tiroirs et menus déroulants ouverts.",
+      "showHelp": "Afficher l'aide des raccourcis",
+      "showHelpDesc": "Ouvrir cette modal d'aide des raccourcis.",
+      "exportDesc": "Exporter les connexions actuelles (CSV/JSON).",
+      "notificationsDesc": "Ouvrir le panneau de notifications."
     }
   },
   "hooks": {
