@@ -265,7 +265,7 @@ class NetworkMonitor:
     def _collect_stats(self) -> SystemStats:
         """Compute aggregate statistics and update bandwidth history."""
         io = psutil.net_io_counters()
-        now = time.monotonic()
+        now = time.time()
         sent_rate = 0.0
         recv_rate = 0.0
         delta_sent = 0

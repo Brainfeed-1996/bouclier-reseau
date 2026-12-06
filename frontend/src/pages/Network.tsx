@@ -27,6 +27,7 @@ import { ConnectionTable } from '@/components/network/ConnectionTable'
 import { BandwidthChart, ProtocolDistribution, TopProcesses, PortScanner } from '@/components/network/Charts'
 import { ConnectionCard } from '@/components/network/ConnectionCard'
 import { useNetworkData, useConnectionFilters } from '@/hooks'
+import { useToast } from '@/hooks/useToast'
 import { useConnections, useFirewallRules, useApp } from '@/context/AppContext'
 import { useTheme } from '@/hooks'
 import type { NetworkConnection, FirewallRule } from '@/types'
@@ -235,12 +236,15 @@ export default function Network() {
   const { theme } = useTheme()
   const { getBandwidthHistory, getTopProcesses } = useNetworkData({ autoRefresh: true, refreshInterval: 5000 })
   const { filters, setFilters, applyFilters } = useConnectionFilters()
+  const { success: toastSuccess, error: toastError } = useToast()
 
   const [search, setSearch] = useState('')
   const [protocolFilter, setProtocolFilter] = useState<string[]>([])
   const [stateFilter, setStateFilter] = useState<string[]>([])
   const [directionFilter, setDirectionFilter] = useState<string[]>([])
   const [threatFilter, setThreatFilter] = useState<string[]>([])
+  const [countryFilter, setCountryFilter] = useState<string[]>([])
+  const [processFilter, setProcessFilter] = useState<string[]>([])
   const [showOnlySuspicious, setShowOnlySuspicious] = useState(false)
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>({ key: 'lastActivity', direction: 'desc' })
   const [selectedConnections, setSelectedConnections] = useState<Set<string>>(new Set())
@@ -276,6 +280,8 @@ export default function Network() {
     if (stateFilter.length) result = result.filter(c => stateFilter.includes(c.state))
     if (directionFilter.length) result = result.filter(c => directionFilter.includes(c.direction))
     if (threatFilter.length) result = result.filter(c => threatFilter.includes(c.threatLevel))
+    if (countryFilter.length) result = result.filter(c => c.country && countryFilter.includes(c.country))
+    if (processFilter.length) result = result.filter(c => processFilter.includes(c.processName))
     if (showOnlySuspicious) result = result.filter(c => c.threatLevel !== 'safe')
 
     if (sortConfig) {
@@ -320,7 +326,8 @@ export default function Network() {
       conflicts: [],
     }
     dispatch({ type: 'ADD_FIREWALL_RULE', payload: rule })
-  }, [dispatch])
+    toastSuccess(`Connexion bloquée : ${connection.processName} → ${connection.remoteAddress}:${connection.remotePort}`)
+  }, [dispatch, toastSuccess])
 
   const handleAllowConnection = useCallback((connection: NetworkConnection) => {
     const rule: FirewallRule = {
@@ -344,7 +351,8 @@ export default function Network() {
       conflicts: [],
     }
     dispatch({ type: 'ADD_FIREWALL_RULE', payload: rule })
-  }, [dispatch])
+    toastSuccess(`Connexion autorisée : ${connection.processName} → ${connection.remoteAddress}:${connection.remotePort}`)
+  }, [dispatch, toastSuccess])
 
   const handleQuarantineProcess = useCallback((connection: NetworkConnection) => {
     dispatch({ type: 'ADD_ALERT', payload: {
@@ -360,7 +368,8 @@ export default function Network() {
       metadata: { processName: connection.processName, pid: connection.pid, processPath: connection.processPath },
       actions: [{ label: 'Confirm Quarantine', action: 'quarantine', variant: 'danger' }],
     }})
-  }, [dispatch])
+    toastSuccess(`Processus mis en quarantaine : ${connection.processName} (PID: ${connection.pid})`)
+  }, [dispatch, toastSuccess])
 
   const handleViewDetails = useCallback((connection: NetworkConnection) => {
     setDetailConnection(connection)
@@ -379,6 +388,8 @@ export default function Network() {
 
   const protocols = useMemo(() => [...new Set(connections.map(c => c.protocol))].sort(), [connections])
   const states = useMemo(() => [...new Set(connections.map(c => c.state))].sort(), [connections])
+  const countries = useMemo(() => [...new Set(connections.filter(c => c.country).map(c => c.country!))].sort(), [connections])
+  const processes = useMemo(() => [...new Set(connections.map(c => c.processName))].sort(), [connections])
 
   const totalUpload = useMemo(() => connections.reduce((sum, c) => sum + c.bytesSent, 0), [connections])
   const totalDownload = useMemo(() => connections.reduce((sum, c) => sum + c.bytesReceived, 0), [connections])
@@ -623,6 +634,38 @@ export default function Network() {
                 placeholder={t('network.search.placeholder')}
                 className="pl-9"
                 onFocus={() => setKeyboardNavigation(false)}
+              />
+            </Tooltip>
+          </div>
+          <div className="flex items-center gap-2">
+            <Tooltip title="Filtrer par pays" description="N'affiche que les connexions provenant des pays sélectionnés." position="top">
+              <Select
+                placeholder={t('network.filters.country')}
+                value={countryFilter.length > 0 ? countryFilter[0] : 'all'}
+                options={[
+                  { value: 'all', label: t('common.all') },
+                  ...countries.map(c => ({ value: c, label: c })),
+                ]}
+                onChange={(e) => {
+                  const val = e.target.value
+                  setCountryFilter(val === 'all' ? [] : [val])
+                }}
+                className="w-40"
+              />
+            </Tooltip>
+            <Tooltip title="Filtrer par processus" description="N'affiche que les connexions du processus sélectionné." position="top">
+              <Select
+                placeholder={t('network.filters.process')}
+                value={processFilter.length > 0 ? processFilter[0] : 'all'}
+                options={[
+                  { value: 'all', label: t('common.all') },
+                  ...processes.map(p => ({ value: p, label: p })),
+                ]}
+                onChange={(e) => {
+                  const val = e.target.value
+                  setProcessFilter(val === 'all' ? [] : [val])
+                }}
+                className="w-40"
               />
             </Tooltip>
           </div>

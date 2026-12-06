@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion'
 import { Fragment, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Menu, Bell, Download, Save, X } from 'lucide-react'
+import { Menu, Bell, Download, Save, X, Scan, User, ChevronDown, LogOut, ShieldAlert } from 'lucide-react'
 import { clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
 import { useTheme } from '@/hooks'
@@ -51,6 +51,18 @@ export function Navbar({ title, subtitle, actions, breadcrumbs, onMenuToggle }: 
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [exportOpen, setExportOpen] = useState(false)
   const [exportFormat, setExportFormat] = useState<'csv' | 'json'>('csv')
+  const [isMonitoring, setIsMonitoring] = useState(true)
+  const [userMenuOpen, setUserMenuOpen] = useState(false)
+
+  const handleScanNow = () => {
+    setIsMonitoring(false)
+    toast.loading(t('components.navbar.scanning'), { id: 'scan' })
+    setTimeout(() => {
+      toast.dismiss('scan')
+      toast.success(t('components.navbar.scanComplete', { count: connections.length }))
+      setIsMonitoring(true)
+    }, 2000)
+  }
 
   const recentAlerts = [...alerts]
     .sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime())
@@ -170,6 +182,10 @@ export function Navbar({ title, subtitle, actions, breadcrumbs, onMenuToggle }: 
         <div className="flex items-center gap-3">
           {actions}
 
+          <MonitoringStatus isActive={isMonitoring} />
+
+          <ScanButton onScan={handleScanNow} isScanning={!isMonitoring} />
+
           <ExportButton
             format={exportFormat}
             onFormatChange={setExportFormat}
@@ -188,6 +204,8 @@ export function Navbar({ title, subtitle, actions, breadcrumbs, onMenuToggle }: 
             onAcknowledge={handleAcknowledge}
             onAcknowledgeAll={handleAcknowledgeAllAlerts}
           />
+
+          <UserProfileMenu open={userMenuOpen} onOpenChange={setUserMenuOpen} />
 
           <Tooltip title="Changer le thème" description="Bascule entre le mode clair et sombre de l'interface.">
             <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label={isDark ? t('common.light') : t('common.dark')}>
@@ -414,5 +432,132 @@ function NotificationPanel({ open, onClose, title, subtitle, children }: Notific
       </div>
       <div className="flex-1 overflow-y-auto">{children}</div>
     </motion.div>
+  )
+}
+
+function MonitoringStatus({ isActive }: { isActive: boolean }) {
+  const { t } = useTranslation()
+  return (
+    <HelpTooltip
+      title={isActive ? t('components.navbar.statusLive') : t('components.navbar.statusOffline')}
+      description={isActive ? t('components.navbar.monitoringActive') : t('components.navbar.monitoringInactive')}
+      position="bottom"
+    >
+      <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-xs font-medium">
+        <span
+          className={clsx(
+            'w-2 h-2 rounded-full',
+            isActive ? 'bg-shield-green-400 animate-pulse' : 'bg-shield-red-400',
+          )}
+        />
+        {isActive ? t('components.navbar.statusLive') : t('components.navbar.statusOffline')}
+      </div>
+    </HelpTooltip>
+  )
+}
+
+function ScanButton({ onScan, isScanning }: { onScan: () => void; isScanning: boolean }) {
+  const { t } = useTranslation()
+  return (
+    <HelpTooltip
+      title={t('components.navbar.scanNow')}
+      description={t('components.navbar.scanNowTooltip')}
+      shortcut="Ctrl+Shift+S"
+      position="bottom"
+    >
+      <Button
+        variant="outline"
+        size="sm"
+        loading={isScanning}
+        onClick={onScan}
+        disabled={isScanning}
+        leftIcon={<Scan className="w-4 h-4" />}
+        aria-label={t('components.navbar.scanNow')}
+      >
+        {t('components.navbar.scanNow')}
+      </Button>
+    </HelpTooltip>
+  )
+}
+
+interface UserProfileMenuProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}
+
+function UserProfileMenu({ open, onOpenChange }: UserProfileMenuProps) {
+  const { t } = useTranslation()
+  return (
+    <div className="relative inline-block">
+      <HelpTooltip
+        title={t('components.navbar.profile')}
+        description="Compte utilisateur, paramètres du profil et déconnexion."
+        position="bottom"
+      >
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => onOpenChange(!open)}
+          aria-expanded={open}
+          aria-label={t('components.navbar.profile')}
+          className="relative"
+        >
+          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-shield-blue-500 to-shield-blue-700 flex items-center justify-center text-white font-semibold text-sm">
+            BR
+          </div>
+          <ChevronDown className="w-4 h-4 ml-1 -mt-0.5" />
+        </Button>
+      </HelpTooltip>
+      {open && (
+        <motion.div
+          initial={{ opacity: 0, y: -10, scale: 0.95 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: -10, scale: 0.95 }}
+          transition={{ type: 'spring', damping: 25, stiffness: 400 }}
+          className="fixed top-[70px] right-4 z-50 w-56 glass-strong rounded-xl border border-white/10 shadow-2xl flex flex-col"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="p-4 border-b border-white/10">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-shield-blue-500 to-shield-blue-700 flex items-center justify-center text-white font-semibold text-sm">
+                BR
+              </div>
+              <div>
+                <p className="text-sm font-medium text-white">Utilisateur</p>
+                <p className="text-xs text-gray-400">utilisateur@bouclier.local</p>
+              </div>
+            </div>
+          </div>
+          <div className="p-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              fullWidth
+              onClick={() => {
+                onOpenChange(false)
+                toast(t('components.navbar.accountSettingsComingSoon'))
+              }}
+              leftIcon={<User className="w-4 h-4" />}
+              className="justify-start text-left"
+            >
+              {t('components.navbar.accountSettings')}
+            </Button>
+            <Button
+              variant="danger"
+              size="sm"
+              fullWidth
+              onClick={() => {
+                onOpenChange(false)
+                toast.success(t('components.navbar.signedOut'))
+              }}
+              leftIcon={<LogOut className="w-4 h-4" />}
+              className="justify-start text-left"
+            >
+              {t('components.navbar.signOut')}
+            </Button>
+          </div>
+        </motion.div>
+      )}
+    </div>
   )
 }

@@ -272,9 +272,28 @@ export interface BackendQuarantineItem {
   quarantine_path: string
   timestamp: string
   process_name: string | null
+  process_id: number | null
   reason: string | null
   size_bytes: number
+  file_name: string | null
+  file_hash: string | null
+  sha256: string | null
+  threat_type: string
+  threat_name: string | null
+  severity: string
+  detected_at: string | null
+  quarantined_at: string | null
   restored: boolean
+  signature: string | null
+  engine_version: string | null
+  can_restore: boolean | null
+  is_false_positive: boolean | null
+  scan_results: Array<{
+    engine: string
+    detected: boolean
+    threat_name?: string
+    confidence: number
+  }>
 }
 
 export interface BackendAlert {
@@ -313,7 +332,7 @@ export interface BackendAppConfig {
 }
 
 export interface BackendBandwidthSample {
-  timestamp: string
+  timestamp: string | number
   sent_bps: number
   recv_bps: number
 }

@@ -229,6 +229,10 @@
       "export": "Export data",
       "refresh": "Refresh"
     },
+    "filters": {
+      "country": "Country",
+      "process": "Process"
+    },
     "autoRefresh": {
       "label": "Auto-refresh",
       "off": "Off",
@@ -1596,12 +1600,18 @@
       "pageInfo": "Page {{current}} of {{total}}",
       "showingInfo": "Showing {{start}} to {{end}} of {{total}} results"
     },
-      "sidebar": {
-        "expand": "Expand sidebar",
-        "collapse": "Collapse sidebar",
-        "toggle": "Toggle sidebar",
-        "toggleDescription": "Show or hide the navigation sidebar.",
-        "appearance": "Appearance",
+    "sidebar": {
+      "expand": "Expand sidebar",
+      "collapse": "Collapse sidebar",
+      "toggle": "Toggle sidebar",
+      "toggleDescription": "Show or hide the navigation sidebar.",
+      "categories": {
+        "surveillance": "Surveillance",
+        "securite": "Security",
+        "isolation": "Isolation",
+        "configuration": "Configuration"
+      },
+      "appearance": "Appearance",
         "light": "light",
         "dark": "dark",
         "system": "system",
@@ -1691,6 +1701,21 @@
       "showHelpDesc": "Open this shortcuts help modal.",
       "exportDesc": "Export current connections (CSV/JSON).",
       "notificationsDesc": "Open the notifications panel."
+    },
+    "navbar": {
+      "statusLive": "Live",
+      "statusOffline": "Offline",
+      "monitoringActive": "Network monitoring active — all interfaces are monitored.",
+      "monitoringInactive": "Network monitoring inactive — no real-time data.",
+      "scanNow": "Scan Now",
+      "scanNowTooltip": "Run a full network scan and refresh all connections.",
+      "scanning": "Network scan in progress…",
+      "scanComplete": "{{count}} connection(s) scanned",
+      "profile": "User account",
+      "accountSettings": "Account settings",
+      "accountSettingsComingSoon": "Coming soon",
+      "signOut": "Sign out",
+      "signedOut": "Signed out"
     }
   },
   "hooks": {

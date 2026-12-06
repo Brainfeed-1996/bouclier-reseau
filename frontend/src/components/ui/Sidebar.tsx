@@ -34,16 +34,26 @@ interface NavItem {
   badge?: number | string
   badgeVariant?: 'default' | 'success' | 'warning' | 'danger' | 'info'
   children?: NavItem[]
+  category?: string
+}
+
+type NavCategory = 'surveillance' | 'securite' | 'isolation' | 'configuration'
+
+const categoryLabels: Record<NavCategory, string> = {
+  surveillance: 'sidebar.categories.surveillance',
+  securite: 'sidebar.categories.securite',
+  isolation: 'sidebar.categories.isolation',
+  configuration: 'sidebar.categories.configuration',
 }
 
 const navItems: NavItem[] = [
-  { label: 'navigation.dashboard', path: '/', icon: <LayoutDashboard className="w-5 h-5" /> },
-  { label: 'navigation.network', path: '/network', icon: <Activity className="w-5 h-5" /> },
-  { label: 'navigation.firewall', path: '/firewall', icon: <Shield className="w-5 h-5" /> },
-  { label: 'navigation.quarantine', path: '/quarantine', icon: <Archive className="w-5 h-5" />, badge: 3, badgeVariant: 'warning' },
-  { label: 'navigation.alerts', path: '/alerts', icon: <Bell className="w-5 h-5" />, badge: 12, badgeVariant: 'danger' },
-  { label: 'navigation.reports', path: '/reports', icon: <FileText className="w-5 h-5" /> },
-  { label: 'navigation.settings', path: '/settings', icon: <Settings className="w-5 h-5" /> },
+  { label: 'navigation.dashboard', path: '/', icon: <LayoutDashboard className="w-5 h-5" />, category: 'surveillance' },
+  { label: 'navigation.network', path: '/network', icon: <Activity className="w-5 h-5" />, category: 'surveillance' },
+  { label: 'navigation.firewall', path: '/firewall', icon: <Shield className="w-5 h-5" />, category: 'securite' },
+  { label: 'navigation.alerts', path: '/alerts', icon: <Bell className="w-5 h-5" />, badge: 12, badgeVariant: 'danger', category: 'securite' },
+  { label: 'navigation.quarantine', path: '/quarantine', icon: <Archive className="w-5 h-5" />, badge: 3, badgeVariant: 'warning', category: 'isolation' },
+  { label: 'navigation.reports', path: '/reports', icon: <FileText className="w-5 h-5" />, category: 'configuration' },
+  { label: 'navigation.settings', path: '/settings', icon: <Settings className="w-5 h-5" />, category: 'configuration' },
 ]
 
 export function Sidebar({
@@ -124,20 +134,36 @@ export function Sidebar({
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -10 }}
                 >
-                  {navItems.map((item) => (
-                    <NavLink key={item.path} item={item} isActive={location.pathname === item.path} />
-                  ))}
+                  {(() => {
+                    const categories: Record<string, NavItem[]> = {}
+                    navItems.forEach((item) => {
+                      const cat = item.category ?? 'configuration'
+                      if (!categories[cat]) categories[cat] = []
+                      categories[cat].push(item)
+                    })
+                    return Object.entries(categories).map(([categoryKey, items]) => (
+                      <motion.div key={categoryKey} className="mb-3" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }}>
+                        <h3 className="px-2 mb-2 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                          {t(categoryLabels[categoryKey as NavCategory])}
+                        </h3>
+                        <div className="space-y-1">
+                          {items.map((item) => (
+                            <NavLink key={item.path} item={item} isActive={location.pathname === item.path} />
+                          ))}
+                        </div>
+                      </motion.div>
+                    ))
+                  })()}
                 </motion.div>
               )}
+              {isCollapsed && (
+                <div className="space-y-1">
+                  {navItems.map((item) => (
+                    <CollapsedNavLink key={item.path} item={item} isActive={location.pathname === item.path} />
+                  ))}
+                </div>
+              )}
             </AnimatePresence>
-
-            {isCollapsed && (
-              <div className="space-y-1">
-                {navItems.map((item) => (
-                  <CollapsedNavLink key={item.path} item={item} isActive={location.pathname === item.path} />
-                ))}
-              </div>
-            )}
           </div>
         </nav>
 

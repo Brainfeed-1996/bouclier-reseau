@@ -229,6 +229,10 @@
       "export": "Exporter les données",
       "refresh": "Actualiser"
     },
+    "filters": {
+      "country": "Pays",
+      "process": "Processus"
+    },
     "autoRefresh": {
       "label": "Actualisation auto.",
       "off": "Désactivé",
@@ -1600,7 +1604,13 @@
       "expand": "Développer la barre latérale",
       "collapse": "Réduire la barre latérale",
       "toggle": "Basculer la barre latérale",
-      "toggleDescription": "Afficher ou masquer la barre latérale de navigation.",
+      "toggleDescription": "Affiche ou masque les libellés et sections pour gagner de l'espace.",
+      "categories": {
+        "surveillance": "Surveillance",
+        "securite": "Sécurité",
+        "isolation": "Isolation",
+        "configuration": "Configuration"
+      },
       "appearance": "Apparence",
       "light": "Clair",
       "dark": "Sombre",
@@ -1691,6 +1701,21 @@
       "showHelpDesc": "Ouvrir cette modal d'aide des raccourcis.",
       "exportDesc": "Exporter les connexions actuelles (CSV/JSON).",
       "notificationsDesc": "Ouvrir le panneau de notifications."
+    },
+    "navbar": {
+      "statusLive": "En direct",
+      "statusOffline": "Hors ligne",
+      "monitoringActive": "Surveillance réseau active — toutes les interfaces sont monitorées.",
+      "monitoringInactive": "Surveillance réseau inactive — aucune donnée en temps réel.",
+      "scanNow": "Scanner maintenant",
+      "scanNowTooltip": "Lance une analyse complète du réseau et rafraîchit toutes les connexions.",
+      "scanning": "Scan du réseau en cours…",
+      "scanComplete": "{{count}} connexion(s) analysée(s)",
+      "profile": "Compte utilisateur",
+      "accountSettings": "Paramètres du compte",
+      "accountSettingsComingSoon": "Bientôt disponible",
+      "signOut": "Déconnexion",
+      "signedOut": "Déconnecté"
     }
   },
   "hooks": {

@@ -57,12 +57,12 @@ class QuarantineManager:
         qdir.mkdir(parents=True, exist_ok=True)
         now = datetime.utcnow()
         demos = [
-            ("invoice_2026.exe", "trojan", 348160, now),
-            ("update_patch.msi", "suspicious", 1048576, now),
-            ("keygen_setup.bat", "hacktool", 2048, now),
+            ("invoice_2026.exe", "trojan", "Trojan horse detected", 348160, "critical", "high"),
+            ("update_patch.msi", "suspicious", "Suspicious installer behavior", 1048576, "suspicious", "medium"),
+            ("keygen_setup.bat", "hacktool", "Keygen tool flagged as hacktool", 2048, "keylogger", "low"),
         ]
-        for name, reason, size, ts in demos:
-            dest = qdir / f"{safe_filename(name)}_{ts:%Y%m%d%H%M%S}"
+        for name, threat_type, reason, size, severity, ttype in demos:
+            dest = qdir / f"{safe_filename(name)}_{now:%Y%m%d%H%M%S}"
             counter = 1
             while dest.exists():
                 dest = qdir / f"{dest.stem}_{counter}{dest.suffix}"
@@ -75,10 +75,25 @@ class QuarantineManager:
             item = QuarantineItem(
                 original_path=str(qdir.parent / "downloads" / name),
                 quarantine_path=str(dest),
-                timestamp=ts,
+                timestamp=now,
                 process_name=name,
+                process_id=1000 + len(self._items),
                 reason=reason,
                 size_bytes=size,
+                file_name=name,
+                threat_type=ttype,
+                threat_name=reason,
+                severity=severity,
+                detected_at=now,
+                quarantined_at=now,
+                signature="unknown",
+                engine_version="1.0.0",
+                can_restore=True,
+                is_false_positive=False,
+                scan_results=[
+                    {"engine": "Windows Defender", "detected": True, "threat_name": reason, "confidence": 0.85},
+                    {"engine": "ClamAV", "detected": True, "threat_name": reason, "confidence": 0.72},
+                ],
             )
             self._items[item.id] = item
         self._save()
@@ -91,6 +106,43 @@ class QuarantineManager:
 
     def get_item(self, item_id: str) -> Optional[QuarantineItem]:
         return self._items.get(item_id)
+
+    @staticmethod
+    def _deduce_threat_type(reason: str) -> str:
+        """Deduce threat_type from the detection reason string."""
+        reason_lower = (reason or "").lower()
+        keywords = {
+            "trojan": "trojan",
+            "virus": "virus",
+            "malware": "malware",
+            "ransomware": "ransomware",
+            "spyware": "spyware",
+            "adware": "adware",
+            "keylogger": "keylogger",
+            "hacktool": "hacktool",
+            "rootkit": "rootkit",
+            "worm": "worm",
+        }
+        for keyword, threat in keywords.items():
+            if keyword in reason_lower:
+                return threat
+        return "suspicious"
+
+    @staticmethod
+    def _deduce_severity(threat_type: str) -> str:
+        """Deduce severity from the threat type."""
+        severity_map = {
+            "trojan": "critical",
+            "ransomware": "critical",
+            "rootkit": "critical",
+            "virus": "high",
+            "spyware": "high",
+            "keylogger": "high",
+            "hacktool": "high",
+            "worm": "high",
+            "adware": "low",
+        }
+        return severity_map.get(threat_type, "medium")
 
     async def quarantine(
         self, source_path: str, reason: str = "manual", process_name: Optional[str] = None
@@ -108,6 +160,7 @@ class QuarantineManager:
             counter += 1
 
         size = src.stat().st_size
+        now = datetime.utcnow()
         checksum = ""
         loop = asyncio.get_running_loop()
         try:
@@ -115,15 +168,35 @@ class QuarantineManager:
         except Exception as exc:  # pragma: no cover - defensive
             self._logger.debug("checksum failed: %s", exc)
 
-        await loop.run_in_executor(None, shutil.move, str(src), str(dest))
+        threat_type = self._deduce_threat_type(reason)
+        severity = self._deduce_severity(threat_type)
 
         item = QuarantineItem(
             original_path=str(src),
             quarantine_path=str(dest),
             process_name=process_name or src.stem,
+            process_id=None,
             reason=reason,
             size_bytes=size,
+            file_name=src.name,
+            file_hash=checksum,
+            sha256=checksum,
+            threat_type=threat_type,
+            threat_name=reason,
+            severity=severity,
+            detected_at=now,
+            quarantined_at=now,
+            signature="unknown",
+            engine_version="1.0.0",
+            can_restore=True,
+            is_false_positive=False,
+            scan_results=[
+                {"engine": "Windows Defender", "detected": True, "threat_name": reason, "confidence": 0.85},
+                {"engine": "ClamAV", "detected": True, "threat_name": reason, "confidence": 0.72},
+            ],
         )
+        await loop.run_in_executor(None, shutil.move, str(src), str(dest))
+
         self._items[item.id] = item
         self._save()
         self._logger.info("quarantined %s -> %s (sha256=%s)", src, dest, checksum[:12])

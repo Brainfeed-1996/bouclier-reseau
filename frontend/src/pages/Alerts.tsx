@@ -76,6 +76,7 @@ import { useAlerts } from "@/hooks/useAlerts";
 import { useWebSocket } from "@/hooks/useWebSocket";
 import { useTheme } from "@/hooks/useTheme";
 import { useTranslation } from "@/hooks/useTranslation";
+import { useToast } from "@/hooks/useToast";
 import {
   formatRelativeTime,
   formatDate,
@@ -2097,6 +2098,7 @@ export default function Alerts() {
   const { isConnected: wsConnected } = useWebSocket();
   const { theme } = useTheme();
   const { state: appState } = useApp();
+  const { success: toastSuccess, error: toastError } = useToast();
 
   const [filters, setFilters] = useState<FilterState>({
     search: "",
@@ -2191,26 +2193,30 @@ export default function Alerts() {
 
   const acknowledgeAlert = useCallback(
     (id: string) => {
+      const alert = contextAlerts.find((a) => a.id === id);
       ctxAcknowledge(id);
       setSelectedAlerts((prev) => {
         const n = new Set(prev);
         n.delete(id);
         return n;
       });
+      if (alert) toastSuccess(`Alerte acquittée : ${alert.title}`);
     },
-    [ctxAcknowledge],
+    [ctxAcknowledge, contextAlerts],
   );
 
   const dismissAlert = useCallback(
     (id: string) => {
+      const alert = contextAlerts.find((a) => a.id === id);
       ctxDismiss(id);
       setSelectedAlerts((prev) => {
         const n = new Set(prev);
         n.delete(id);
         return n;
       });
+      if (alert) toastSuccess(`Alerte ignorée : ${alert.title}`);
     },
-    [ctxDismiss],
+    [ctxDismiss, contextAlerts],
   );
 
   const handleViewDetail = useCallback(
@@ -2222,22 +2228,22 @@ export default function Alerts() {
   );
 
   const handleAcknowledgeAll = useCallback(() => {
-    alerts
-      .filter((a) => !a.acknowledged && !a.dismissed)
-      .forEach((a) => ctxAcknowledge(a.id));
+    const toAck = alerts.filter((a) => !a.acknowledged && !a.dismissed);
+    toAck.forEach((a) => ctxAcknowledge(a.id));
     setSelectedAlerts(new Set());
-  }, [alerts, ctxAcknowledge]);
+    if (toAck.length > 0) toastSuccess(`${toAck.length} alerte(s) acquittée(s)`);
+  }, [alerts, ctxAcknowledge, toastSuccess]);
 
   const handleAcknowledgeBySeverity = useCallback(
     (severity: AlertSeverity) => {
-      alerts
-        .filter(
-          (a) => a.severity === severity && !a.acknowledged && !a.dismissed,
-        )
-        .forEach((a) => ctxAcknowledge(a.id));
+      const toAck = alerts.filter(
+        (a) => a.severity === severity && !a.acknowledged && !a.dismissed,
+      );
+      toAck.forEach((a) => ctxAcknowledge(a.id));
       setSelectedAlerts(new Set());
+      if (toAck.length > 0) toastSuccess(`${toAck.length} alerte(s) de sévérité ${severity} acquittée(s)`);
     },
-    [alerts, ctxAcknowledge],
+    [alerts, ctxAcknowledge, toastSuccess],
   );
 
   const handleExport = useCallback(
@@ -2295,8 +2301,9 @@ export default function Alerts() {
         a.click();
         URL.revokeObjectURL(url);
       }
+      toastSuccess(`${alerts.length} alerte(s) exportée(s) en ${format.toUpperCase()}`);
     },
-    [alerts],
+    [alerts, toastSuccess],
   );
 
   const handleAlertAction = useCallback(

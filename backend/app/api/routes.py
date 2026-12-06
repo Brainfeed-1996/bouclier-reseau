@@ -2,12 +2,18 @@
 
 from __future__ import annotations
 
+import hashlib
+import os
+import time
+from pathlib import Path
+
 import asyncio
 from collections import deque
 from typing import Deque, Dict, List, Optional
 
 from fastapi import APIRouter, HTTPException, Query, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel
+import psutil
 
 from app.core.config import get_settings
 from app.models.alert import Alert
@@ -21,7 +27,7 @@ from app.services.logger_service import get_logger_service
 from app.services.network_monitor import get_monitor
 from app.services.quarantine_manager import get_quarantine_manager
 from app.services.voice_alerts import get_voice_service
-from app.utils.helpers import merge_dicts
+from app.utils.helpers import file_sha256, merge_dicts
 
 router = APIRouter()
 _log = get_logger_service().get_logger("api")
@@ -333,3 +339,98 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
         _log.debug("ws closed: %s", exc)
     finally:
         monitor.remove_listener(_listener)
+
+# ---------------------------------------------------------------------------
+# Firewall IP block/unblock
+# ---------------------------------------------------------------------------
+class BlockIpRequest(BaseModel):
+    ip: str
+    direction: str = "inbound"
+
+
+@router.post("/firewall/block-ip")
+async def block_ip(payload: BlockIpRequest) -> dict:
+    from app.utils.helpers import is_valid_ip
+    if not is_valid_ip(payload.ip):
+        raise HTTPException(status_code=400, detail="Invalid IP")
+    rule = FirewallRule(name=f"Block IP {payload.ip}", action="block", direction=payload.direction)
+    created = await get_firewall_manager().create_rule(rule)
+    return {"blocked": payload.ip, "rule_id": created.id}
+
+
+@router.post("/firewall/unblock-ip")
+async def unblock_ip(payload: BlockIpRequest) -> dict:
+    # find rule by name
+    for r in get_firewall_manager().list_rules():
+        if r.name == f"Block IP {payload.ip}":
+            await get_firewall_manager().delete_rule(r.id)
+            return {"unblocked": payload.ip}
+    raise HTTPException(status_code=404, detail="No block rule for IP")
+
+
+# ---------------------------------------------------------------------------
+# Stats interfaces
+# ---------------------------------------------------------------------------
+@router.get("/stats/interfaces")
+async def get_interfaces() -> dict:
+    addrs = psutil.net_if_addrs()
+    io = psutil.net_io_counters(pernic=True)
+    result = []
+    for name, addr_list in addrs.items():
+        counters = io.get(name)
+        result.append({
+            "name": name,
+            "addresses": [a.address for a in addr_list],
+            "bytes_sent": getattr(counters, "bytes_sent", 0) if counters else 0,
+            "bytes_recv": getattr(counters, "bytes_recv", 0) if counters else 0,
+            "packets_sent": getattr(counters, "packets_sent", 0) if counters else 0,
+            "packets_recv": getattr(counters, "packets_recv", 0) if counters else 0,
+        })
+    return {"interfaces": result}
+
+
+# ---------------------------------------------------------------------------
+# Quarantine scan file
+# ---------------------------------------------------------------------------
+class ScanFileRequest(BaseModel):
+    path: str
+
+
+@router.post("/quarantine/scan-file")
+async def scan_file(payload: ScanFileRequest) -> dict:
+    p = Path(payload.path)
+    if not p.exists() or not p.is_file():
+        raise HTTPException(status_code=404, detail="File not found")
+    h = file_sha256(str(p))
+    known = {"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}
+    return {"path": str(p), "sha256": h, "threat": h in known, "size": p.stat().st_size}
+
+
+# ---------------------------------------------------------------------------
+# Alerts history
+# ---------------------------------------------------------------------------
+@router.get("/alerts/history")
+async def alerts_history(page: int = Query(default=1, ge=1), page_size: int = Query(default=50, ge=1, le=500)) -> dict:
+    items = list(_ALERTS)
+    total = len(items)
+    start = (page - 1) * page_size
+    chunk = items[start:start + page_size]
+    return {"total": total, "page": page, "page_size": page_size, "items": [a.model_dump(mode="json") for a in chunk]}
+
+
+# ---------------------------------------------------------------------------
+# System health
+# ---------------------------------------------------------------------------
+@router.get("/system/health")
+async def system_health() -> dict:
+    cpu = psutil.cpu_percent(interval=0.1)
+    mem = psutil.virtual_memory()
+    disk = psutil.disk_usage("/")
+    boot = psutil.boot_time()
+    uptime = time.time() - boot
+    return {
+        "cpu_percent": cpu,
+        "memory": {"total": mem.total, "used": mem.used, "percent": mem.percent},
+        "disk": {"total": disk.total, "used": disk.used, "percent": disk.percent},
+        "uptime_seconds": uptime,
+    }
