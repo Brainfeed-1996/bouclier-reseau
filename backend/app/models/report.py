@@ -118,9 +118,30 @@ class GeneratedReport(BaseModel):
     """A generated report with metadata."""
 
     id: str = Field(default_factory=lambda: uuid.uuid4().hex)
-    snapshot: ReportSnapshot
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+    title: str
+    type: str
+    format: str
+    generated_at: datetime = Field(default_factory=datetime.utcnow)
+    file_path: Optional[str] = None
+    data: dict = Field(default_factory=dict)
     size: int = 0
+
+    @property
+    def snapshot(self) -> ReportSnapshot:
+        """Backward compatibility: return snapshot from data if available."""
+        if "snapshot" in self.data:
+            return ReportSnapshot(**self.data["snapshot"])
+        return ReportSnapshot(
+            type=self.type,
+            title=self.title,
+            template="technical",
+            format=self.format,
+            date_range={"from": "", "to": ""},
+            sections=[],
+            summary=[],
+            charts=ReportCharts(),
+            tables=ReportTables(),
+        )
 
 
 class ReportGenerateRequest(BaseModel):

@@ -11,6 +11,12 @@ import type {
   SystemHealth,
   NetworkInterfaceDetail,
   BlockedIP,
+  ProcessInfo,
+  ReportListItem,
+  ReportConfig,
+  GeneratedReport,
+  ReportType,
+  ReportFormat,
   BackendNetworkConnection,
   BackendFirewallRule,
   BackendQuarantineItem,
@@ -220,6 +226,8 @@ interface AppState {
   systemHealth: SystemHealth | null
   networkInterfaces: NetworkInterfaceDetail[]
   blockedIPs: BlockedIP[]
+  reports: GeneratedReport[]
+  processes: ProcessInfo[]
   config: AppConfig | null
   isLoading: boolean
   error: string | null
@@ -253,6 +261,10 @@ type AppAction =
   | { type: 'SET_BLOCKED_IPS'; payload: BlockedIP[] }
   | { type: 'ADD_BLOCKED_IP'; payload: BlockedIP }
   | { type: 'REMOVE_BLOCKED_IP'; payload: string }
+  | { type: 'SET_REPORTS'; payload: GeneratedReport[] }
+  | { type: 'ADD_REPORT'; payload: GeneratedReport }
+  | { type: 'REMOVE_REPORT'; payload: string }
+  | { type: 'SET_PROCESSES'; payload: ProcessInfo[] }
   | { type: 'SET_CONFIG'; payload: AppConfig }
   | { type: 'UPDATE_CONFIG'; payload: Partial<AppConfig> }
   | { type: 'SET_LOADING'; payload: boolean }
@@ -272,6 +284,8 @@ const initialState: AppState = {
   systemHealth: null,
   networkInterfaces: [],
   blockedIPs: [],
+  reports: [],
+  processes: [],
   config: null,
   isLoading: true,
   error: null,
@@ -354,6 +368,14 @@ function appReducer(state: AppState, action: AppAction): AppState {
       return { ...state, blockedIPs: [...state.blockedIPs, action.payload] }
     case 'REMOVE_BLOCKED_IP':
       return { ...state, blockedIPs: state.blockedIPs.filter(ip => ip.id !== action.payload) }
+    case 'SET_REPORTS':
+      return { ...state, reports: action.payload }
+    case 'ADD_REPORT':
+      return { ...state, reports: [action.payload, ...state.reports].slice(0, 50) }
+    case 'REMOVE_REPORT':
+      return { ...state, reports: state.reports.filter(r => r.id !== action.payload) }
+    case 'SET_PROCESSES':
+      return { ...state, processes: action.payload }
     case 'SET_CONFIG':
       return { ...state, config: action.payload }
     case 'UPDATE_CONFIG':
@@ -385,6 +407,11 @@ const AppContext = createContext<{
   clearAlerts: () => void
   blockIP: (ip: string, direction?: string) => Promise<void>
   unblockIP: (ip: string) => Promise<void>
+  fetchReports: () => Promise<void>
+  fetchProcesses: () => Promise<void>
+  generateReport: (config: ReportConfig) => Promise<GeneratedReport | null>
+  exportSettings: () => Promise<void>
+  importSettings: (file: File) => Promise<void>
   scanFile: (path: string) => Promise<{ path: string; sha256: string; threat: boolean; size: number } | null>
   autoBlockThreats: (threatLevels?: string[], direction?: string) => Promise<any>
   fetchBlockList: () => Promise<{ items: BlockedIP[] } | undefined>
@@ -512,6 +539,104 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, [fetchBlockedIPs])
 
+  const fetchReports = useCallback(async () => {
+    try {
+      const response = await fetch('/api/reports')
+      if (response.ok) {
+        const data = await response.json() as { reports: GeneratedReport[] }
+        const reports: GeneratedReport[] = (data.reports ?? []).map((r) => ({
+          ...r,
+          created_at: new Date(r.created_at).toISOString(),
+        }))
+        dispatch({ type: 'SET_REPORTS', payload: reports })
+      }
+    } catch (error) {
+      console.error('Failed to fetch reports:', error)
+    }
+  }, [])
+
+  const fetchProcesses = useCallback(async () => {
+    try {
+      const response = await fetch('/api/system/processes')
+      if (response.ok) {
+        const data = await response.json() as { processes: ProcessInfo[] }
+        const processes: ProcessInfo[] = (data.processes ?? []).map((p) => ({
+          ...p,
+          threatLevel: (p.threatLevel ?? 'unknown') as ProcessInfo['threatLevel'],
+          status: (p.status ?? 'running') as ProcessInfo['status'],
+        }))
+        dispatch({ type: 'SET_PROCESSES', payload: processes })
+      }
+    } catch (error) {
+      console.error('Failed to fetch processes:', error)
+    }
+  }, [])
+
+  const generateReport = useCallback(async (config: ReportConfig): Promise<GeneratedReport | null> => {
+    try {
+      const response = await fetch('/api/reports/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ config }),
+      })
+      if (response.ok) {
+        const data = await response.json() as { report: GeneratedReport }
+        const report: GeneratedReport = {
+          ...data.report,
+          created_at: new Date(data.report.created_at ?? data.report.created_at).toISOString(),
+        }
+        dispatch({ type: 'ADD_REPORT', payload: report })
+        return report
+      } else {
+        const error = await response.json()
+        throw new Error(error.detail || 'Failed to generate report')
+      }
+    } catch (error) {
+      console.error('Failed to generate report:', error)
+      throw error
+    }
+  }, [])
+
+  const exportSettings = useCallback(async () => {
+    try {
+      const response = await fetch('/api/system/settings/export')
+      if (response.ok) {
+        const data = await response.json() as { config: Record<string, unknown>; version?: string; exported_at?: string }
+        const blob = new Blob([JSON.stringify(data.config, null, 2)], { type: 'application/json' })
+        const url = URL.createObjectURL(blob)
+        const a = document.createElement('a')
+        a.href = url
+        a.download = `bouclier-reseau-config-${new Date().toISOString().split('T')[0]}.json`
+        document.body.appendChild(a)
+        a.click()
+        document.body.removeChild(a)
+        URL.revokeObjectURL(url)
+      }
+    } catch (error) {
+      console.error('Failed to export settings:', error)
+      throw error
+    }
+  }, [])
+
+  const importSettings = useCallback(async (file: File) => {
+    try {
+      const text = await file.text()
+      const config = JSON.parse(text) as Record<string, unknown>
+      const response = await fetch('/api/system/settings/import', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ config, merge: true }),
+      })
+      if (!response.ok) {
+        const error = await response.json()
+        throw new Error(error.detail || 'Failed to import settings')
+      }
+    } catch (error) {
+      console.error('Failed to import settings:', error)
+      throw error
+    }
+  }, [])
+
   const scanFile = useCallback(async (path: string) => {
     try {
       const response = await fetch('/api/quarantine/scan-file', {
@@ -599,6 +724,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       clearAlerts,
       blockIP,
       unblockIP,
+      fetchReports,
+      fetchProcesses,
+      generateReport,
+      exportSettings,
+      importSettings,
       scanFile,
       autoBlockThreats,
       fetchBlockList,
@@ -709,5 +839,40 @@ export function useConfig() {
     config: state.config,
     setConfig: (config: AppConfig) => dispatch({ type: 'SET_CONFIG', payload: config }),
     updateConfig: (config: Partial<AppConfig>) => dispatch({ type: 'UPDATE_CONFIG', payload: config }),
+  }
+}
+
+export function useReports() {
+  const { state, dispatch } = useApp()
+  return {
+    reports: state.reports,
+    setReports: (reports: GeneratedReport[]) => dispatch({ type: 'SET_REPORTS', payload: reports }),
+    addReport: (report: GeneratedReport) => dispatch({ type: 'ADD_REPORT', payload: report }),
+    removeReport: (id: string) => dispatch({ type: 'REMOVE_REPORT', payload: id }),
+  }
+}
+
+export function useProcesses() {
+  const { state } = useApp()
+  return {
+    processes: state.processes,
+    setProcesses: (processes: ProcessInfo[]) => useApp().dispatch({ type: 'SET_PROCESSES', payload: processes }),
+  }
+}
+
+export function useBlockedIPsActions() {
+  const { blockIP, unblockIP, fetchBlockedIPs } = useApp()
+  return {
+    blockIP,
+    unblockIP,
+    fetchBlockedIPs,
+  }
+}
+
+export function useSettingsIo() {
+  const { exportSettings, importSettings } = useApp()
+  return {
+    exportSettings,
+    importSettings,
   }
 }

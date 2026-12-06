@@ -611,6 +611,84 @@
       "invalidIp": "Veuillez entrer une adresse IPv4 ou IPv6 valide"
     }
   },
+  "ipBlockList": {
+    "title": "Liste des IPs bloquées",
+    "subtitle": "Adresses IP bloquées par les règles de pare-feu, avec raison, date et expiration.",
+    "placeholder": "192.168.1.100",
+    "reasonPlaceholder": "Raison du blocage...",
+    "block": "Bloquer l'IP",
+    "blocking": "Blocage...",
+    "unblock": "Débloquer",
+    "unblockAll": "Débloquer tout",
+    "never": "Jamais",
+    "noReason": "Aucune raison",
+    "empty": "Aucune IP bloquée pour l'instant",
+    "columns": {
+      "ip": "Adresse IP",
+      "direction": "Direction",
+      "reason": "Raison",
+      "created": "Créé le",
+      "expires": "Expire le",
+      "actions": "Actions"
+    },
+    "direction": {
+      "inbound": "Entrant",
+      "outbound": "Sortant"
+    },
+    "badge": {
+      "total": "Total bloquées",
+      "expired": "Expirées",
+      "inbound": "Entrant",
+      "outbound": "Sortant"
+    },
+    "toast": {
+      "blocked": "IP {{ip}} bloquée avec succès",
+      "unblocked": "IP {{ip}} débloquée avec succès",
+      "unblockedAll": "{{count}} IP(s) débloquée(s)",
+      "blockFailed": "Échec du blocage de l'IP",
+      "unblockFailed": "Échec du déblocage de l'IP",
+      "deleted": "Règle supprimée pour {{ip}}"
+    },
+    "deleteModal": {
+      "title": "Supprimer la règle de blocage",
+      "confirm": "Supprimer la règle de blocage pour l'IP {{ip}} ? Cette action est irréversible."
+    }
+  },
+  "processMonitor": {
+    "title": "Moniteur de processus",
+    "subtitle": "Processus actifs avec usage CPU, mémoire, connexions et indicateur de menace.",
+    "searchPlaceholder": "Rechercher un processus par nom ou chemin...",
+    "empty": "Aucun processus détecté",
+    "noResults": "Aucun processus ne correspond à la recherche",
+    "refreshed": "Processus actualisés",
+    "refreshFailed": "Échec de l'actualisation des processus",
+    "columns": {
+      "pid": "PID",
+      "name": "Nom",
+      "cpu": "CPU",
+      "memory": "Mémoire",
+      "connections": "Connexions",
+      "status": "Statut",
+      "threat": "Menace",
+      "actions": "Actions"
+    },
+    "threat": {
+      "safe": "Sûr",
+      "suspicious": "Suspect",
+      "malicious": "Malveillant",
+      "unknown": "Inconnu"
+    },
+    "badge": {
+      "total": "Processus",
+      "threats": "Menaces",
+      "cpu": "CPU global",
+      "connections": "Connexions actives"
+    },
+    "toast": {
+      "refreshed": "{{count}} processus actualisés",
+      "refreshFailed": "Échec de l'actualisation des processus"
+    }
+  },
   "systemHealth": {
     "cpu": "CPU",
     "memory": "MÃ©moire",

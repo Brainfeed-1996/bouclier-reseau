@@ -1,5 +1,6 @@
 export { useNetworkData, useConnectionFilters } from './useNetworkData'
 export { useApi } from './useApi'
+export { useApiQuery } from './useApiQuery'
 export { useScrollReveal } from './useScrollReveal'
 export { useFirewall } from './useFirewall'
 export { useQuarantine } from './useQuarantine'

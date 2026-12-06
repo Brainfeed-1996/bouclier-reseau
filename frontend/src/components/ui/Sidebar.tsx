@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
+import { useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
@@ -22,6 +23,7 @@ import {
 } from 'lucide-react'
 import { useTheme } from '@/hooks'
 import { useTranslation } from '@/hooks/useTranslation'
+import { useBlockedIPs } from '@/context/AppContext'
 import { Button } from './Button'
 import { Badge } from './Badge'
 import { HelpTooltip } from './HelpTooltip'
@@ -47,17 +49,6 @@ const categoryLabels: Record<NavCategory, string> = {
   configuration: 'sidebar.categories.configuration',
 }
 
-const navItems: NavItem[] = [
-  { label: 'navigation.dashboard', path: '/', icon: <LayoutDashboard className="w-5 h-5" />, category: 'surveillance' },
-  { label: 'navigation.network', path: '/network', icon: <Activity className="w-5 h-5" />, category: 'surveillance' },
-  { label: 'navigation.interfaces', path: '/interfaces', icon: <Wifi className="w-5 h-5" />, category: 'surveillance' },
-  { label: 'navigation.firewall', path: '/firewall', icon: <Shield className="w-5 h-5" />, category: 'securite' },
-  { label: 'navigation.alerts', path: '/alerts', icon: <Bell className="w-5 h-5" />, badge: 12, badgeVariant: 'danger', category: 'securite' },
-  { label: 'navigation.quarantine', path: '/quarantine', icon: <Archive className="w-5 h-5" />, badge: 3, badgeVariant: 'warning', category: 'isolation' },
-  { label: 'navigation.reports', path: '/reports', icon: <FileText className="w-5 h-5" />, category: 'configuration' },
-  { label: 'navigation.settings', path: '/settings', icon: <Settings className="w-5 h-5" />, category: 'configuration' },
-]
-
 export function Sidebar({
   isCollapsed,
   onToggle,
@@ -73,6 +64,28 @@ export function Sidebar({
 }) {
   const location = useLocation()
   const { t } = useTranslation()
+  const { blockedIPs } = useBlockedIPs()
+
+  const navItems = useMemo(() => {
+    const base: NavItem[] = [
+      { label: 'navigation.dashboard', path: '/', icon: <LayoutDashboard className="w-5 h-5" />, category: 'surveillance' },
+      { label: 'navigation.network', path: '/network', icon: <Activity className="w-5 h-5" />, category: 'surveillance' },
+      { label: 'navigation.interfaces', path: '/interfaces', icon: <Wifi className="w-5 h-5" />, category: 'surveillance' },
+      {
+        label: 'navigation.firewall',
+        path: '/firewall',
+        icon: <Shield className="w-5 h-5" />,
+        badge: blockedIPs.length,
+        badgeVariant: blockedIPs.length > 0 ? 'danger' : 'default',
+        category: 'securite',
+      },
+      { label: 'navigation.alerts', path: '/alerts', icon: <Bell className="w-5 h-5" />, badge: 12, badgeVariant: 'danger', category: 'securite' },
+      { label: 'navigation.quarantine', path: '/quarantine', icon: <Archive className="w-5 h-5" />, badge: 3, badgeVariant: 'warning', category: 'isolation' },
+      { label: 'navigation.reports', path: '/reports', icon: <FileText className="w-5 h-5" />, category: 'configuration' },
+      { label: 'navigation.settings', path: '/settings', icon: <Settings className="w-5 h-5" />, category: 'configuration' },
+    ]
+    return base
+  }, [blockedIPs.length])
 
   return (
     <>
@@ -149,7 +162,7 @@ export function Sidebar({
                           {t(categoryLabels[categoryKey as NavCategory])}
                         </h3>
                         <div className="space-y-1">
-                          {items.map((item) => (
+                          {items.map((item: NavItem) => (
                             <NavLink key={item.path} item={item} isActive={location.pathname === item.path} />
                           ))}
                         </div>
@@ -160,7 +173,7 @@ export function Sidebar({
               )}
               {isCollapsed && (
                 <div className="space-y-1">
-                  {navItems.map((item) => (
+                  {navItems.map((item: NavItem) => (
                     <CollapsedNavLink key={item.path} item={item} isActive={location.pathname === item.path} />
                   ))}
                 </div>

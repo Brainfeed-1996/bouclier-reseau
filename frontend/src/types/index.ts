@@ -162,6 +162,34 @@ export interface BlockedIP {
   direction: 'inbound' | 'outbound'
   createdAt: Date
   ruleId: string
+  reason?: string
+  expiresAt?: Date | null
+  threatLevel?: ThreatLevel
+}
+
+export interface ProcessInfo {
+  pid: number
+  name: string
+  path: string
+  cpuUsage: number
+  memoryUsage: number
+  memoryPercent: number
+  activeConnections: number
+  threads: number
+  status: 'running' | 'sleeping' | 'zombie' | 'unknown'
+  threatLevel: ThreatLevel
+  country?: string
+  isBlocked: boolean
+}
+
+export interface ReportListItem {
+  id: string
+  title: string
+  type: ReportType
+  format: ReportFormat
+  createdAt: Date
+  size: number
+  downloadUrl?: string
 }
 
 export interface AppConfig {
@@ -246,6 +274,9 @@ export interface PaginatedResponse<T> {
 }
 
 export type TimeRange = '1h' | '6h' | '24h' | '7d' | '30d' | 'all'
+
+export type ReportType = 'network' | 'security' | 'firewall' | 'quarantine' | 'system'
+export type ReportFormat = 'pdf' | 'html' | 'json' | 'csv'
 
 export type ConnectionState = 'ESTABLISHED' | 'LISTENING' | 'SYN_SENT' | 'SYN_RECV' | 'FIN_WAIT' | 'TIME_WAIT' | 'CLOSE_WAIT' | 'CLOSED' | 'UNKNOWN'
 

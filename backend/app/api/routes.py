@@ -5,6 +5,8 @@ from __future__ import annotations
 import hashlib
 import os
 import time
+import uuid
+from datetime import datetime
 from pathlib import Path
 
 import asyncio
@@ -18,7 +20,7 @@ import psutil
 from app.core.config import get_settings
 from app.models.alert import Alert
 from app.models.app_config import AppConfig
-from app.models.blocked_ip import AutoBlockRequest, AutoBlockResponse, BlockedIP
+from app.models.blocked_ip import AutoBlockRequest, AutoBlockResponse, BlockedIP, UnblockIPRequest, UnblockIPResponse
 from app.models.firewall_rule import FirewallRule
 from app.models.network_connection import NetworkConnection
 from app.models.quarantine_item import QuarantineItem
@@ -446,6 +448,71 @@ async def system_health() -> dict:
     }
 
 
+@router.get("/system/processes")
+async def get_system_processes() -> dict:
+    """Return list of processes with network consumption."""
+    processes = []
+    for proc in psutil.process_iter(["pid", "name", "cpu_percent", "memory_percent", "exe", "username"]):
+        try:
+            info = proc.info
+            # Get network connections for this process
+            connections = []
+            try:
+                for conn in proc.connections(kind="inet"):
+                    connections.append({
+                        "local_addr": conn.laddr.ip if conn.laddr else None,
+                        "local_port": conn.laddr.port if conn.laddr else None,
+                        "remote_addr": conn.raddr.ip if conn.raddr else None,
+                        "remote_port": conn.raddr.port if conn.raddr else None,
+                        "status": conn.status,
+                    })
+            except (psutil.AccessDenied, psutil.NoSuchProcess):
+                pass
+
+            processes.append({
+                "pid": info.get("pid"),
+                "name": info.get("name"),
+                "cpu_percent": info.get("cpu_percent", 0),
+                "memory_percent": info.get("memory_percent", 0),
+                "exe": info.get("exe"),
+                "username": info.get("username"),
+                "connection_count": len(connections),
+                "connections": connections,
+            })
+        except (psutil.NoSuchProcess, psutil.AccessDenied):
+            continue
+
+    # Sort by CPU usage descending
+    processes.sort(key=lambda p: p.get("cpu_percent", 0), reverse=True)
+
+    return {"processes": processes}
+
+
+@router.get("/system/dns-cache")
+async def get_dns_cache() -> dict:
+    """Return current DNS cache from the network monitor."""
+    monitor = get_monitor()
+    cache_entries = []
+
+    for ip, (hostname, expiry) in monitor._dns_cache.items():
+        import time
+        ttl_remaining = max(0, int(expiry - time.monotonic()))
+        cache_entries.append({
+            "ip": ip,
+            "hostname": hostname,
+            "ttl_seconds": ttl_remaining,
+            "expired": ttl_remaining == 0,
+        })
+
+    # Sort by IP
+    cache_entries.sort(key=lambda x: x["ip"])
+
+    return {
+        "entries": cache_entries,
+        "total": len(cache_entries),
+    }
+
+
 # ---------------------------------------------------------------------------
 # Firewall: Auto-block threats & Block list
 # ---------------------------------------------------------------------------
@@ -481,12 +548,14 @@ async def auto_block_threats(payload: AutoBlockRequest) -> AutoBlockResponse:
         if payload.dry_run:
             blocked_ips.append(
                 BlockedIP(
-                    ip=conn.remote_addr,
+                    ip_address=conn.remote_addr,
                     direction=direction,
                     rule_id="dry-run",
                     reason=f"Threat level: {conn.threat_level}",
                     threat_level=conn.threat_level,
                     process_name=conn.process_name,
+                    source="auto",
+                    is_active=True,
                 )
             )
             continue
@@ -500,12 +569,15 @@ async def auto_block_threats(payload: AutoBlockRequest) -> AutoBlockResponse:
             created = await firewall.create_rule(rule)
             blocked_ips.append(
                 BlockedIP(
-                    ip=conn.remote_addr,
+                    ip_address=conn.remote_addr,
                     direction=direction,
                     rule_id=created.id,
                     reason=f"Threat level: {conn.threat_level}",
                     threat_level=conn.threat_level,
                     process_name=conn.process_name,
+                    source="auto",
+                    is_active=True,
+                    blocked_at=created.created_at,
                 )
             )
         except Exception as exc:
@@ -531,18 +603,39 @@ async def get_block_list() -> list[BlockedIP]:
             blocked_ips.append(
                 BlockedIP(
                     id=rule.id,
-                    ip=ip,
+                    ip_address=ip,
                     direction=rule.direction,
                     rule_id=rule.id,
-                    created_at=rule.created_at,
+                    blocked_at=rule.created_at,
+                    is_active=rule.enabled,
+                    source="manual",
                 )
             )
 
     return blocked_ips
 
 
+@router.delete("/firewall/block-list/{ip}", response_model=UnblockIPResponse)
+async def unblock_ip_from_list(ip: str) -> UnblockIPResponse:
+    """Unblock an IP by removing its firewall rule."""
+    from app.utils.helpers import is_valid_ip
+
+    if not is_valid_ip(ip):
+        raise HTTPException(status_code=400, detail="Invalid IP")
+
+    firewall = get_firewall_manager()
+
+    # Find and delete the rule
+    for rule in firewall.list_rules():
+        if rule.name == f"Block IP {ip}":
+            await firewall.delete_rule(rule.id)
+            return UnblockIPResponse(unblocked=True, ip=ip, message=f"IP {ip} unblocked successfully")
+
+    raise HTTPException(status_code=404, detail=f"No block rule found for IP {ip}")
+
+
 # ---------------------------------------------------------------------------
-# Reports: Generate & Export
+# Reports: Generate, List, Get
 # ---------------------------------------------------------------------------
 _REPORTS_DB: dict[str, GeneratedReport] = {}
 
@@ -864,7 +957,15 @@ async def generate_report(payload: ReportGenerateRequest) -> ReportGenerateRespo
     json_data = snapshot.model_dump_json()
     size = len(json_data.encode("utf-8"))
 
-    report = GeneratedReport(snapshot=snapshot, size=size)
+    report = GeneratedReport(
+        id=uuid.uuid4().hex,
+        title=payload.config.title,
+        type=payload.config.type,
+        format=payload.config.format,
+        generated_at=datetime.utcnow(),
+        data={"snapshot": snapshot.model_dump(mode="json")},
+        size=size,
+    )
     _REPORTS_DB[report.id] = report
 
     # Generate download URL
@@ -907,6 +1008,21 @@ async def export_report(report_id: str, format: str = "json") -> dict:
         return HTMLResponse(content=html, media_type="text/html")
 
     raise HTTPException(status_code=400, detail=f"Unsupported format: {format}")
+
+
+@router.get("/reports", response_model=list[GeneratedReport])
+async def list_reports() -> list[GeneratedReport]:
+    """List all generated reports."""
+    return list(_REPORTS_DB.values())
+
+
+@router.get("/reports/{report_id}", response_model=GeneratedReport)
+async def get_report(report_id: str) -> GeneratedReport:
+    """Get a specific generated report by ID."""
+    report = _REPORTS_DB.get(report_id)
+    if not report:
+        raise HTTPException(status_code=404, detail="Report not found")
+    return report
 
 
 def _snapshot_to_html(snapshot: ReportSnapshot) -> str:

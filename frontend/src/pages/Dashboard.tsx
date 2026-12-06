@@ -31,7 +31,7 @@ import { AnimatedCounter } from '@/components/ui/AnimatedCounter'
 import { Reveal } from '@/components/ui/Reveal'
 import { Tooltip } from '@/components/ui/Tooltip'
 import { Modal } from '@/components/ui/Modal'
-import { useConnections, useAlerts, useQuarantine, useStats, useConfig, useApp, convertBackendConnection } from '@/context/AppContext'
+import { useConnections, useAlerts, useQuarantine, useStats, useConfig, useApp, useBlockedIPs, convertBackendConnection } from '@/context/AppContext'
 import { useWebSocket } from '@/context/WebSocketContext'
 import { useTheme } from '@/context/ThemeContext'
 import { useNetworkData, useFirewallAdvanced } from '@/hooks'
@@ -419,15 +419,13 @@ function StatCard({
 /* ------------------------------------------------------------------ */
 
 function BandwidthChartPanel({ height = 320 }: { height?: number }) {
-  const { getBandwidthHistory, fetchBandwidthHistory } = useNetworkData()
-  const { stats } = useStats()
+  const { getBandwidthHistory, fetchBandwidthHistory, isFetchingBandwidth } = useNetworkData()
   const { t } = useTranslation()
   const [history, setHistory] = useState<{ time: number; up: number; down: number }[]>([])
-  const [isLoading, setIsLoading] = useState(true)
+  const [isLoading, setIsLoading] = useState(!isFetchingBandwidth)
 
   useEffect(() => {
     const loadHistory = async () => {
-      setIsLoading(true)
       const data = await fetchBandwidthHistory(3600000)
       setHistory(data)
       setIsLoading(false)
@@ -436,6 +434,11 @@ function BandwidthChartPanel({ height = 320 }: { height?: number }) {
     const interval = setInterval(loadHistory, 30000)
     return () => clearInterval(interval)
   }, [fetchBandwidthHistory])
+
+  // React to network data changes from WebSocket / context updates
+  useEffect(() => {
+    setIsLoading(false)
+  }, [isFetchingBandwidth])
 
   const chartData = useMemo(
     () =>
@@ -1144,6 +1147,7 @@ export default function Dashboard() {
   const { items: quarantineItems } = useQuarantine()
   const { getBandwidthHistory } = useNetworkData()
   const { blockList } = useFirewallAdvanced()
+  const { blockedIPs } = useBlockedIPs()
   const { t } = useTranslation()
 
   const [selectedCard, setSelectedCard] = useState<string | null>(null)
@@ -1178,19 +1182,7 @@ export default function Dashboard() {
     })
   }, [fetchData])
 
-  // Auto-refresh interval (user-selectable, default 5000ms)
-  useEffect(() => {
-    const id = setInterval(() => {
-      // Use a silent fetch that doesn't trigger loading state
-      fetch('/api/connections').then(r => r.json()).then((data: any[]) => {
-        dispatch({ type: 'SET_CONNECTIONS', payload: data.map(convertBackendConnection) })
-      }).catch(() => {})
-      fetch('/api/stats').then(r => r.json()).then(data => {
-        dispatch({ type: 'SET_STATS', payload: data })
-      }).catch(() => {})
-    }, refreshMs)
-    return () => clearInterval(id)
-  }, [refreshMs, dispatch])
+  // Polling handled by AppContext / useNetworkData via React Query
 
   const sparklineData = useMemo(
     () => bandwidthHistory.map((p) => p.up + p.down),
@@ -1297,17 +1289,28 @@ export default function Dashboard() {
             helpKey="dashboard.stats.quarantinedItems"
             onClick={() => setSelectedCard('quarantine')}
           />
-          <StatCard
-            title={t('dashboard.stats.activeBlocks')}
-            value={activeBlocks}
-            formatter={formatNumber}
-            icon={<ShieldAlert className="w-5 h-5 text-shield-purple-400" />}
-            accent="from-shield-purple-500/20"
-            hint={t('dashboard.stats.blocked')}
-            trend={{ label: t('dashboard.stats.activeBlocksDesc'), up: activeBlocks === 0 }}
-            helpKey="dashboard.stats.activeBlocks"
-            onClick={() => setSelectedCard('activeBlocks')}
-          />
+          <div className="relative">
+            <StatCard
+              title={t('dashboard.stats.activeBlocks')}
+              value={activeBlocks}
+              formatter={formatNumber}
+              icon={<ShieldAlert className="w-5 h-5 text-shield-purple-400" />}
+              accent="from-shield-purple-500/20"
+              hint={t('dashboard.stats.blocked')}
+              trend={{ label: t('dashboard.stats.activeBlocksDesc'), up: activeBlocks === 0 }}
+              helpKey="dashboard.stats.activeBlocks"
+              onClick={() => setSelectedCard('activeBlocks')}
+            />
+            <Badge
+              variant="danger"
+              size="sm"
+              className="absolute -right-2 -top-2 z-10"
+              dot
+              pulse
+            >
+              {blockedIPs.length}
+            </Badge>
+          </div>
         </motion.div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
