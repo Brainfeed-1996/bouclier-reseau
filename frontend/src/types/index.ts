@@ -442,3 +442,137 @@ export interface ScanFileResponse {
   threat: boolean
   size: number
 }
+
+// --- New backend DTOs for advanced security features ------------------------ //
+
+export interface BlockedIPBackend {
+  id: string
+  ip: string
+  direction: 'inbound' | 'outbound'
+  rule_id: string
+  created_at: string
+  reason?: string
+  threat_level?: string
+  process_name?: string
+}
+
+export interface AutoBlockThreatsRequest {
+  threat_levels?: string[]
+  direction?: 'inbound' | 'outbound'
+  dry_run?: boolean
+}
+
+export interface AutoBlockThreatsResponse {
+  blocked_count: number
+  blocked_ips: BlockedIPBackend[]
+  errors: string[]
+}
+
+export interface BlockListResponse {
+  items: BlockedIPBackend[]
+}
+
+export interface ReportSummaryStat {
+  label: string
+  value: number
+  format: 'number' | 'bytes' | 'percent'
+}
+
+export interface ChartDatum {
+  name: string
+  value: number
+  color?: string
+}
+
+export interface ProcessDatum {
+  name: string
+  connections: number
+  bandwidth: number
+}
+
+export interface TimelineDatum {
+  time: string
+  critical: number
+  warning: number
+  info: number
+}
+
+export interface ReportCharts {
+  alerts_by_severity: ChartDatum[]
+  alerts_timeline: TimelineDatum[]
+  connections_by_protocol: ChartDatum[]
+  top_processes: ProcessDatum[]
+  firewall_by_action: ChartDatum[]
+  firewall_hits: { name: string; hits: number }[]
+  quarantine_by_severity: ChartDatum[]
+  quarantine_timeline: TimelineDatum[]
+  system_metrics: ChartDatum[]
+}
+
+export interface ReportTables {
+  connections: Array<{ id: string; process: string; protocol: string; local: string; remote: string; state: string; threat: string }>
+  rules: Array<{ id: string; name: string; action: string; direction: string; enabled: boolean; hits: number }>
+  quarantine: Array<{ id: string; file: string; threat: string; severity: string; size: number; detected: string }>
+  alerts: Array<{ id: string; title: string; severity: string; type: string; time: string }>
+  interfaces: Array<{ name: string; ip: string; mac: string; speed: number; is_up: boolean }>
+}
+
+export interface ReportSnapshot {
+  type: 'network' | 'security' | 'firewall' | 'quarantine' | 'system'
+  title: string
+  template: 'executive' | 'technical' | 'compliance' | 'custom'
+  format: 'pdf' | 'html' | 'json' | 'csv'
+  generated_at: string
+  date_range: { from: string; to: string }
+  sections: string[]
+  summary: ReportSummaryStat[]
+  charts: ReportCharts
+  tables: ReportTables
+}
+
+export interface GeneratedReport {
+  id: string
+  snapshot: ReportSnapshot
+  created_at: string
+  size: number
+}
+
+export interface ReportConfig {
+  type: 'network' | 'security' | 'firewall' | 'quarantine' | 'system'
+  template?: 'executive' | 'technical' | 'compliance' | 'custom'
+  format?: 'pdf' | 'html' | 'json' | 'csv'
+  title: string
+  date_range: { from: string; to: string }
+  sections?: string[]
+  schedule?: { enabled: boolean; frequency: 'daily' | 'weekly' | 'monthly'; time: string }
+}
+
+export interface ReportGenerateRequest {
+  config: ReportConfig
+}
+
+export interface ReportGenerateResponse {
+  report: GeneratedReport
+  download_url?: string
+}
+
+export interface ReportExportRequest {
+  report_id: string
+  format: 'pdf' | 'html' | 'json' | 'csv'
+}
+
+export interface SettingsExportResponse {
+  version: string
+  exported_at: string
+  config: Record<string, unknown>
+}
+
+export interface SettingsImportRequest {
+  config: Record<string, unknown>
+  merge?: boolean
+}
+
+export interface SettingsImportResponse {
+  status: string
+  applied: string[]
+}

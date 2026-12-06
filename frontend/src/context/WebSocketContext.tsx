@@ -16,6 +16,7 @@ import type {
 } from '@/types'
 import { useApp, convertBackendSystemStats } from './AppContext'
 import { useConfig } from './AppContext'
+import toast from 'react-hot-toast'
 
 interface WebSocketContextType {
   isConnected: boolean
@@ -220,6 +221,24 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
           if (voiceEnabledRef.current && voiceAnnounceRef.current && convertedAlert.severity === 'critical') {
             speakAlert(convertedAlert)
           }
+        }
+        break
+      case 'quarantine':
+        if (message.quarantine) {
+          const convertedItem = convertBackendQuarantineItem(message.quarantine as BackendQuarantineItem)
+          dispatch({ type: 'ADD_QUARANTINE_ITEM', payload: convertedItem })
+          toast(`🛡️ ${convertedItem.threatName}`, {
+            duration: 6000,
+            icon: '🦠',
+            style: {
+              background: 'rgba(127, 29, 29, 0.95)',
+              border: '1px solid rgba(239, 68, 68, 0.5)',
+              color: '#fff',
+              backdropFilter: 'blur(20px)',
+              borderRadius: '1rem',
+              padding: '1rem',
+            },
+          })
         }
         break
       case 'ping':

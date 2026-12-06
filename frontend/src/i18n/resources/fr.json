@@ -144,15 +144,16 @@
     },
     "stats": {
       "totalConnections": "Connexions totales",
-      "bandwidthInOut": "Bande passante Entr√©e / Sortie",
+      "bandwidthInOut": "Bande passante EntrÈe / Sortie",
       "activeAlerts": "Alertes actives",
-      "quarantinedItems": "√âl√©ments en quarantaine",
+      "quarantinedItems": "…lÈments en quarantaine",
       "active": "actifs",
-      "blocked": "bloqu√©s",
+      "blocked": "bloquÈs",
       "critical": "critiques",
       "warnings": "avertissements",
-      "locked": "verrouill√©s",
-      "threatsIsolated": "Menaces isol√©es"
+      "locked": "verrouillÈs",
+      "threatsIsolated": "Menaces isolÈes",
+      "activeBlocks": "Blocages actifs"
     },
     "bandwidth": {
       "title": "Utilisation de la bande passante",
@@ -632,13 +633,14 @@
   "firewall": {
     "header": {
       "title": "Gestionnaire de pare-feu",
-      "subtitle": "G√©rer les r√®gles entrantes/sortantes, acc√®s programmes, profils et conflits de r√®gles.",
+      "subtitle": "GÈrer les rËgles entrantes/sortantes, accËs programmes, profils et conflits de rËgles.",
       "live": "En direct",
       "offline": "Hors ligne",
-      "liveTooltip": "Mises √† jour temps r√©el actives",
-      "offlineTooltip": "WebSocket d√©connect√© ‚Äî mises √† jour temps r√©el indisponibles",
+      "liveTooltip": "Mises ‡ jour temps rÈel actives",
+      "offlineTooltip": "WebSocket dÈconnectÈ ó mises ‡ jour temps rÈel indisponibles",
       "refresh": "Actualiser",
-      "newRule": "Nouvelle r√®gle"
+      "newRule": "Nouvelle rËgle",
+      "autoBlockThreats": "Auto-bloquer les menaces"
     },
     "stats": {
       "title": "Statistiques pare-feu",
@@ -917,6 +919,19 @@
       "deleteConfirm": "√ätes-vous s√ªr de vouloir supprimer la r√®gle \"{{name}}\" ? Cette action est irr√©versible.",
       "cancel": "Annuler",
       "delete": "Supprimer"
+    },
+    "autoBlock": {
+      "title": "Blocage automatique des menaces",
+      "description": "Cette action va analyser toutes les connexions r√©seau actuelles et cr√©er des r√®gles de pare-feu pour bloquer les adresses IP distantes associ√©es aux connexions d√©tect√©es comme malveillantes ou suspectes. Les r√®gles seront cr√©√©es pour le trafic entrant (inbound).",
+      "threatLevels": "Niveaux de menace",
+      "direction": "Direction",
+      "dryRun": "Simulation (dry-run)",
+      "dryRunDesc": "Aucune r√®gle ne sera cr√©√©e, seulement la liste des IPs qui le seraient",
+      "lastResult": "Dernier r√©sultat",
+      "blockedCount": "{{count}} IP(s) bloqu√©e(s)",
+      "errors": "{{count}} erreur(s)",
+      "confirm": "Confirmer et bloquer",
+      "failed": "√?chec du blocage automatique"
     }
   },
   "quarantine": {
@@ -1508,15 +1523,17 @@
       "delete": "Supprimer"
     },
     "toasts": {
-      "previewRefreshed": "Aper√ßu actualis√©",
+      "previewRefreshed": "AperÁu actualisÈ",
       "titleRequired": "Veuillez fournir un titre de rapport",
-      "sectionRequired": "S√©lectionnez au moins une section",
-      "generatedWithSchedule": "Rapport g√©n√©r√© et planification sauvegard√©e",
-      "generated": "Rapport g√©n√©r√©",
-      "downloaded": "Rapport {{format}} t√©l√©charg√©",
-      "printDialog": "Ouverture de la bo√Æte de dialogue d'impression ‚Äî choisir \"Enregistrer sous PDF\"",
-      "deleted": "Rapport supprim√©",
-      "scheduleRemoved": "Planification supprim√©e"
+      "sectionRequired": "SÈlectionnez au moins une section",
+      "generatedWithSchedule": "Rapport gÈnÈrÈ et planification sauvegardÈe",
+      "generated": "Rapport gÈnÈrÈ",
+      "downloaded": "Rapport {{format}} tÈlÈchargÈ",
+      "printDialog": "Ouverture de la boÓte de dialogue d'impression ó choisir \"Enregistrer sous PDF\"",
+      "deleted": "Rapport supprimÈ",
+      "scheduleRemoved": "Planification supprimÈe",
+      "generateFailed": "…chec de la gÈnÈration du rapport",
+      "exportFailed": "…chec de l'export du rapport"
     }
   },
   "settings": {
@@ -1670,6 +1687,12 @@
     "bottomBar": {
       "save": "Enregistrer",
       "unsavedChanges": "Modifications non enregistr√©es"
+    },
+    "toasts": {
+      "exported": "Configuration export√©e",
+      "exportFailed": "√?chec de l'export de la configuration",
+      "imported": "{{count}} param√®tre(s) import√©(s)",
+      "importFailed": "√?chec de l'import de la configuration"
     }
   },
   "errorBoundary": {
@@ -1700,9 +1723,13 @@
   },
   "toast": {
     "persistent": "Notification persistante",
-    "soundEnabled": "Sons de notification activ√©s",
-    "soundDisabled": "Sons de notification d√©sactiv√©s",
-    "volume": "Volume des notifications"
+    "soundEnabled": "Sons de notification activÈs",
+    "soundDisabled": "Sons de notification dÈsactivÈs",
+    "volume": "Volume des notifications",
+    "desktopNotificationEnabled": "Notifications bureau activÈes",
+    "desktopNotificationDisabled": "Notifications bureau dÈsactivÈes",
+    "desktopNotificationDenied": "Permission de notification refusÈe",
+    "criticalAlert": "Alerte critique : {{message}}"
   },
   "emptyState": {
     "default": {

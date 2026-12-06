@@ -8,6 +8,8 @@ import { Reveal } from '@/components/ui/Reveal'
 import { HelpTooltip } from '@/components/ui/HelpTooltip'
 import { useTheme } from '@/context/ThemeContext'
 import { useConfig } from '@/context/AppContext'
+import { useSettingsAdvanced } from '@/hooks/useAdvanced'
+import { useNotifications } from '@/hooks/useNotifications'
 import { useTranslation } from '@/hooks/useTranslation'
 import type { AppConfig } from '@/types'
 
@@ -42,6 +44,8 @@ const DEFAULT_CONFIG: AppConfig = {
 export default function Settings() {
   const { theme, setTheme } = useTheme()
   const { config, updateConfig, setConfig } = useConfig()
+  const { exportSettings, importSettings, exporting, importing } = useSettingsAdvanced()
+  const { prefs, setNotificationPrefs, requestDesktopPermission } = useNotifications()
   const { t } = useTranslation()
   const [tab, setTab] = useState<TabId>('general')
   const [dirty, setDirty] = useState(false)
@@ -72,31 +76,14 @@ export default function Settings() {
     setDirty(true)
   }
 
-  const exportConfig = () => {
-    const json = JSON.stringify(config ?? DEFAULT_CONFIG, null, 2)
-    const blob = new Blob([json], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = 'bouclier-reseau-config.json'
-    a.click()
-    URL.revokeObjectURL(url)
+  const handleExportConfig = () => {
+    exportSettings()
   }
 
-  const importConfig = (e: ChangeEvent<HTMLInputElement>) => {
+  const handleImportConfig = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
-    const reader = new FileReader()
-    reader.onload = (ev) => {
-      try {
-        const parsed = JSON.parse(ev.target?.result as string)
-        setConfig(parsed as AppConfig)
-        setDirty(true)
-      } catch {
-        // invalid config file
-      }
-    }
-    reader.readAsText(file)
+    importSettings(file, true)
     e.target.value = ''
   }
 
@@ -217,6 +204,55 @@ export default function Settings() {
                     <select value={cfg.general.language} onChange={(e) => patch('general', { language: e.target.value })} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white">
                       {LANGS.map((l) => <option key={l} value={l}>{t(`settings.general.languages.${l}`)}</option>)}
                     </select>
+                  </div>
+
+                  <div className="pt-4 border-t border-white/10">
+                    <h3 className="text-sm font-semibold text-white mb-3 flex items-center gap-2">
+                      <Bell className="w-4 h-4 text-shield-blue-400" /> {t('settings.general.notificationsTitle')}
+                    </h3>
+                    <Tooltip title={t('settings.general.desktopNotifications')} description={t('settings.general.desktopNotificationsDesc')}>
+                      <Switch
+                        label={t('settings.general.desktopNotifications')}
+                        description={t('settings.general.desktopNotificationsDesc')}
+                        checked={prefs.desktopEnabled}
+                        onChange={async (e) => {
+                          if (e.target.checked) {
+                            const granted = await requestDesktopPermission()
+                            if (!granted) return
+                          }
+                          setNotificationPrefs({ desktopEnabled: e.target.checked })
+                        }}
+                      />
+                    </Tooltip>
+                    <Tooltip title={t('settings.general.soundNotifications')} description={t('settings.general.soundNotificationsDesc')}>
+                      <Switch
+                        label={t('settings.general.soundNotifications')}
+                        description={t('settings.general.soundNotificationsDesc')}
+                        checked={prefs.soundEnabled}
+                        onChange={(e) => setNotificationPrefs({ soundEnabled: e.target.checked })}
+                      />
+                    </Tooltip>
+                    <Tooltip title={t('settings.general.autoAcknowledge')} description={t('settings.general.autoAcknowledgeDesc')}>
+                      <Switch
+                        label={t('settings.general.autoAcknowledge')}
+                        description={t('settings.general.autoAcknowledgeDesc')}
+                        checked={prefs.autoAcknowledge}
+                        onChange={(e) => setNotificationPrefs({ autoAcknowledge: e.target.checked })}
+                      />
+                    </Tooltip>
+                    <div className="flex items-center gap-2">
+                      <label className="text-sm text-gray-300 w-32">{t('settings.general.autoAcknowledgeDelay')}</label>
+                      <input
+                        type="number"
+                        min={5}
+                        max={300}
+                        value={prefs.autoAcknowledgeDelay}
+                        onChange={(e) => setNotificationPrefs({ autoAcknowledgeDelay: Math.max(5, Math.min(300, +e.target.value || 5)) })}
+                        className="w-20 bg-white/5 border border-white/10 rounded p-2 text-white"
+                        disabled={!prefs.autoAcknowledge}
+                      />
+                      <span className="text-xs text-gray-400">{t('settings.general.seconds')}</span>
+                    </div>
                   </div>
                 </>
               )}
@@ -523,10 +559,10 @@ export default function Settings() {
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                       <Tooltip title="Exporter la configuration" description="Enregistre tous vos réglages dans un fichier pour les sauvegarder ou les transférer sur un autre poste.">
-                        <button onClick={exportConfig} className="flex items-center gap-2 px-4 py-2 bg-white/10 rounded text-white"><Download className="w-4 h-4" /> {t('settings.advanced.exportConfig')}</button>
+                        <button onClick={handleExportConfig} disabled={exporting} className="flex items-center gap-2 px-4 py-2 bg-white/10 rounded text-white"><Download className="w-4 h-4" /> {exporting ? t('settings.advanced.exporting') : t('settings.advanced.exportConfig')}</button>
                       </Tooltip>
                       <Tooltip title="Importer la configuration" description="Charge un fichier de configuration précédemment exporté, remplaçant les réglages actuels.">
-                        <button onClick={() => fileInputRef.current?.click()} className="flex items-center gap-2 px-4 py-2 bg-white/10 rounded text-white"><Upload className="w-4 h-4" /> {t('settings.advanced.importConfig')}</button>
+                        <button onClick={() => fileInputRef.current?.click()} disabled={importing} className="flex items-center gap-2 px-4 py-2 bg-white/10 rounded text-white"><Upload className="w-4 h-4" /> {importing ? t('settings.advanced.importing') : t('settings.advanced.importConfig')}</button>
                       </Tooltip>
                       <Tooltip title="Vider les caches" description="Supprime les données en cache et le stockage local de l'application.">
                         <button onClick={clearCaches} className="flex items-center gap-2 px-4 py-2 bg-white/10 rounded text-white"><Trash2 className="w-4 h-4" /> Clear caches</button>
@@ -535,7 +571,7 @@ export default function Settings() {
                         <button onClick={resetDefaults} className="flex items-center gap-2 px-4 py-2 bg-red-500/20 text-red-400 rounded"><RotateCcw className="w-4 h-4" /> {t('settings.advanced.resetDefaults')}</button>
                       </Tooltip>
                     </div>
-                    <input type="file" accept=".json" hidden onChange={importConfig} />
+                    <input type="file" accept=".json" hidden onChange={handleImportConfig} />
                   </div>
                 </>
               )}

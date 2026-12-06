@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Sidebar, Navbar, CustomCursor, ShortcutsHelp } from '@/components/ui'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { useTranslation } from '@/hooks/useTranslation'
+import { useNotifications } from '@/hooks/useNotifications'
 import {
   Dashboard,
   Network,
@@ -28,6 +29,13 @@ function Layout() {
   const [shortcutsHelpOpen, setShortcutsHelpOpen] = useState(false)
   const reduce = useReducedMotion()
   const { t } = useTranslation()
+  const { requestDesktopPermission } = useNotifications()
+
+  useEffect(() => {
+    if (Notification.permission === 'default') {
+      requestDesktopPermission()
+    }
+  }, [requestDesktopPermission])
 
   useEffect(() => {
     const onResize = () => setIsMobile(window.innerWidth < 768)

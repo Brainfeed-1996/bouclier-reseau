@@ -18,16 +18,26 @@ import psutil
 from app.core.config import get_settings
 from app.models.alert import Alert
 from app.models.app_config import AppConfig
+from app.models.blocked_ip import AutoBlockRequest, AutoBlockResponse, BlockedIP
 from app.models.firewall_rule import FirewallRule
 from app.models.network_connection import NetworkConnection
 from app.models.quarantine_item import QuarantineItem
+from app.models.report import (
+    GeneratedReport,
+    ReportConfig,
+    ReportGenerateRequest,
+    ReportGenerateResponse,
+    ReportSnapshot,
+    SettingsExportResponse,
+    SettingsImportRequest,
+)
 from app.models.system_stats import SystemStats
 from app.services.firewall_manager import get_firewall_manager
 from app.services.logger_service import get_logger_service
 from app.services.network_monitor import get_monitor
 from app.services.quarantine_manager import get_quarantine_manager
 from app.services.voice_alerts import get_voice_service
-from app.utils.helpers import file_sha256, merge_dicts
+from app.utils.helpers import atomic_write_json, file_sha256, merge_dicts, read_json
 
 router = APIRouter()
 _log = get_logger_service().get_logger("api")
@@ -434,3 +444,704 @@ async def system_health() -> dict:
         "disk": {"total": disk.total, "used": disk.used, "percent": disk.percent},
         "uptime_seconds": uptime,
     }
+
+
+# ---------------------------------------------------------------------------
+# Firewall: Auto-block threats & Block list
+# ---------------------------------------------------------------------------
+@router.post("/firewall/auto-block-threats", response_model=AutoBlockResponse)
+async def auto_block_threats(payload: AutoBlockRequest) -> AutoBlockResponse:
+    """Automatically create firewall rules to block all detected malicious IPs."""
+    monitor = get_monitor()
+    firewall = get_firewall_manager()
+    connections = monitor.get_connections()
+
+    blocked_ips: list[BlockedIP] = []
+    errors: list[str] = []
+
+    threat_levels = set(payload.threat_levels)
+    direction = payload.direction
+
+    for conn in connections:
+        if conn.threat_level not in threat_levels:
+            continue
+        if conn.remote_addr in ("0.0.0.0", "::", ""):
+            continue
+
+        # Check if already blocked
+        already_blocked = False
+        for rule in firewall.list_rules():
+            if rule.name == f"Block IP {conn.remote_addr}":
+                already_blocked = True
+                break
+
+        if already_blocked:
+            continue
+
+        if payload.dry_run:
+            blocked_ips.append(
+                BlockedIP(
+                    ip=conn.remote_addr,
+                    direction=direction,
+                    rule_id="dry-run",
+                    reason=f"Threat level: {conn.threat_level}",
+                    threat_level=conn.threat_level,
+                    process_name=conn.process_name,
+                )
+            )
+            continue
+
+        try:
+            rule = FirewallRule(
+                name=f"Block IP {conn.remote_addr}",
+                action="block",
+                direction=direction,
+            )
+            created = await firewall.create_rule(rule)
+            blocked_ips.append(
+                BlockedIP(
+                    ip=conn.remote_addr,
+                    direction=direction,
+                    rule_id=created.id,
+                    reason=f"Threat level: {conn.threat_level}",
+                    threat_level=conn.threat_level,
+                    process_name=conn.process_name,
+                )
+            )
+        except Exception as exc:
+            _log.error("failed to block IP %s: %s", conn.remote_addr, exc)
+            errors.append(f"{conn.remote_addr}: {exc}")
+
+    return AutoBlockResponse(
+        blocked_count=len(blocked_ips),
+        blocked_ips=blocked_ips,
+        errors=errors,
+    )
+
+
+@router.get("/firewall/block-list", response_model=list[BlockedIP])
+async def get_block_list() -> list[BlockedIP]:
+    """Return the list of currently blocked IPs (firewall rules created by Bouclier)."""
+    firewall = get_firewall_manager()
+    blocked_ips: list[BlockedIP] = []
+
+    for rule in firewall.list_rules():
+        if rule.name.startswith("Block IP "):
+            ip = rule.name.replace("Block IP ", "")
+            blocked_ips.append(
+                BlockedIP(
+                    id=rule.id,
+                    ip=ip,
+                    direction=rule.direction,
+                    rule_id=rule.id,
+                    created_at=rule.created_at,
+                )
+            )
+
+    return blocked_ips
+
+
+# ---------------------------------------------------------------------------
+# Reports: Generate & Export
+# ---------------------------------------------------------------------------
+_REPORTS_DB: dict[str, GeneratedReport] = {}
+
+
+def _build_report_snapshot(config: ReportConfig) -> ReportSnapshot:
+    """Build a report snapshot from current system data."""
+    monitor = get_monitor()
+    firewall = get_firewall_manager()
+    quarantine = get_quarantine_manager()
+
+    connections = monitor.get_connections()
+    alerts_list = list(_ALERTS)
+    rules = firewall.list_rules()
+    quarantine_items = quarantine.list_items()
+    stats = monitor.get_recent_stats()
+
+    # Date range filtering
+    from datetime import datetime
+
+    from_ms = 0
+    to_ms = int(datetime.utcnow().timestamp() * 1000)
+    if config.date_range.get("from"):
+        try:
+            from_ms = int(datetime.fromisoformat(config.date_range["from"]).timestamp() * 1000)
+        except Exception:
+            pass
+    if config.date_range.get("to"):
+        try:
+            to_ms = int(datetime.fromisoformat(config.date_range["to"]).timestamp() * 1000)
+        except Exception:
+            pass
+
+    def in_range(ts: datetime) -> bool:
+        ms = int(ts.timestamp() * 1000)
+        return from_ms <= ms <= to_ms
+
+    filtered_connections = [c for c in connections if in_range(c.last_activity)]
+    filtered_alerts = [a for a in alerts_list if in_range(a.timestamp)]
+    filtered_quarantine = [q for q in quarantine_items if in_range(q.quarantined_at or q.timestamp)]
+
+    # Determine sections to include
+    sections = config.sections or _default_sections(config.type)
+
+    # Summary stats
+    summary = _build_summary(config.type, filtered_connections, filtered_alerts, rules, filtered_quarantine, stats)
+
+    # Charts
+    charts = _build_charts(filtered_connections, filtered_alerts, rules, filtered_quarantine, stats)
+
+    # Tables
+    tables = _build_tables(filtered_connections, filtered_alerts, rules, filtered_quarantine, stats)
+
+    return ReportSnapshot(
+        type=config.type,
+        title=config.title,
+        template=config.template,
+        format=config.format,
+        date_range=config.date_range,
+        sections=sections,
+        summary=summary,
+        charts=charts,
+        tables=tables,
+    )
+
+
+def _default_sections(report_type: str) -> list[str]:
+    defaults = {
+        "network": ["connectionsProtocol", "topProcesses", "connectionsTable"],
+        "security": ["alertsSeverity", "alertsTimeline", "alertsTable"],
+        "firewall": ["firewallActions", "firewallHits", "rulesTable"],
+        "quarantine": ["quarantineSeverity", "quarantineTimeline", "quarantineTable"],
+        "system": ["systemMetrics", "systemInterfaces"],
+    }
+    return defaults.get(report_type, [])
+
+
+def _build_summary(
+    report_type: str,
+    connections: list,
+    alerts: list,
+    rules: list,
+    quarantine: list,
+    stats,
+) -> list:
+    from app.models.report import ReportSummaryStat
+
+    summary = []
+    if report_type == "network":
+        summary = [
+            ReportSummaryStat(label="Connexions", value=len(connections), format="number"),
+            ReportSummaryStat(label="Établies", value=sum(1 for c in connections if c.state == "ESTABLISHED"), format="number"),
+            ReportSummaryStat(label="Protocoles", value=len(set(c.protocol for c in connections)), format="number"),
+            ReportSummaryStat(label="Processus", value=len(set(c.process_name for c in connections if c.process_name)), format="number"),
+        ]
+    elif report_type == "security":
+        summary = [
+            ReportSummaryStat(label="Total alertes", value=len(alerts), format="number"),
+            ReportSummaryStat(label="Critique", value=sum(1 for a in alerts if a.severity == "critical"), format="number"),
+            ReportSummaryStat(label="Avertissement", value=sum(1 for a in alerts if a.severity == "warning"), format="number"),
+            ReportSummaryStat(label="Info", value=sum(1 for a in alerts if a.severity == "info"), format="number"),
+        ]
+    elif report_type == "firewall":
+        summary = [
+            ReportSummaryStat(label="Total règles", value=len(rules), format="number"),
+            ReportSummaryStat(label="Activé", value=sum(1 for r in rules if r.enabled), format="number"),
+            ReportSummaryStat(label="Règles de blocage", value=sum(1 for r in rules if r.action == "block"), format="number"),
+            ReportSummaryStat(label="Total coups", value=sum(r.hit_count for r in rules), format="number"),
+        ]
+    elif report_type == "quarantine":
+        summary = [
+            ReportSummaryStat(label="En quarantaine", value=len(quarantine), format="number"),
+            ReportSummaryStat(label="Critique", value=sum(1 for q in quarantine if q.severity == "critical"), format="number"),
+            ReportSummaryStat(label="Élevé", value=sum(1 for q in quarantine if q.severity == "high"), format="number"),
+            ReportSummaryStat(label="Restaurable", value=sum(1 for q in quarantine if q.can_restore), format="number"),
+        ]
+    elif report_type == "system":
+        summary = [
+            ReportSummaryStat(label="Utilisation CPU", value=getattr(stats, "cpu_usage", 0), format="percent"),
+            ReportSummaryStat(label="Mémoire", value=getattr(stats, "memory_usage", 0), format="percent"),
+            ReportSummaryStat(label="Disque", value=getattr(stats, "disk_usage", 0), format="percent"),
+            ReportSummaryStat(label="Temps de fonctionnement", value=getattr(stats, "uptime", 0), format="number"),
+        ]
+    return summary
+
+
+def _build_charts(
+    connections: list,
+    alerts: list,
+    rules: list,
+    quarantine: list,
+    stats,
+) -> dict:
+    from app.models.report import ChartDatum, ProcessDatum, TimelineDatum, ReportCharts
+
+    COLORS = {
+        "red": "#ef4444",
+        "amber": "#f59e0b",
+        "blue": "#3b82f6",
+        "green": "#22c55e",
+        "purple": "#a855f7",
+    }
+
+    # Alerts by severity
+    alerts_by_severity = [
+        ChartDatum(name="Critique", value=sum(1 for a in alerts if a.severity == "critical"), color=COLORS["red"]),
+        ChartDatum(name="Avertissement", value=sum(1 for a in alerts if a.severity == "warning"), color=COLORS["amber"]),
+        ChartDatum(name="Info", value=sum(1 for a in alerts if a.severity == "info"), color=COLORS["blue"]),
+    ]
+
+    # Alerts timeline (12 buckets)
+    now = int(datetime.utcnow().timestamp() * 1000)
+    alerts_timeline = []
+    for i in range(12):
+        bucket_start = now - (11 - i) * 3600000  # 1 hour buckets for last 12 hours
+        bucket_end = bucket_start + 3600000
+        bucket_alerts = [a for a in alerts if bucket_start <= int(a.timestamp.timestamp() * 1000) < bucket_end]
+        alerts_timeline.append(
+            TimelineDatum(
+                time=datetime.fromtimestamp(bucket_start / 1000).strftime("%H:%M"),
+                critical=sum(1 for a in bucket_alerts if a.severity == "critical"),
+                warning=sum(1 for a in bucket_alerts if a.severity == "warning"),
+                info=sum(1 for a in bucket_alerts if a.severity == "info"),
+            )
+        )
+
+    # Connections by protocol
+    protocol_counts: dict[str, int] = {}
+    for c in connections:
+        protocol_counts[c.protocol] = protocol_counts.get(c.protocol, 0) + 1
+    connections_by_protocol = [
+        ChartDatum(name=proto, value=count, color=list(COLORS.values())[i % len(COLORS)])
+        for i, (proto, count) in enumerate(protocol_counts.items())
+    ]
+
+    # Top processes
+    process_map: dict[str, ProcessDatum] = {}
+    for c in connections:
+        key = f"{c.pid}-{c.process_name}"
+        existing = process_map.get(key)
+        if not existing:
+            process_map[key] = ProcessDatum(name=c.process_name or "Unknown", connections=1, bandwidth=(c.bytes_sent or 0) + (c.bytes_received or 0))
+        else:
+            existing.connections += 1
+            existing.bandwidth += (c.bytes_sent or 0) + (c.bytes_received or 0)
+    top_processes = sorted(process_map.values(), key=lambda p: p.bandwidth, reverse=True)[:6]
+
+    # Firewall by action
+    firewall_by_action = [
+        ChartDatum(name="Autoriser", value=sum(1 for r in rules if r.action == "allow"), color=COLORS["green"]),
+        ChartDatum(name="Bloquer", value=sum(1 for r in rules if r.action == "block"), color=COLORS["red"]),
+        ChartDatum(name="Surveiller", value=sum(1 for r in rules if r.action == "monitor"), color=COLORS["amber"]),
+    ]
+
+    # Firewall hits
+    firewall_hits = [
+        {"name": r.name, "hits": r.hit_count}
+        for r in sorted(rules, key=lambda r: r.hit_count, reverse=True)[:5]
+    ]
+
+    # Quarantine by severity
+    quarantine_by_severity = [
+        ChartDatum(name="Critique", value=sum(1 for q in quarantine if q.severity == "critical"), color=COLORS["red"]),
+        ChartDatum(name="Élevé", value=sum(1 for q in quarantine if q.severity == "high"), color=COLORS["amber"]),
+        ChartDatum(name="Moyen", value=sum(1 for q in quarantine if q.severity == "medium"), color=COLORS["blue"]),
+        ChartDatum(name="Faible", value=sum(1 for q in quarantine if q.severity == "low"), color=COLORS["green"]),
+    ]
+
+    # Quarantine timeline
+    quarantine_timeline = []
+    for i in range(12):
+        bucket_start = now - (11 - i) * 3600000
+        bucket_end = bucket_start + 3600000
+        bucket_q = [q for q in quarantine if bucket_start <= int((q.quarantined_at or q.timestamp).timestamp() * 1000) < bucket_end]
+        crit_high = sum(1 for q in bucket_q if q.severity in ("critical", "high"))
+        medium = sum(1 for q in bucket_q if q.severity == "medium")
+        low = sum(1 for q in bucket_q if q.severity == "low")
+        quarantine_timeline.append(
+            TimelineDatum(
+                time=datetime.fromtimestamp(bucket_start / 1000).strftime("%H:%M"),
+                critical=crit_high,
+                warning=medium,
+                info=low,
+            )
+        )
+
+    # System metrics
+    system_metrics = [
+        ChartDatum(name="CPU", value=getattr(stats, "cpu_usage", 0), color=COLORS["blue"]),
+        ChartDatum(name="Mémoire", value=getattr(stats, "memory_usage", 0), color=COLORS["purple"]),
+        ChartDatum(name="Disque", value=getattr(stats, "disk_usage", 0), color=COLORS["amber"]),
+    ]
+
+    return ReportCharts(
+        alerts_by_severity=alerts_by_severity,
+        alerts_timeline=alerts_timeline,
+        connections_by_protocol=connections_by_protocol,
+        top_processes=top_processes,
+        firewall_by_action=firewall_by_action,
+        firewall_hits=firewall_hits,
+        quarantine_by_severity=quarantine_by_severity,
+        quarantine_timeline=quarantine_timeline,
+        system_metrics=system_metrics,
+    ).model_dump()
+
+
+def _build_tables(
+    connections: list,
+    alerts: list,
+    rules: list,
+    quarantine: list,
+    stats,
+) -> dict:
+    return {
+        "connections": [
+            {
+                "id": c.id,
+                "process": c.process_name,
+                "protocol": c.protocol,
+                "local": f"{c.local_addr}:{c.local_port}",
+                "remote": f"{c.remote_addr}:{c.remote_port}",
+                "state": c.state,
+                "threat": c.threat_level,
+            }
+            for c in connections[:50]
+        ],
+        "rules": [
+            {
+                "id": r.id,
+                "name": r.name,
+                "action": r.action,
+                "direction": r.direction,
+                "enabled": r.enabled,
+                "hits": r.hit_count,
+            }
+            for r in rules
+        ],
+        "quarantine": [
+            {
+                "id": q.id,
+                "file": q.file_name,
+                "threat": q.threat_name,
+                "severity": q.severity,
+                "size": q.size_bytes,
+                "detected": q.quarantined_at.isoformat() if q.quarantined_at else q.timestamp.isoformat(),
+            }
+            for q in quarantine[:50]
+        ],
+        "alerts": [
+            {
+                "id": a.id,
+                "title": a.message,
+                "severity": a.severity,
+                "type": a.type,
+                "time": a.timestamp.isoformat(),
+            }
+            for a in alerts[:50]
+        ],
+        "interfaces": [
+            {
+                "name": i.name,
+                "ip": i.ip_address,
+                "mac": i.mac_address,
+                "speed": i.speed,
+                "is_up": i.is_up,
+            }
+            for i in getattr(stats, "network_interfaces", [])
+        ],
+    }
+
+
+@router.post("/reports/generate", response_model=ReportGenerateResponse)
+async def generate_report(payload: ReportGenerateRequest) -> ReportGenerateResponse:
+    """Generate a security report based on the provided configuration."""
+    snapshot = _build_report_snapshot(payload.config)
+
+    # Serialize snapshot to JSON for size calculation
+    import json
+
+    json_data = snapshot.model_dump_json()
+    size = len(json_data.encode("utf-8"))
+
+    report = GeneratedReport(snapshot=snapshot, size=size)
+    _REPORTS_DB[report.id] = report
+
+    # Generate download URL
+    download_url = f"/api/reports/export?report_id={report.id}&format={payload.config.format}"
+
+    return ReportGenerateResponse(report=report, download_url=download_url)
+
+
+@router.get("/reports/export")
+async def export_report(report_id: str, format: str = "json") -> dict:
+    """Export a generated report in the specified format."""
+    report = _REPORTS_DB.get(report_id)
+    if not report:
+        raise HTTPException(status_code=404, detail="Report not found")
+
+    snapshot = report.snapshot
+
+    if format == "json":
+        return snapshot.model_dump(mode="json")
+
+    if format == "html":
+        html = _snapshot_to_html(snapshot)
+        from fastapi.responses import HTMLResponse
+
+        return HTMLResponse(content=html, media_type="text/html")
+
+    if format == "csv":
+        csv_content = _snapshot_to_csv(snapshot)
+        from fastapi.responses import Response
+
+        return Response(content=csv_content, media_type="text/csv", headers={
+            "Content-Disposition": f"attachment; filename=report_{report_id}.csv"
+        })
+
+    if format == "pdf":
+        # For PDF, return HTML that can be printed to PDF
+        html = _snapshot_to_html(snapshot)
+        from fastapi.responses import HTMLResponse
+
+        return HTMLResponse(content=html, media_type="text/html")
+
+    raise HTTPException(status_code=400, detail=f"Unsupported format: {format}")
+
+
+def _snapshot_to_html(snapshot: ReportSnapshot) -> str:
+    """Convert report snapshot to HTML."""
+    html_parts = [
+        "<!DOCTYPE html>",
+        "<html lang=\"fr\">",
+        "<head>",
+        "<meta charset=\"utf-8\">",
+        f"<title>{snapshot.title}</title>",
+        "<style>",
+        "body { font-family: system-ui, sans-serif; margin: 40px; color: #1e293b; }",
+        "h1 { color: #1e293b; border-bottom: 2px solid #3b82f6; padding-bottom: 10px; }",
+        "h2 { color: #334155; margin-top: 30px; }",
+        ".meta { color: #64748b; margin-bottom: 20px; }",
+        ".kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin: 20px 0; }",
+        ".kpi { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; }",
+        ".kpi-label { font-size: 12px; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; }",
+        ".kpi-value { font-size: 24px; font-weight: 700; color: #1e293b; }",
+        "table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }",
+        "th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e2e8f0; }",
+        "th { background: #f1f5f9; color: #475569; text-transform: uppercase; font-size: 11px; }",
+        ".bar-row { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; font-size: 13px; }",
+        ".bar-label { width: 150px; color: #334155; }",
+        ".bar-track { flex: 1; height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }",
+        ".bar-fill { display: block; height: 100%; border-radius: 999px; }",
+        ".bar-value { width: 80px; text-align: right; font-family: monospace; color: #475569; }",
+        "</style>",
+        "</head>",
+        "<body>",
+        f"<h1>{snapshot.title}</h1>",
+        f"<div class=\"meta\">Type: {snapshot.type} • Template: {snapshot.template} • Format: {snapshot.format} • Generated: {snapshot.generated_at} • Range: {snapshot.date_range.get('from', 'all')} → {snapshot.date_range.get('to', 'now')}</div>",
+        "<div class=\"kpis\">",
+    ]
+
+    for stat in snapshot.summary:
+        value_str = str(stat.value)
+        if stat.format == "bytes":
+            value_str = f"{stat.value:,} bytes"
+        elif stat.format == "percent":
+            value_str = f"{stat.value}%"
+        html_parts.append(
+            f"<div class=\"kpi\"><div class=\"kpi-label\">{stat.label}</div><div class=\"kpi-value\">{value_str}</div></div>"
+        )
+
+    html_parts.append("</div>")
+
+    # Render sections
+    for section_id in snapshot.sections:
+        html_parts.append(f"<h2>{section_id}</h2>")
+
+        if section_id == "connectionsProtocol":
+            html_parts.append(_render_bar_chart("Distribution des protocoles", snapshot.charts.get("connections_by_protocol", [])))
+        elif section_id == "topProcesses":
+            html_parts.append(_render_table("Principaux processus", ["Processus", "Connexions", "Bande passante"],
+                [[p["name"], str(p["connections"]), f"{p['bandwidth']:,} bytes"] for p in snapshot.charts.get("top_processes", [])]))
+        elif section_id == "connectionsTable":
+            html_parts.append(_render_table("Détails connexions", ["Processus", "Protocole", "Local", "Distant", "État", "Menace"],
+                [[c["process"], c["protocol"], c["local"], c["remote"], c["state"], c["threat"]] for c in snapshot.tables.get("connections", [])]))
+        elif section_id == "alertsSeverity":
+            html_parts.append(_render_bar_chart("Alertes par gravité", snapshot.charts.get("alerts_by_severity", [])))
+        elif section_id == "alertsTimeline":
+            html_parts.append(_render_table("Chronologie alertes", ["Temps", "Critique", "Avertissement", "Info"],
+                [[t["time"], str(t["critical"]), str(t["warning"]), str(t["info"])] for t in snapshot.charts.get("alerts_timeline", [])]))
+        elif section_id == "alertsTable":
+            html_parts.append(_render_table("Détails alertes", ["Titre", "Gravité", "Type", "Temps"],
+                [[a["title"], a["severity"], a["type"], a["time"]] for a in snapshot.tables.get("alerts", [])]))
+        elif section_id == "firewallActions":
+            html_parts.append(_render_bar_chart("Règles par action", snapshot.charts.get("firewall_by_action", [])))
+        elif section_id == "firewallHits":
+            html_parts.append(_render_table("Principales règles par coups", ["Règle", "Coups"],
+                [[r["name"], str(r["hits"])] for r in snapshot.charts.get("firewall_hits", [])]))
+        elif section_id == "rulesTable":
+            html_parts.append(_render_table("Détails règles", ["Nom", "Action", "Direction", "Activé", "Coups"],
+                [[r["name"], r["action"], r["direction"], "Oui" if r["enabled"] else "Non", str(r["hits"])] for r in snapshot.tables.get("rules", [])]))
+        elif section_id == "quarantineSeverity":
+            html_parts.append(_render_bar_chart("Menaces par gravité", snapshot.charts.get("quarantine_by_severity", [])))
+        elif section_id == "quarantineTimeline":
+            html_parts.append(_render_table("Chronologie détections", ["Temps", "Critique/Élevé", "Moyen", "Faible"],
+                [[t["time"], str(t["critical"]), str(t["warning"]), str(t["info"])] for t in snapshot.charts.get("quarantine_timeline", [])]))
+        elif section_id == "quarantineTable":
+            html_parts.append(_render_table("Fichiers en quarantaine", ["Fichier", "Menace", "Gravité", "Taille", "Détecté"],
+                [[q["file"], q["threat"], q["severity"], f"{q['size']:,} bytes", q["detected"]] for q in snapshot.tables.get("quarantine", [])]))
+        elif section_id == "systemMetrics":
+            html_parts.append(_render_bar_chart("Utilisation ressources", snapshot.charts.get("system_metrics", [])))
+        elif section_id == "systemInterfaces":
+            html_parts.append(_render_table("Interfaces réseau", ["Nom", "IP", "MAC", "Vitesse", "Up"],
+                [[i["name"], i["ip"], i["mac"], f"{i['speed']} Mbps", "Oui" if i["is_up"] else "Non"] for i in snapshot.tables.get("interfaces", [])]))
+
+    html_parts.append("</body></html>")
+    return "\n".join(html_parts)
+
+
+def _render_bar_chart(title: str, data: list) -> str:
+    if not data:
+        return f"<p>Aucune donnée pour {title}</p>"
+    total = sum(d.get("value", 0) for d in data) or 1
+    rows = []
+    for d in data:
+        w = round((d.get("value", 0) / total) * 100)
+        color = d.get("color", "#3b82f6")
+        rows.append(
+            f"<div class=\"bar-row\"><span class=\"bar-label\">{d.get('name', '')}</span>"
+            f"<span class=\"bar-track\"><span class=\"bar-fill\" style=\"width:{w}%;background:{color}\"></span></span>"
+            f"<span class=\"bar-value\">{d.get('value', 0)}</span></div>"
+        )
+    return f"<section><h2>{title}</h2>{''.join(rows)}</section>"
+
+
+def _render_table(title: str, headers: list, rows: list) -> str:
+    if not rows:
+        return f"<p>Aucune donnée pour {title}</p>"
+    head = "".join(f"<th>{h}</th>" for h in headers)
+    body = "".join("<tr>" + "".join(f"<td>{c}</td>" for c in row) + "</tr>" for row in rows)
+    return f"<section><h2>{title}</h2><table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></section>"
+
+
+def _snapshot_to_csv(snapshot: ReportSnapshot) -> str:
+    """Convert report snapshot to CSV."""
+    import csv
+    import io
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+
+    writer.writerow(["Section", "Métrique", "Valeur"])
+
+    for stat in snapshot.summary:
+        value_str = str(stat.value)
+        if stat.format == "bytes":
+            value_str = f"{stat.value:,} bytes"
+        elif stat.format == "percent":
+            value_str = f"{stat.value}%"
+        writer.writerow(["summary", stat.label, value_str])
+
+    charts = snapshot.charts
+    if isinstance(charts, dict):
+        chart_dict = charts
+    else:
+        chart_dict = charts.model_dump()
+
+    for section_id in snapshot.sections:
+        if section_id in ("connectionsProtocol", "alertsSeverity", "firewallActions", "quarantineSeverity", "systemMetrics"):
+            data = chart_dict.get(section_id.replace("Protocol", "_by_protocol").replace("Severity", "_by_severity").replace("Actions", "_by_action").replace("Metrics", "_metrics"), [])
+            for d in data:
+                writer.writerow([section_id, d.get("name", ""), str(d.get("value", 0))])
+        elif section_id in ("topProcesses",):
+            for p in chart_dict.get("top_processes", []):
+                writer.writerow([section_id, p.get("name", ""), f"{p.get('connections', 0)} conns, {p.get('bandwidth', 0)} bytes"])
+        elif section_id in ("alertsTimeline", "quarantineTimeline"):
+            for t in chart_dict.get(section_id, []):
+                writer.writerow([section_id, t.get("time", ""), f"C{t.get('critical',0)} W{t.get('warning',0)} I{t.get('info',0)}"])
+        elif section_id in ("firewallHits",):
+            for r in chart_dict.get("firewall_hits", []):
+                writer.writerow([section_id, r.get("name", ""), str(r.get("hits", 0))])
+        elif section_id in ("connectionsTable",):
+            for c in snapshot.tables.get("connections", []):
+                writer.writerow([section_id, c.get("process", ""), f"{c.get('protocol')} {c.get('local')} -> {c.get('remote')} {c.get('state')} {c.get('threat')}"])
+        elif section_id in ("alertsTable",):
+            for a in snapshot.tables.get("alerts", []):
+                writer.writerow([section_id, a.get("title", ""), f"{a.get('severity')} {a.get('type')} {a.get('time')}"])
+        elif section_id in ("rulesTable",):
+            for r in snapshot.tables.get("rules", []):
+                writer.writerow([section_id, r.get("name", ""), f"{r.get('action')} {r.get('direction')} {'on' if r.get('enabled') else 'off'} {r.get('hits',0)}"])
+        elif section_id in ("quarantineTable",):
+            for q in snapshot.tables.get("quarantine", []):
+                writer.writerow([section_id, q.get("file", ""), f"{q.get('threat')} {q.get('severity')} {q.get('size',0)} {q.get('detected')}"])
+        elif section_id in ("systemInterfaces",):
+            for i in snapshot.tables.get("interfaces", []):
+                writer.writerow([section_id, i.get("name", ""), f"{i.get('ip')} {i.get('mac')} {i.get('speed')} {i.get('is_up')}"])
+
+    return output.getvalue()
+
+
+# ---------------------------------------------------------------------------
+# Settings: Export & Import
+# ---------------------------------------------------------------------------
+@router.get("/system/settings/export", response_model=SettingsExportResponse)
+async def export_settings() -> SettingsExportResponse:
+    """Export the current application configuration."""
+    from app.core.config import get_settings
+
+    s = get_settings()
+    config_dict = {
+        "monitor_interval": s.monitor_interval,
+        "bandwidth_window": s.bandwidth_window,
+        "port_scan_threshold": s.port_scan_threshold,
+        "dns_cache_ttl": s.dns_cache_ttl,
+        "voice_enabled": s.voice_enabled,
+        "voice_rate": s.voice_rate,
+        "voice_volume": s.voice_volume,
+        "voice_name": s.voice_name,
+        "firewall_enabled": s.firewall_enabled,
+        "log_level": s.log_level,
+        "cors_origins": list(s.cors_origins),
+    }
+
+    return SettingsExportResponse(config=config_dict)
+
+
+@router.post("/system/settings/import")
+async def import_settings(payload: SettingsImportRequest) -> dict:
+    """Import application configuration."""
+    from app.core.config import get_settings
+
+    s = get_settings()
+    current = {
+        "monitor_interval": s.monitor_interval,
+        "bandwidth_window": s.bandwidth_window,
+        "port_scan_threshold": s.port_scan_threshold,
+        "dns_cache_ttl": s.dns_cache_ttl,
+        "voice_enabled": s.voice_enabled,
+        "voice_rate": s.voice_rate,
+        "voice_volume": s.voice_volume,
+        "voice_name": s.voice_name,
+        "firewall_enabled": s.firewall_enabled,
+        "log_level": s.log_level,
+        "cors_origins": list(s.cors_origins),
+    }
+
+    # Merge or replace
+    if payload.merge:
+        merged = {**current, **payload.config}
+    else:
+        merged = payload.config
+
+    # Apply to live settings
+    for key, value in merged.items():
+        if hasattr(s, key):
+            setattr(s, key, value)
+
+    # Propagate log level change
+    get_logger_service().set_level(s.log_level)
+    _log.info("configuration imported")
+
+    return {"status": "ok", "applied": list(merged.keys())}
+
+

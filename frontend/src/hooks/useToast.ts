@@ -68,8 +68,7 @@ function getAudioContext(): AudioContext {
   return audioContext
 }
 
-function playNotificationSound(type: 'success' | 'error' | 'warning' | 'info' | 'critical' = 'info') {
-  if (!notificationSoundEnabled) return
+export function playNotificationSound(type: 'success' | 'error' | 'warning' | 'info' | 'critical' = 'info') {  if (!notificationSoundEnabled) return
 
   try {
     const ctx = getAudioContext()

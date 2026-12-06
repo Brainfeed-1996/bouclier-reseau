@@ -24,6 +24,7 @@ import {
   WifiOff,
   Monitor,
   ShieldAlert,
+  ShieldOff,
   HelpCircle,
 } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle, Badge, Input, Select, Switch, Modal, Drawer, Tooltip } from '@/components/ui'
@@ -31,13 +32,14 @@ import { Table, type Column } from '@/components/ui/Table'
 import { PageLoader } from '@/components/ui/PageLoader'
 import { useFirewallRules, useConnections, useApp } from '@/context/AppContext'
 import { useFirewall } from '@/hooks/useFirewall'
+import { useFirewallAdvanced } from '@/hooks/useAdvanced'
 import { useWebSocket } from '@/context/WebSocketContext'
 import { useToast } from '@/hooks/useToast'
 import { useTranslation } from '@/hooks/useTranslation'
 import { post, put, del } from '@/utils/api'
 import { API_ENDPOINTS } from '@/utils/constants'
 import { formatDate, formatRelativeTime } from '@/utils/formatters'
-import type { FirewallRule, NetworkConnection, RuleCreatePayload } from '@/types'
+import type { FirewallRule, NetworkConnection, RuleCreatePayload, BlockedIPBackend, AutoBlockThreatsResponse } from '@/types'
 
 const PORT_REGEX = /^(\d+|\d+-\d+)(,\s*(\d+|\d+-\d+))*$/
 
@@ -315,11 +317,15 @@ function parseCSV(text: string): Partial<FirewallRule>[] {
 export default function Firewall() {
   const { rules, addRule, updateRule, removeRule } = useFirewallRules()
   const { connections } = useConnections()
-  const { state, fetchData } = useApp()
+  const { state, fetchData, autoBlockThreats } = useApp()
   const { checkConflicts } = useFirewall()
+  const { autoBlockThreats: autoBlockThreatsHook, fetchBlockList, autoBlocking, blockList } = useFirewallAdvanced()
   const { isConnected: wsConnected } = useWebSocket()
   const { success, error: toastError, info } = useToast()
   const { t } = useTranslation()
+
+  const [autoBlockConfirm, setAutoBlockConfirm] = useState(false)
+  const [lastAutoBlockResult, setLastAutoBlockResult] = useState<AutoBlockThreatsResponse | null>(null)
 
   const actionLabel = useCallback(
     (action: string) => t(`firewall.filters.actionOptions.${action}`, { defaultValue: directionLabel(action) }),
@@ -1025,6 +1031,17 @@ export default function Firewall() {
                 {wsConnected ? t('firewall.header.live') : t('firewall.header.offline')}
               </Badge>
             </Tooltip>
+            <Tooltip title="Bloquer automatiquement les menaces" description="Détecte toutes les connexions malveillantes/suspectes et crée des règles de blocage pour leurs adresses IP distantes. Demande une confirmation avant d'appliquer.">
+              <Button
+                variant="danger"
+                size="sm"
+                leftIcon={<ShieldOff className="w-4 h-4" />}
+                onClick={() => setAutoBlockConfirm(true)}
+                disabled={autoBlocking || saving}
+              >
+                {t('firewall.header.autoBlockThreats')}
+              </Button>
+            </Tooltip>
             <Tooltip title="Actualiser" description="Recharge la liste des règles et l'état du pare-feu depuis le serveur.">
               <Button size="sm" onClick={() => { try { fetchData() } catch {} }} disabled={saving} leftIcon={<RefreshCw className="w-4 h-4" />}>
                 {t('firewall.header.refresh')}
@@ -1140,8 +1157,8 @@ export default function Firewall() {
               </Tooltip>
             </h3>
             <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
-              {RULE_TEMPLATES.map((tpl) => (
-                <Tooltip title="Modèle de règle rapide" description="Applique ce modèle pré-configuré pour créer une règle en un clic. Vous pourrez adapter le programme, les ports et le profil avant de l'enregistrer.">
+              {RULE_TEMPLATES.map((tpl, index) => (
+                <Tooltip title="Modèle de règle rapide" description="Applique ce modèle pré-configuré pour créer une règle en un clic. Vous pourrez adapter le programme, les ports et le profil avant de l'enregistrer." key={index}>
                   <motion.button
                     key={tpl.id}
                     whileTap={{ scale: 0.95 }}
@@ -1231,8 +1248,8 @@ export default function Firewall() {
                       <p className="text-xs font-medium text-white mb-2">{t('firewall.wizard.step1.runningProcesses')}</p>
                       <Input placeholder={t('firewall.common.searchProcesses')} value="" onChange={() => {}} />
                       <div className="max-h-48 overflow-y-auto space-y-1">
-                        {RUNNING_PROCESSES.map((proc) => (
-                          <Tooltip title="Sélectionner ce programme" description="Renseigne le chemin et le nom du programme dans l'assistant.">
+                        {RUNNING_PROCESSES.map((proc, index) => (
+                          <Tooltip title="Sélectionner ce programme" description="Renseigne le chemin et le nom du programme dans l'assistant." key={index}>
                             <Button key={proc.pid} variant="ghost" size="sm" fullWidth className="text-left text-sm text-gray-300 hover:text-white hover:bg-white/5" onClick={() => selectProcess(proc)}>
                             <span className="w-20 shrink-0 font-mono text-xs text-gray-500">{proc.name}</span>
                             <span className="flex-1 truncate">{proc.path}</span>
@@ -1249,8 +1266,8 @@ export default function Firewall() {
               {wizardStep === 2 && (
                 <>
                   <div className="grid grid-cols-2 gap-4">
-                    {['allow', 'block'].map((action) => (
-                      <Tooltip title="Action de la règle" description="Autoriser laisse passer le trafic ; Bloquer refuse le trafic correspondant à cette règle.">
+                    {['allow', 'block'].map((action, index) => (
+                      <Tooltip title="Action de la règle" description="Autoriser laisse passer le trafic ; Bloquer refuse le trafic correspondant à cette règle." key={index}>
                         <Button
                           key={action}
                           onClick={() => setWizardField('action', action)}
@@ -1271,8 +1288,8 @@ export default function Firewall() {
               {wizardStep === 3 && (
                 <>
                   <div className="grid grid-cols-3 gap-4">
-                    {['inbound', 'outbound', 'both'].map((direction) => (
-                      <Tooltip title="Direction du trafic" description="Entrant : trafic vers cet ordinateur ; Sortant : trafic vers le réseau ; Les deux : les deux sens.">
+                    {['inbound', 'outbound', 'both'].map((direction, index) => (
+                      <Tooltip title="Direction du trafic" description="Entrant : trafic vers cet ordinateur ; Sortant : trafic vers le réseau ; Les deux : les deux sens." key={index}>
                         <Button
                           key={direction}
                           onClick={() => setWizardField('direction', direction)}
@@ -1295,8 +1312,8 @@ export default function Firewall() {
               {wizardStep === 4 && (
                 <div className="space-y-4">
                   <div className="grid grid-cols-3 gap-3">
-                    {['ANY', 'TCP', 'UDP'].map((protocol) => (
-                      <Tooltip title="Protocole réseau" description="ANY : tous les protocoles ; TCP : orienté connexion (web, email) ; UDP : sans connexion (streaming, jeux, VoIP).">
+                    {['ANY', 'TCP', 'UDP'].map((protocol, index) => (
+                      <Tooltip title="Protocole réseau" description="ANY : tous les protocoles ; TCP : orienté connexion (web, email) ; UDP : sans connexion (streaming, jeux, VoIP)." key={index}>
                         <Button
                           key={protocol}
                           onClick={() => setWizardField('protocol', protocol as 'TCP' | 'UDP' | 'ANY')}
@@ -1326,8 +1343,8 @@ export default function Firewall() {
               {wizardStep === 5 && (
                 <>
                   <div className="grid grid-cols-4 gap-3">
-                    {['all', 'domain', 'private', 'public'].map((profile) => (
-                      <Tooltip title="Profil réseau" description="Tous : domaine, privé et public ; Domaine : réseau d'entreprise ; Privé : maison/bureau ; Public : wifi invité, aéroport.">
+                    {['all', 'domain', 'private', 'public'].map((profile, index) => (
+                      <Tooltip title="Profil réseau" description="Tous : domaine, privé et public ; Domaine : réseau d'entreprise ; Privé : maison/bureau ; Public : wifi invité, aéroport." key={index}>
                         <Button
                           key={profile}
                           onClick={() => setWizardField('profile', profile as 'domain' | 'private' | 'public' | 'all')}
@@ -1469,6 +1486,68 @@ export default function Firewall() {
               </div>
             </div>
           </Drawer>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {autoBlockConfirm && (
+          <Modal isOpen={autoBlockConfirm} onClose={() => setAutoBlockConfirm(false)} title={t('firewall.autoBlock.title')} size="md">
+            <div className="space-y-4">
+              <p className="text-sm text-gray-300">
+                {t('firewall.autoBlock.description')}
+              </p>
+              <Card variant="glass" padding="sm" className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-gray-300">{t('firewall.autoBlock.threatLevels')}</span>
+                  <span className="text-sm font-mono text-white">malicious, suspicious</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-gray-300">{t('firewall.autoBlock.direction')}</span>
+                  <span className="text-sm font-mono text-white">inbound</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-gray-300">{t('firewall.autoBlock.dryRun')}</span>
+                  <span className="text-sm font-mono text-white">{t('firewall.autoBlock.dryRunDesc')}</span>
+                </div>
+              </Card>
+              {lastAutoBlockResult && (
+                <Card variant="glass" padding="sm" className="space-y-1 border-shield-green-500/30">
+                  <p className="text-xs font-semibold text-shield-green-400">{t('firewall.autoBlock.lastResult')}</p>
+                  <p className="text-sm text-gray-300">{t('firewall.autoBlock.blockedCount', { count: lastAutoBlockResult.blocked_count })}</p>
+                  {lastAutoBlockResult.errors.length > 0 && (
+                    <p className="text-xs text-shield-amber-400">{t('firewall.autoBlock.errors', { count: lastAutoBlockResult.errors.length })}</p>
+                  )}
+                </Card>
+              )}
+              <div className="pt-2 flex items-center justify-end gap-3">
+                <Tooltip title="Annuler" description="Annule l'opération sans bloquer les menaces.">
+                  <Button variant="secondary" onClick={() => setAutoBlockConfirm(false)} disabled={autoBlocking}>
+                    {t('firewall.common.cancel')}
+                  </Button>
+                </Tooltip>
+                <Tooltip title="Confirmer et bloquer" description="Bloque toutes les IPs malveillantes/suspectes détectées en créant des règles de pare-feu.">
+                  <Button
+                    variant="danger"
+                    onClick={async () => {
+                      try {
+                        const result = await autoBlockThreatsHook({ threat_levels: ['malicious', 'suspicious'], direction: 'inbound' })
+                        if (result) {
+                          setLastAutoBlockResult(result)
+                          setAutoBlockConfirm(false)
+                        }
+                      } catch (err) {
+                        toastError(t('firewall.autoBlock.failed'))
+                      }
+                    }}
+                    disabled={autoBlocking}
+                    loading={autoBlocking}
+                  >
+                    {t('firewall.autoBlock.confirm')}
+                  </Button>
+                </Tooltip>
+              </div>
+            </div>
+          </Modal>
         )}
       </AnimatePresence>
 

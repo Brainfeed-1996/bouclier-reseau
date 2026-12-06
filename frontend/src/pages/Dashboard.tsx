@@ -34,7 +34,7 @@ import { Modal } from '@/components/ui/Modal'
 import { useConnections, useAlerts, useQuarantine, useStats, useConfig, useApp, convertBackendConnection } from '@/context/AppContext'
 import { useWebSocket } from '@/context/WebSocketContext'
 import { useTheme } from '@/context/ThemeContext'
-import { useNetworkData } from '@/hooks'
+import { useNetworkData, useFirewallAdvanced } from '@/hooks'
 import { useTranslation } from '@/hooks/useTranslation'
 import { formatNumber, formatBytes, formatRate } from '@/utils/formatters'
 import { toast } from 'react-hot-toast'
@@ -1143,6 +1143,7 @@ export default function Dashboard() {
   const { alerts } = useAlerts()
   const { items: quarantineItems } = useQuarantine()
   const { getBandwidthHistory } = useNetworkData()
+  const { blockList } = useFirewallAdvanced()
   const { t } = useTranslation()
 
   const [selectedCard, setSelectedCard] = useState<string | null>(null)
@@ -1161,6 +1162,7 @@ export default function Dashboard() {
   const criticalAlerts = alerts.filter((a) => a.severity === 'critical' && !a.dismissed).length
   const quarantined = quarantineItems.length
   const lockedQuarantine = quarantineItems.filter((i) => !i.canRestore).length
+  const activeBlocks = blockList.length
 
   const bandwidthUp = stats?.bandwidthUp ?? 0
   const bandwidthDown = stats?.bandwidthDown ?? 0
@@ -1244,7 +1246,7 @@ export default function Dashboard() {
           variants={containerVariants}
           initial="hidden"
           animate="show"
-          className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6"
+          className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4 mb-6"
         >
           <StatCard
             title={t('dashboard.stats.totalConnections')}
@@ -1294,6 +1296,17 @@ export default function Dashboard() {
             trend={{ label: t('dashboard.stats.threatsIsolated'), up: true }}
             helpKey="dashboard.stats.quarantinedItems"
             onClick={() => setSelectedCard('quarantine')}
+          />
+          <StatCard
+            title={t('dashboard.stats.activeBlocks')}
+            value={activeBlocks}
+            formatter={formatNumber}
+            icon={<ShieldAlert className="w-5 h-5 text-shield-purple-400" />}
+            accent="from-shield-purple-500/20"
+            hint={t('dashboard.stats.blocked')}
+            trend={{ label: t('dashboard.stats.activeBlocksDesc'), up: activeBlocks === 0 }}
+            helpKey="dashboard.stats.activeBlocks"
+            onClick={() => setSelectedCard('activeBlocks')}
           />
         </motion.div>
 

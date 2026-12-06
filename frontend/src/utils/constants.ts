@@ -26,6 +26,8 @@ export const API_ENDPOINTS = {
   firewallRule: (id: string) => `/firewall/rules/${id}`,
   firewallBlockIp: '/firewall/block-ip',
   firewallUnblockIp: '/firewall/unblock-ip',
+  firewallAutoBlockThreats: '/firewall/auto-block-threats',
+  firewallBlockList: '/firewall/block-list',
   quarantine: '/quarantine',
   quarantineRestore: '/quarantine/restore',
   quarantineItem: (id: string) => `/quarantine/${id}`,
@@ -38,6 +40,10 @@ export const API_ENDPOINTS = {
   config: '/config',
   scan: '/scan',
   ws: '/ws',
+  reportsGenerate: '/reports/generate',
+  reportsExport: '/reports/export',
+  settingsExport: '/system/settings/export',
+  settingsImport: '/system/settings/import',
 } as const
 
 // --------------------------------------------------------------------------- //

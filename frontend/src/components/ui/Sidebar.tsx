@@ -259,9 +259,12 @@ function ThemeToggle() {
       </div>
       <div className="grid grid-cols-3 gap-2">
         {['light', 'dark', 'system'].map((mode) => (
-          <Tooltip title={mode === 'light' ? 'Mode clair' : mode === 'dark' ? 'Mode sombre' : 'Mode système'} description={mode === 'light' ? 'Interface lumineuse, idéale en journée.' : mode === 'dark' ? 'Interface sombre pour réduire la fatigue visuelle.' : 'Suit automatiquement les réglages de votre appareil.'}>
+          <Tooltip
+            key={mode}
+            title={mode === 'light' ? 'Mode clair' : mode === 'dark' ? 'Mode sombre' : 'Mode système'}
+            description={mode === 'light' ? 'Interface lumineuse, idéale en journée.' : mode === 'dark' ? 'Interface sombre pour réduire la fatigue visuelle.' : 'Suit automatiquement les réglages de votre appareil.'}
+          >
             <button
-              key={mode}
               onClick={() => setTheme(mode as 'light' | 'dark' | 'system')}
               className={clsx(
                 'flex flex-col items-center gap-1.5 px-3 py-2.5 rounded-lg transition-all',

@@ -386,6 +386,8 @@ const AppContext = createContext<{
   blockIP: (ip: string, direction?: string) => Promise<void>
   unblockIP: (ip: string) => Promise<void>
   scanFile: (path: string) => Promise<{ path: string; sha256: string; threat: boolean; size: number } | null>
+  autoBlockThreats: (threatLevels?: string[], direction?: string) => Promise<any>
+  fetchBlockList: () => Promise<{ items: BlockedIP[] } | undefined>
 } | null>(null)
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
@@ -529,6 +531,37 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, [])
 
+  const autoBlockThreats = useCallback(async (threatLevels = ['malicious'], direction = 'inbound') => {
+    try {
+      const response = await fetch('/api/firewall/auto-block-threats', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ threat_levels: threatLevels, direction }),
+      })
+      if (response.ok) {
+        await fetchBlockedIPs()
+        return await response.json()
+      } else {
+        const error = await response.json()
+        throw new Error(error.detail || 'Failed to auto-block threats')
+      }
+    } catch (error) {
+      console.error('Failed to auto-block threats:', error)
+      throw error
+    }
+  }, [fetchBlockedIPs])
+
+  const fetchBlockList = useCallback(async () => {
+    try {
+      const response = await fetch('/api/firewall/block-list')
+      if (response.ok) {
+        return await response.json() as { items: BlockedIP[] }
+      }
+    } catch (error) {
+      console.error('Failed to fetch block list:', error)
+    }
+  }, [])
+
   useEffect(() => {
     fetchData()
   }, [fetchData])
@@ -567,6 +600,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       blockIP,
       unblockIP,
       scanFile,
+      autoBlockThreats,
+      fetchBlockList,
     }}>
       {children}
     </AppContext.Provider>
