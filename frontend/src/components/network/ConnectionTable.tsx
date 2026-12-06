@@ -6,7 +6,7 @@ import { twMerge } from 'tailwind-merge'
 import {
   Search, Filter, ChevronUp, ChevronDown, ChevronsUpDown,
   Download, Upload, ExternalLink, Wifi, Shield, AlertTriangle,
-  MapPin, Server, Cpu, MoreHorizontal, Info, HelpCircle
+  MapPin, Server, Cpu, MoreHorizontal, Globe, Info, HelpCircle
 } from 'lucide-react'
 import { formatDistanceToNow, format } from 'date-fns'
 import { Table, Column } from '@/components/ui/Table'
@@ -181,10 +181,16 @@ export function ConnectionTable({
       header: tNetwork('connectionTable.headers.connection'),
       accessor: (row) => (
         <div className="font-mono text-sm">
-          <div className="flex items-center gap-1 text-gray-300">
+          <div className="flex items-center gap-1 text-gray-300 flex-wrap">
             <span>{row.localAddress}:{row.localPort}</span>
             <span className="text-shield-blue-400">{row.direction === 'inbound' ? '←' : '→'}</span>
-            <span>{row.remoteAddress}:{row.remotePort}</span>
+            <span className="truncate max-w-[200px]">{row.remoteAddress}:{row.remotePort}</span>
+            {row.hostname && row.hostname !== row.remoteAddress && (
+              <span className="flex items-center gap-1 text-xs text-cyan-400 ml-2">
+                <Globe className="w-3 h-3" />
+                <span className="truncate max-w-[150px]">{row.hostname}</span>
+              </span>
+            )}
           </div>
           {row.country && (
             <div className="flex items-center gap-1 text-xs text-gray-400 mt-1">

@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion'
 import { Fragment, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Menu, Bell, Download, Save, X, Scan, User, ChevronDown, LogOut, ShieldAlert } from 'lucide-react'
+import { Menu, Bell, Download, Save, X, Scan, User, ChevronDown, LogOut, ShieldAlert, Volume2, VolumeX } from 'lucide-react'
 import { clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
 import { useTheme } from '@/hooks'
@@ -12,7 +12,8 @@ import { Button } from './Button'
 import { Badge } from './Badge'
 import { HelpTooltip } from './HelpTooltip'
 import { Tooltip } from './Tooltip'
-import { toast } from 'react-hot-toast'
+import { useToast, getNotificationSoundSettings, setNotificationSoundEnabled } from '@/hooks/useToast'
+import toast from 'react-hot-toast'
 import type { NetworkConnection } from '@/types'
 
 interface NavbarProps {
@@ -46,13 +47,16 @@ export function Navbar({ title, subtitle, actions, breadcrumbs, onMenuToggle }: 
   const { t } = useTranslation()
   const { connections } = useConnections()
   const { alerts, stats, handleAcknowledge, handleAcknowledgeAll } = useAlerts()
+  const { persistentToasts } = useToast()
   const unreadCount = stats.unacknowledged
   const criticalCount = stats.critical
+  const persistentCount = persistentToasts.length
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [exportOpen, setExportOpen] = useState(false)
   const [exportFormat, setExportFormat] = useState<'csv' | 'json'>('csv')
   const [isMonitoring, setIsMonitoring] = useState(true)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
+  const [soundEnabled, setSoundEnabled] = useState(() => getNotificationSoundSettings().enabled)
 
   const handleScanNow = () => {
     setIsMonitoring(false)
@@ -198,6 +202,7 @@ export function Navbar({ title, subtitle, actions, breadcrumbs, onMenuToggle }: 
           <NotificationBell
             criticalCount={criticalCount}
             unreadCount={unreadCount}
+            persistentCount={persistentCount}
             open={notificationsOpen}
             onOpenChange={setNotificationsOpen}
             alerts={recentAlerts}
@@ -296,6 +301,7 @@ function ExportButton({ format, onFormatChange, open, onOpenChange, onExport, di
 interface NotificationBellProps {
   criticalCount: number
   unreadCount: number
+  persistentCount: number
   open: boolean
   onOpenChange: (open: boolean) => void
   alerts: { id: string; title: string; message: string; source: string; severity: string; timestamp: Date; acknowledged: boolean; dismissed: boolean }[]
@@ -303,10 +309,11 @@ interface NotificationBellProps {
   onAcknowledgeAll: () => void
 }
 
-function NotificationBell({ criticalCount, unreadCount, open, onOpenChange, alerts, onAcknowledge, onAcknowledgeAll }: NotificationBellProps) {
+function NotificationBell({ criticalCount, unreadCount, persistentCount, open, onOpenChange, alerts, onAcknowledge, onAcknowledgeAll }: NotificationBellProps) {
   const { t } = useTranslation()
   const hasCritical = criticalCount > 0
   const badgeCount = hasCritical ? criticalCount : unreadCount
+  const totalBadgeCount = badgeCount + persistentCount
 
   return (
     <div className="relative inline-block">
@@ -324,12 +331,15 @@ function NotificationBell({ criticalCount, unreadCount, open, onOpenChange, aler
           className="relative"
         >
           <Bell className={clsx('w-5 h-5', hasCritical && 'animate-pulse-glow-red text-red-400')} />
-          {badgeCount > 0 && (
+          {totalBadgeCount > 0 && (
             <span className="absolute -top-1 -right-1 flex items-center justify-center px-1.5 py-0.5 rounded-full text-[10px] font-bold border border-white/20">
-              <Badge variant={hasCritical ? 'danger' : 'info'} size="sm" className="!px-1.5 !py-0.5 text-[10px]" pulse>
-                {badgeCount > 9 ? '9+' : badgeCount}
+              <Badge variant={hasCritical || persistentCount > 0 ? 'danger' : 'info'} size="sm" className="!px-1.5 !py-0.5 text-[10px]" pulse>
+                {totalBadgeCount > 9 ? '9+' : totalBadgeCount}
               </Badge>
             </span>
+          )}
+          {persistentCount > 0 && (
+            <span className="absolute -bottom-1 -left-1 w-2 h-2 rounded-full bg-shield-red-500 border-2 border-background-dark animate-pulse" aria-label={t('toast.persistent')} />
           )}
         </Button>
       </HelpTooltip>
@@ -341,12 +351,22 @@ function NotificationBell({ criticalCount, unreadCount, open, onOpenChange, aler
           subtitle={t('components.notifications.clickToAcknowledge')}
         >
           <div className="p-2">
-            {alerts.length === 0 ? (
+            {alerts.length === 0 && persistentCount === 0 ? (
               <div className="flex flex-col items-center justify-center py-8 text-center">
                 <span className="text-gray-500 text-sm">{t('components.notifications.noAlerts')}</span>
               </div>
             ) : (
               <div className="divide-y divide-border-dark/50">
+                {persistentCount > 0 && (
+                  <div className="p-3 bg-shield-red-500/10 border-l-2 border-l-red-500 rounded-r-lg">
+                    <div className="flex items-center gap-2 text-sm">
+                      <span className="text-shield-red-400 font-mono">🔔</span>
+                      <span className="font-semibold text-white">{t('toast.persistent')}</span>
+                      <Badge variant="danger" size="sm">{persistentCount}</Badge>
+                    </div>
+                    <p className="text-xs text-gray-400 mt-1">{t('components.notifications.persistentDesc')}</p>
+                  </div>
+                )}
                 {alerts.map((alert) => (
                   <div
                     key={alert.id}
@@ -487,6 +507,15 @@ interface UserProfileMenuProps {
 
 function UserProfileMenu({ open, onOpenChange }: UserProfileMenuProps) {
   const { t } = useTranslation()
+  const [soundEnabled, setSoundEnabled] = useState(() => getNotificationSoundSettings().enabled)
+
+  const toggleSound = () => {
+    const newEnabled = !soundEnabled
+    setSoundEnabled(newEnabled)
+    setNotificationSoundEnabled(newEnabled)
+    toast(newEnabled ? t('toast.soundEnabled') : t('toast.soundDisabled'))
+  }
+
   return (
     <div className="relative inline-block">
       <HelpTooltip
@@ -541,6 +570,16 @@ function UserProfileMenu({ open, onOpenChange }: UserProfileMenuProps) {
               className="justify-start text-left"
             >
               {t('components.navbar.accountSettings')}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              fullWidth
+              onClick={toggleSound}
+              leftIcon={soundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+              className="justify-start text-left"
+            >
+              {soundEnabled ? t('toast.soundEnabled') : t('toast.soundDisabled')}
             </Button>
             <Button
               variant="danger"

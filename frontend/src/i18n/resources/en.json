@@ -108,6 +108,7 @@
   "navigation": {
     "dashboard": "Dashboard",
     "network": "Network Monitor",
+    "interfaces": "Network Interfaces",
     "firewall": "Firewall",
     "quarantine": "Quarantine",
     "alerts": "Alerts",
@@ -120,6 +121,7 @@
     "route": {
       "dashboard": "Security overview",
       "network": "Live connections",
+      "interfaces": "Interface traffic & stats",
       "firewall": "Rule management",
       "quarantine": "Isolated threats",
       "alerts": "Security events",
@@ -312,7 +314,65 @@
       "uniqueDomains": "Unique Domains",
       "serversUsed": "DNS Servers Used",
       "processes": "Processes Making DNS",
-      "empty": "No DNS queries captured for this process"
+      "empty": "No DNS queries captured for this process",
+      "hostnameResolved": "Hostname resolved",
+      "resolving": "Resolving...",
+      "noHostname": "No hostname"
+    },
+    "emptyState": {
+      "default": {
+        "title": "No data",
+        "description": "There's nothing to display at the moment."
+      },
+      "search": {
+        "title": "No results",
+        "description": "Try adjusting your search terms or filters."
+      },
+      "connections": {
+        "title": "No active connections",
+        "description": "No network connections are currently being monitored. Check that monitoring is enabled."
+      },
+      "alerts": {
+        "title": "No alerts",
+        "description": "Good news! No security alerts have been triggered recently."
+      },
+      "quarantine": {
+        "title": "Quarantine is empty",
+        "description": "No threats have been isolated yet. Drag files here or import them manually."
+      },
+      "firewall": {
+        "title": "No firewall rules",
+        "description": "Start by creating your first rule to control network traffic."
+      },
+      "reports": {
+        "title": "No reports",
+        "description": "Build your first report using the builder above."
+      },
+      "logs": {
+        "title": "No logs",
+        "description": "No logs are available for the selected time range."
+      },
+      "dns": {
+        "title": "No DNS queries",
+        "description": "No DNS queries have been captured for this process or time range."
+      },
+      "processes": {
+        "title": "No processes",
+        "description": "No active network processes have been detected at this time."
+      },
+      "ports": {
+        "title": "No active ports",
+        "description": "No destination ports are currently in use by monitored connections."
+      },
+      "geo": {
+        "title": "No geographic data",
+        "description": "Geographic visualization requires active connections with public IP addresses."
+      }
+    },
+    "errorState": {
+      "title": "Loading error",
+      "description": "An error occurred while loading data. Please try again.",
+      "retry": "Retry"
     },
     "processModal": {
       "tabs": {
@@ -493,6 +553,81 @@
         "empty": "No DNS queries captured"
       }
     }
+  },
+  "interfaces": {
+    "title": "Network Interfaces",
+    "subtitle": "Monitor traffic and statistics per network interface",
+    "search": {
+      "placeholder": "Search interface name or IP..."
+    },
+    "stats": {
+      "totalSent": "Total Sent",
+      "totalReceived": "Total Received",
+      "active": "Active Interfaces",
+      "total": "Total Traffic"
+    },
+    "table": {
+      "name": "Interface",
+      "addresses": "Addresses",
+      "bytesSent": "Bytes Sent",
+      "bytesReceived": "Bytes Received",
+      "packetsSent": "Packets Sent",
+      "packetsReceived": "Packets Received",
+      "actions": "Actions",
+      "empty": "No network interfaces found"
+    },
+    "toast": {
+      "refreshed": "Interfaces refreshed",
+      "refreshFailed": "Failed to refresh interfaces",
+      "copied": "Copied to clipboard"
+    }
+  },
+  "ipBlocker": {
+    "title": "IP Blocker",
+    "description": "Block or unblock specific IP addresses by creating firewall rules.",
+    "blockSection": {
+      "title": "Block IP Address",
+      "ipLabel": "IP Address",
+      "directionLabel": "Direction",
+      "inbound": "Inbound",
+      "outbound": "Outbound",
+      "block": "Block IP",
+      "blocking": "Blocking...",
+      "ipPlaceholder": "192.168.1.100"
+    },
+    "blockedList": {
+      "title": "Blocked IPs",
+      "empty": "No blocked IPs yet",
+      "unblock": "Unblock"
+    },
+    "toast": {
+      "blocked": "IP {{ip}} blocked successfully",
+      "unblocked": "IP {{ip}} unblocked successfully",
+      "blockFailed": "Failed to block IP",
+      "unblockFailed": "Failed to unblock IP"
+    },
+    "validation": {
+      "invalidIp": "Please enter a valid IPv4 or IPv6 address"
+    }
+  },
+  "systemHealth": {
+    "cpu": "CPU",
+    "memory": "Memory",
+    "disk": "Disk",
+    "uptime": "Uptime",
+    "cpuDesc": "Processor utilization percentage",
+    "memoryDesc": "RAM usage percentage",
+    "diskDesc": "Storage usage percentage",
+    "uptimeHelp": "System uptime since last boot",
+    "uptimeDesc": "Time since system start",
+    "status": {
+      "normal": "Normal",
+      "warning": "Warning",
+      "critical": "Critical"
+    },
+    "cpuHelp": "CPU Usage",
+    "memoryHelp": "Memory Usage",
+    "diskHelp": "Disk Usage"
   },
   "firewall": {
     "header": {
@@ -1537,34 +1672,92 @@
       "unsavedChanges": "Unsaved changes"
     }
   },
-  "help": {
-    "readMore": "Read more",
-    "sidebar": {
-      "dashboard": "Security overview with live metrics, charts and recent activity.",
-      "network": "Monitor live connections, bandwidth and processes across interfaces.",
-      "firewall": "Create and manage inbound/outbound firewall rules and profiles.",
-      "quarantine": "Review isolated threats and restore or delete quarantined files.",
-      "alerts": "Real-time security events with acknowledge, dismiss and bulk actions.",
-      "reports": "Build, preview and export aggregated activity reports.",
-      "settings": "Configure monitoring, appearance, voice and advanced preferences."
+  "errorBoundary": {
+    "title": "Something went wrong",
+    "description": "An error occurred while rendering this page. Don't worry, your data is safe.",
+    "retry": "Try again",
+    "reload": "Reload page",
+    "goHome": "Go to dashboard",
+    "showDetails": "Show technical details",
+    "hideDetails": "Hide technical details",
+    "errorDetails": "Error details",
+    "unknownError": "Unknown error",
+    "reportHint": "If the problem persists, please report it with these technical details."
+  },
+  "notFound": {
+    "title": "Page Not Found",
+    "description": "The route \"{path}\" doesn't exist or has been moved. Check the URL or use navigation to return to a valid page.",
+    "backToDashboard": "Back to Dashboard",
+    "searchNetwork": "Search Network",
+    "features": {
+      "security": "Security",
+      "network": "Network",
+      "firewall": "Firewall",
+      "alerts": "Alerts"
     },
-    "settings": {
-      "general": "Startup behaviour, update checks, scan interval and language.",
-      "network": "Packet capture, DNS resolution and known-port configuration.",
-      "firewall": "Default actions, rule application scope and system rules.",
-      "quarantine": "Auto-quarantine, storage limits and secure delete method.",
-      "voice": "Spoken alert preferences, voice selection and volume.",
-      "appearance": "Theme, accent colour, animation intensity and contrast.",
-      "advanced": "Logging, config import/export and developer options.",
-      "about": "Version, license and system information."
+    "routeNotFound": "Route not found",
+    "shortcuts": "Shortcuts"
+  },
+  "toast": {
+    "persistent": "Persistent notification",
+    "soundEnabled": "Notification sounds enabled",
+    "soundDisabled": "Notification sounds disabled",
+    "volume": "Notification volume"
+  },
+  "emptyState": {
+    "default": {
+      "title": "No data",
+      "description": "There's nothing to display at the moment."
     },
-    "dashboard": {
-      "scanNow": "Trigger a fresh network scan and refresh all metrics.",
-      "openFirewall": "Jump to the firewall rule manager.",
-      "viewQuarantine": "Open the quarantine vault to review isolated files.",
-      "settings": "Open application settings.",
-      "theme": "Switch between light, dark and system themes."
+    "search": {
+      "title": "No results",
+      "description": "Try adjusting your search terms or filters."
+    },
+    "connections": {
+      "title": "No active connections",
+      "description": "No network connections are currently being monitored. Check that monitoring is enabled."
+    },
+    "alerts": {
+      "title": "No alerts",
+      "description": "Good news! No security alerts have been triggered recently."
+    },
+    "quarantine": {
+      "title": "Quarantine is empty",
+      "description": "No threats have been isolated yet. Drag files here or import them manually."
+    },
+    "firewall": {
+      "title": "No firewall rules",
+      "description": "Start by creating your first rule to control network traffic."
+    },
+    "reports": {
+      "title": "No reports",
+      "description": "Build your first report using the builder above."
+    },
+    "logs": {
+      "title": "No logs",
+      "description": "No logs are available for the selected time range."
+    },
+    "dns": {
+      "title": "No DNS queries",
+      "description": "No DNS queries have been captured for this process or time range."
+    },
+    "processes": {
+      "title": "No processes",
+      "description": "No active network processes have been detected at this time."
+    },
+    "ports": {
+      "title": "No active ports",
+      "description": "No destination ports are currently in use by monitored connections."
+    },
+    "geo": {
+      "title": "No geographic data",
+      "description": "Geographic visualization requires active connections with public IP addresses."
     }
+  },
+  "errorState": {
+    "title": "Loading error",
+    "description": "An error occurred while loading data. Please try again.",
+    "retry": "Retry"
   },
   "components": {
     "button": {

@@ -18,6 +18,7 @@ import {
   Box,
   AlertTriangle,
   BarChart3,
+  Wifi,
 } from 'lucide-react'
 import { useTheme } from '@/hooks'
 import { useTranslation } from '@/hooks/useTranslation'
@@ -49,6 +50,7 @@ const categoryLabels: Record<NavCategory, string> = {
 const navItems: NavItem[] = [
   { label: 'navigation.dashboard', path: '/', icon: <LayoutDashboard className="w-5 h-5" />, category: 'surveillance' },
   { label: 'navigation.network', path: '/network', icon: <Activity className="w-5 h-5" />, category: 'surveillance' },
+  { label: 'navigation.interfaces', path: '/interfaces', icon: <Wifi className="w-5 h-5" />, category: 'surveillance' },
   { label: 'navigation.firewall', path: '/firewall', icon: <Shield className="w-5 h-5" />, category: 'securite' },
   { label: 'navigation.alerts', path: '/alerts', icon: <Bell className="w-5 h-5" />, badge: 12, badgeVariant: 'danger', category: 'securite' },
   { label: 'navigation.quarantine', path: '/quarantine', icon: <Archive className="w-5 h-5" />, badge: 3, badgeVariant: 'warning', category: 'isolation' },

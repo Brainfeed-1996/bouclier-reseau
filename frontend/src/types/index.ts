@@ -19,6 +19,7 @@ export interface NetworkConnection {
   country?: string
   city?: string
   isp?: string
+  hostname?: string
   threatLevel: 'safe' | 'suspicious' | 'malicious' | 'unknown'
   tags: string[]
 }
@@ -129,6 +130,13 @@ export interface SystemStats {
   uptime: number
 }
 
+export interface SystemHealth {
+  cpu_percent: number
+  memory: { total: number; used: number; percent: number }
+  disk: { total: number; used: number; percent: number }
+  uptime_seconds: number
+}
+
 export interface NetworkInterface {
   name: string
   ipAddress: string
@@ -137,6 +145,23 @@ export interface NetworkInterface {
   bytesSent: number
   bytesReceived: number
   isUp: boolean
+}
+
+export interface NetworkInterfaceDetail {
+  name: string
+  addresses: string[]
+  bytes_sent: number
+  bytes_recv: number
+  packets_sent: number
+  packets_recv: number
+}
+
+export interface BlockedIP {
+  id: string
+  ip: string
+  direction: 'inbound' | 'outbound'
+  createdAt: Date
+  ruleId: string
 }
 
 export interface AppConfig {
@@ -379,3 +404,41 @@ export interface WsAlertMessage {
 }
 
 export type BackendWsMessage = WsSnapshotMessage | WsAlertMessage | { type: string; [key: string]: unknown }
+
+// --- New backend DTOs ------------------------------------------------------ //
+
+export interface BackendSystemHealth {
+  cpu_percent: number
+  memory: { total: number; used: number; percent: number }
+  disk: { total: number; used: number; percent: number }
+  uptime_seconds: number
+}
+
+export interface BackendNetworkInterface {
+  name: string
+  addresses: string[]
+  bytes_sent: number
+  bytes_recv: number
+  packets_sent: number
+  packets_recv: number
+}
+
+export interface BackendInterfacesResponse {
+  interfaces: BackendNetworkInterface[]
+}
+
+export interface BlockIpRequest {
+  ip: string
+  direction?: string
+}
+
+export interface ScanFileRequest {
+  path: string
+}
+
+export interface ScanFileResponse {
+  path: string
+  sha256: string
+  threat: boolean
+  size: number
+}

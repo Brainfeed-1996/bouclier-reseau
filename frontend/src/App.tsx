@@ -12,6 +12,7 @@ import {
   Alerts,
   Reports,
   Settings,
+  Interfaces,
 } from '@/pages'
 
 interface RouteMeta {
@@ -57,6 +58,7 @@ function Layout() {
   const routeMeta: Record<string, RouteMeta> = {
     '/': { title: t('navigation.dashboard'), subtitle: t('navigation.route.dashboard') },
     '/network': { title: t('navigation.network'), subtitle: t('navigation.route.network') },
+    '/interfaces': { title: t('navigation.interfaces'), subtitle: t('navigation.route.interfaces') },
     '/firewall': { title: t('navigation.firewall'), subtitle: t('navigation.route.firewall') },
     '/quarantine': { title: t('navigation.quarantine'), subtitle: t('navigation.route.quarantine') },
     '/alerts': { title: t('navigation.alerts'), subtitle: t('navigation.route.alerts') },
@@ -102,9 +104,10 @@ function Layout() {
             className="flex-1 p-4 sm:p-6"
           >
             <ErrorBoundary resetKey={location.pathname}>
-              <Routes location={location}>
+<Routes location={location}>
                 <Route path="/" element={<Dashboard />} />
                 <Route path="/network" element={<Network />} />
+                <Route path="/interfaces" element={<Interfaces />} />
                 <Route path="/firewall" element={<Firewall />} />
                 <Route path="/quarantine" element={<Quarantine />} />
                 <Route path="/alerts" element={<Alerts />} />

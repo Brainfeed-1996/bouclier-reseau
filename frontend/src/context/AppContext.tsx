@@ -8,12 +8,17 @@ import type {
   NetworkStats,
   AppConfig,
   SystemStats,
+  SystemHealth,
+  NetworkInterfaceDetail,
+  BlockedIP,
   BackendNetworkConnection,
   BackendFirewallRule,
   BackendQuarantineItem,
   BackendAlert,
   BackendAppConfig,
   BackendSystemStats,
+  BackendSystemHealth,
+  BackendNetworkInterface,
 } from '@/types'
 
 export function convertBackendConnection(b: BackendNetworkConnection): NetworkConnection {
@@ -185,6 +190,26 @@ export function convertBackendSystemStats(b: BackendSystemStats): NetworkStats {
   }
 }
 
+export function convertBackendSystemHealth(b: BackendSystemHealth): SystemHealth {
+  return {
+    cpu_percent: b.cpu_percent,
+    memory: b.memory,
+    disk: b.disk,
+    uptime_seconds: b.uptime_seconds,
+  }
+}
+
+export function convertBackendNetworkInterface(b: BackendNetworkInterface): NetworkInterfaceDetail {
+  return {
+    name: b.name,
+    addresses: b.addresses,
+    bytes_sent: b.bytes_sent,
+    bytes_recv: b.bytes_recv,
+    packets_sent: b.packets_sent,
+    packets_recv: b.packets_recv,
+  }
+}
+
 interface AppState {
   connections: NetworkConnection[]
   firewallRules: FirewallRule[]
@@ -192,6 +217,9 @@ interface AppState {
   alerts: Alert[]
   stats: NetworkStats | null
   systemStats: SystemStats | null
+  systemHealth: SystemHealth | null
+  networkInterfaces: NetworkInterfaceDetail[]
+  blockedIPs: BlockedIP[]
   config: AppConfig | null
   isLoading: boolean
   error: string | null
@@ -217,8 +245,14 @@ type AppAction =
   | { type: 'ADD_ALERT'; payload: Alert }
   | { type: 'ACKNOWLEDGE_ALERT'; payload: string }
   | { type: 'DISMISS_ALERT'; payload: string }
+  | { type: 'CLEAR_ALERTS' }
   | { type: 'SET_STATS'; payload: NetworkStats }
   | { type: 'SET_SYSTEM_STATS'; payload: SystemStats }
+  | { type: 'SET_SYSTEM_HEALTH'; payload: SystemHealth }
+  | { type: 'SET_NETWORK_INTERFACES'; payload: NetworkInterfaceDetail[] }
+  | { type: 'SET_BLOCKED_IPS'; payload: BlockedIP[] }
+  | { type: 'ADD_BLOCKED_IP'; payload: BlockedIP }
+  | { type: 'REMOVE_BLOCKED_IP'; payload: string }
   | { type: 'SET_CONFIG'; payload: AppConfig }
   | { type: 'UPDATE_CONFIG'; payload: Partial<AppConfig> }
   | { type: 'SET_LOADING'; payload: boolean }
@@ -235,6 +269,9 @@ const initialState: AppState = {
   alerts: [],
   stats: null,
   systemStats: null,
+  systemHealth: null,
+  networkInterfaces: [],
+  blockedIPs: [],
   config: null,
   isLoading: true,
   error: null,
@@ -307,6 +344,16 @@ function appReducer(state: AppState, action: AppAction): AppState {
       return { ...state, stats: action.payload }
     case 'SET_SYSTEM_STATS':
       return { ...state, systemStats: action.payload }
+    case 'SET_SYSTEM_HEALTH':
+      return { ...state, systemHealth: action.payload }
+    case 'SET_NETWORK_INTERFACES':
+      return { ...state, networkInterfaces: action.payload }
+    case 'SET_BLOCKED_IPS':
+      return { ...state, blockedIPs: action.payload }
+    case 'ADD_BLOCKED_IP':
+      return { ...state, blockedIPs: [...state.blockedIPs, action.payload] }
+    case 'REMOVE_BLOCKED_IP':
+      return { ...state, blockedIPs: state.blockedIPs.filter(ip => ip.id !== action.payload) }
     case 'SET_CONFIG':
       return { ...state, config: action.payload }
     case 'UPDATE_CONFIG':
@@ -330,9 +377,15 @@ const AppContext = createContext<{
   state: AppState
   dispatch: React.Dispatch<AppAction>
   fetchData: () => Promise<void>
+  fetchSystemHealth: () => Promise<void>
+  fetchNetworkInterfaces: () => Promise<void>
+  fetchBlockedIPs: () => Promise<void>
   acknowledgeAlert: (id: string) => void
   dismissAlert: (id: string) => void
   clearAlerts: () => void
+  blockIP: (ip: string, direction?: string) => Promise<void>
+  unblockIP: (ip: string) => Promise<void>
+  scanFile: (path: string) => Promise<{ path: string; sha256: string; threat: boolean; size: number } | null>
 } | null>(null)
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
@@ -373,6 +426,109 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, [])
 
+  const fetchSystemHealth = useCallback(async () => {
+    try {
+      const response = await fetch('/api/system/health')
+      if (response.ok) {
+        const data = await response.json() as BackendSystemHealth
+        dispatch({ type: 'SET_SYSTEM_HEALTH', payload: convertBackendSystemHealth(data) })
+      }
+    } catch (error) {
+      console.error('Failed to fetch system health:', error)
+    }
+  }, [])
+
+  const fetchNetworkInterfaces = useCallback(async () => {
+    try {
+      const response = await fetch('/api/stats/interfaces')
+      if (response.ok) {
+        const data = await response.json() as { interfaces: BackendNetworkInterface[] }
+        const converted = data.interfaces.map(convertBackendNetworkInterface)
+        dispatch({ type: 'SET_NETWORK_INTERFACES', payload: converted })
+      }
+    } catch (error) {
+      console.error('Failed to fetch network interfaces:', error)
+    }
+  }, [])
+
+  const fetchBlockedIPs = useCallback(async () => {
+    try {
+      const response = await fetch('/api/firewall/rules')
+      if (response.ok) {
+        const data = await response.json() as BackendFirewallRule[]
+        const blockedIPs: BlockedIP[] = data
+          .filter(r => r.name.startsWith('Block IP '))
+          .map(r => ({
+            id: r.id,
+            ip: r.name.replace('Block IP ', ''),
+            direction: r.direction as 'inbound' | 'outbound',
+            createdAt: new Date(r.created_at),
+            ruleId: r.id,
+          }))
+        dispatch({ type: 'SET_BLOCKED_IPS', payload: blockedIPs })
+      }
+    } catch (error) {
+      console.error('Failed to fetch blocked IPs:', error)
+    }
+  }, [])
+
+  const blockIP = useCallback(async (ip: string, direction = 'inbound') => {
+    try {
+      const response = await fetch('/api/firewall/block-ip', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ip, direction }),
+      })
+      if (response.ok) {
+        await fetchBlockedIPs()
+      } else {
+        const error = await response.json()
+        throw new Error(error.detail || 'Failed to block IP')
+      }
+    } catch (error) {
+      console.error('Failed to block IP:', error)
+      throw error
+    }
+  }, [fetchBlockedIPs])
+
+  const unblockIP = useCallback(async (ip: string) => {
+    try {
+      const response = await fetch('/api/firewall/unblock-ip', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ip }),
+      })
+      if (response.ok) {
+        await fetchBlockedIPs()
+      } else {
+        const error = await response.json()
+        throw new Error(error.detail || 'Failed to unblock IP')
+      }
+    } catch (error) {
+      console.error('Failed to unblock IP:', error)
+      throw error
+    }
+  }, [fetchBlockedIPs])
+
+  const scanFile = useCallback(async (path: string) => {
+    try {
+      const response = await fetch('/api/quarantine/scan-file', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path }),
+      })
+      if (response.ok) {
+        return await response.json() as { path: string; sha256: string; threat: boolean; size: number }
+      } else {
+        const error = await response.json()
+        throw new Error(error.detail || 'Failed to scan file')
+      }
+    } catch (error) {
+      console.error('Failed to scan file:', error)
+      throw error
+    }
+  }, [])
+
   useEffect(() => {
     fetchData()
   }, [fetchData])
@@ -398,7 +554,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   return (
-    <AppContext.Provider value={{ state, dispatch, fetchData, acknowledgeAlert, dismissAlert, clearAlerts }}>
+    <AppContext.Provider value={{
+      state,
+      dispatch,
+      fetchData,
+      fetchSystemHealth,
+      fetchNetworkInterfaces,
+      fetchBlockedIPs,
+      acknowledgeAlert,
+      dismissAlert,
+      clearAlerts,
+      blockIP,
+      unblockIP,
+      scanFile,
+    }}>
       {children}
     </AppContext.Provider>
   )
@@ -472,6 +641,30 @@ export function useStats() {
     systemStats: state.systemStats,
     setStats: (stats: NetworkStats) => useApp().dispatch({ type: 'SET_STATS', payload: stats }),
     setSystemStats: (stats: SystemStats) => useApp().dispatch({ type: 'SET_SYSTEM_STATS', payload: stats }),
+  }
+}
+
+export function useSystemHealth() {
+  const { state } = useApp()
+  return {
+    systemHealth: state.systemHealth,
+    setSystemHealth: (health: SystemHealth) => useApp().dispatch({ type: 'SET_SYSTEM_HEALTH', payload: health }),
+  }
+}
+
+export function useNetworkInterfaces() {
+  const { state } = useApp()
+  return {
+    interfaces: state.networkInterfaces,
+    setInterfaces: (interfaces: NetworkInterfaceDetail[]) => useApp().dispatch({ type: 'SET_NETWORK_INTERFACES', payload: interfaces }),
+  }
+}
+
+export function useBlockedIPs() {
+  const { state } = useApp()
+  return {
+    blockedIPs: state.blockedIPs,
+    setBlockedIPs: (ips: BlockedIP[]) => useApp().dispatch({ type: 'SET_BLOCKED_IPS', payload: ips }),
   }
 }
 

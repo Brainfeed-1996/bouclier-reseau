@@ -108,6 +108,7 @@
   "navigation": {
     "dashboard": "Tableau de bord",
     "network": "Surveillance réseau",
+    "interfaces": "Interfaces réseau",
     "firewall": "Pare-feu",
     "quarantine": "Quarantaine",
     "alerts": "Alertes",
@@ -120,6 +121,7 @@
     "route": {
       "dashboard": "Vue d'ensemble sécurité",
       "network": "Connexions en direct",
+      "interfaces": "Trafic et stats interfaces",
       "firewall": "Gestion des règles",
       "quarantine": "Menaces isolées",
       "alerts": "Événements sécurité",
@@ -312,7 +314,65 @@
       "uniqueDomains": "Domaines uniques",
       "serversUsed": "Serveurs DNS utilisés",
       "processes": "Processus faisant des DNS",
-      "empty": "Aucune requête DNS capturée pour ce processus"
+      "empty": "Aucune requête DNS capturée pour ce processus",
+      "hostnameResolved": "Nom d'hôte résolu",
+      "resolving": "Résolution en cours...",
+      "noHostname": "Aucun nom d'hôte"
+    },
+    "emptyState": {
+      "default": {
+        "title": "Aucune donnée",
+        "description": "Il n'y a rien à afficher pour le moment."
+      },
+      "search": {
+        "title": "Aucun résultat",
+        "description": "Essayez de modifier vos termes de recherche ou vos filtres."
+      },
+      "connections": {
+        "title": "Aucune connexion active",
+        "description": "Aucune connexion réseau n'est actuellement surveillée. Vérifiez que la surveillance est activée."
+      },
+      "alerts": {
+        "title": "Aucune alerte",
+        "description": "Bonne nouvelle ! Aucune alerte de sécurité n'a été déclenchée récemment."
+      },
+      "quarantine": {
+        "title": "La quarantaine est vide",
+        "description": "Aucune menace n'a encore été isolée. Glissez des fichiers ici ou importez-les manuellement."
+      },
+      "firewall": {
+        "title": "Aucune règle pare-feu",
+        "description": "Commencez par créer votre première règle pour contrôler le trafic réseau."
+      },
+      "reports": {
+        "title": "Aucun rapport",
+        "description": "Construisez votre premier rapport à l'aide du constructeur ci-dessus."
+      },
+      "logs": {
+        "title": "Aucun journal",
+        "description": "Aucun journal n'est disponible pour la période sélectionnée."
+      },
+      "dns": {
+        "title": "Aucune requête DNS",
+        "description": "Aucune requête DNS n'a été capturée pour ce processus ou cette période."
+      },
+      "processes": {
+        "title": "Aucun processus",
+        "description": "Aucun processus réseau actif n'a été détecté pour le moment."
+      },
+      "ports": {
+        "title": "Aucun port actif",
+        "description": "Aucun port de destination n'est actuellement utilisé par les connexions surveillées."
+      },
+      "geo": {
+        "title": "Aucune donnée géographique",
+        "description": "La visualisation géographique nécessite des connexions actives avec des adresses IP publiques."
+      }
+    },
+    "errorState": {
+      "title": "Erreur de chargement",
+      "description": "Une erreur est survenue lors du chargement des données. Veuillez réessayer.",
+      "retry": "Réessayer"
     },
     "processModal": {
       "tabs": {
@@ -493,6 +553,81 @@
         "empty": "Aucune requête DNS capturée"
       }
     }
+  },
+  "interfaces": {
+    "title": "Interfaces réseau",
+    "subtitle": "Surveiller le trafic et les statistiques par interface réseau",
+    "search": {
+      "placeholder": "Rechercher nom d'interface ou IP..."
+    },
+    "stats": {
+      "totalSent": "Total envoyé",
+      "totalReceived": "Total reçu",
+      "active": "Interfaces actives",
+      "total": "Trafic total"
+    },
+    "table": {
+      "name": "Interface",
+      "addresses": "Adresses",
+      "bytesSent": "Octets envoyés",
+      "bytesReceived": "Octets reçus",
+      "packetsSent": "Paquets envoyés",
+      "packetsReceived": "Paquets reçus",
+      "actions": "Actions",
+      "empty": "Aucune interface réseau trouvée"
+    },
+    "toast": {
+      "refreshed": "Interfaces actualisées",
+      "refreshFailed": "Échec d'actualisation des interfaces",
+      "copied": "Copié dans le presse-papiers"
+    }
+  },
+  "ipBlocker": {
+    "title": "Bloqueur d'IP",
+    "description": "Bloquer ou débloquer des adresses IP spécifiques en créant des règles de pare-feu.",
+    "blockSection": {
+      "title": "Bloquer une adresse IP",
+      "ipLabel": "Adresse IP",
+      "directionLabel": "Direction",
+      "inbound": "Entrant",
+      "outbound": "Sortant",
+      "block": "Bloquer l'IP",
+      "blocking": "Blocage...",
+      "ipPlaceholder": "192.168.1.100"
+    },
+    "blockedList": {
+      "title": "IPs bloquées",
+      "empty": "Aucune IP bloquée pour l'instant",
+      "unblock": "Débloquer"
+    },
+    "toast": {
+      "blocked": "IP {{ip}} bloquée avec succès",
+      "unblocked": "IP {{ip}} débloquée avec succès",
+      "blockFailed": "Échec du blocage de l'IP",
+      "unblockFailed": "Échec du déblocage de l'IP"
+    },
+    "validation": {
+      "invalidIp": "Veuillez entrer une adresse IPv4 ou IPv6 valide"
+    }
+  },
+  "systemHealth": {
+    "cpu": "CPU",
+    "memory": "Mémoire",
+    "disk": "Disque",
+    "uptime": "Temps de fonctionnement",
+    "cpuDesc": "Pourcentage d'utilisation du processeur",
+    "memoryDesc": "Pourcentage d'utilisation de la RAM",
+    "diskDesc": "Pourcentage d'utilisation du stockage",
+    "uptimeHelp": "Temps de fonctionnement depuis le dernier démarrage",
+    "uptimeDesc": "Temps écoulé depuis le démarrage du système",
+    "status": {
+      "normal": "Normal",
+      "warning": "Avertissement",
+      "critical": "Critique"
+    },
+    "cpuHelp": "Utilisation CPU",
+    "memoryHelp": "Utilisation Mémoire",
+    "diskHelp": "Utilisation Disque"
   },
   "firewall": {
     "header": {
@@ -1537,34 +1672,92 @@
       "unsavedChanges": "Modifications non enregistrées"
     }
   },
-  "help": {
-    "readMore": "Lire la suite",
-    "sidebar": {
-      "dashboard": "Vue d'ensemble sécurité avec métriques en direct, graphiques et activité récente.",
-      "network": "Surveiller connexions en direct, bande passante et processus sur les interfaces.",
-      "firewall": "Créer et gérer règles pare-feu entrantes/sortantes et profils.",
-      "quarantine": "Examiner menaces isolées et restaurer ou supprimer fichiers en quarantaine.",
-      "alerts": "Événements sécurité en temps réel avec acquittement, ignorer et actions en masse.",
-      "reports": "Construire, prévisualiser et exporter rapports d'activité agrégée.",
-      "settings": "Configurer surveillance, apparence, voix et préférences avancées."
+  "errorBoundary": {
+    "title": "Une erreur est survenue",
+    "description": "Quelque chose s'est mal passé lors du rendu de cette page. Ne vous inquiétez pas, vos données sont en sécurité.",
+    "retry": "Réessayer",
+    "reload": "Recharger la page",
+    "goHome": "Retour au tableau de bord",
+    "showDetails": "Afficher les détails techniques",
+    "hideDetails": "Masquer les détails techniques",
+    "errorDetails": "Détails de l'erreur",
+    "unknownError": "Erreur inconnue",
+    "reportHint": "Si le problème persiste, signalez-le avec ces détails techniques."
+  },
+  "notFound": {
+    "title": "Page introuvable",
+    "description": "La route « {path} » n'existe pas ou a été déplacée. Vérifiez l'URL ou utilisez la navigation pour revenir à une page valide.",
+    "backToDashboard": "Retour au tableau de bord",
+    "searchNetwork": "Rechercher sur le réseau",
+    "features": {
+      "security": "Sécurité",
+      "network": "Réseau",
+      "firewall": "Pare-feu",
+      "alerts": "Alertes"
     },
-    "settings": {
-      "general": "Comportement démarrage, vérification mises à jour, intervalle scan et langue.",
-      "network": "Capture paquets, résolution DNS et configuration ports connus.",
-      "firewall": "Actions par défaut, portée application règles et règles système.",
-      "quarantine": "Quarantaine auto, limites stockage et méthode suppression sécurisée.",
-      "voice": "Préférences alertes vocales, sélection voix et volume.",
-      "appearance": "Thème, couleur accent, intensité animations et contraste.",
-      "advanced": "Journalisation, import/export config et options développeur.",
-      "about": "Version, licence et informations système."
+    "routeNotFound": "Route non trouvée",
+    "shortcuts": "Raccourcis"
+  },
+  "toast": {
+    "persistent": "Notification persistante",
+    "soundEnabled": "Sons de notification activés",
+    "soundDisabled": "Sons de notification désactivés",
+    "volume": "Volume des notifications"
+  },
+  "emptyState": {
+    "default": {
+      "title": "Aucune donnée",
+      "description": "Il n'y a rien à afficher pour le moment."
     },
-    "dashboard": {
-      "scanNow": "Déclencher un nouveau scan réseau et rafraîchir toutes les métriques.",
-      "openFirewall": "Aller au gestionnaire de règles pare-feu.",
-      "viewQuarantine": "Ouvrir le coffre de quarantaine pour examiner fichiers isolés.",
-      "settings": "Ouvrir les paramètres de l'application.",
-      "theme": "Basculer entre thèmes clair, sombre et système."
+    "search": {
+      "title": "Aucun résultat",
+      "description": "Essayez de modifier vos termes de recherche ou vos filtres."
+    },
+    "connections": {
+      "title": "Aucune connexion active",
+      "description": "Aucune connexion réseau n'est actuellement surveillée. Vérifiez que la surveillance est activée."
+    },
+    "alerts": {
+      "title": "Aucune alerte",
+      "description": "Bonne nouvelle ! Aucune alerte de sécurité n'a été déclenchée récemment."
+    },
+    "quarantine": {
+      "title": "La quarantaine est vide",
+      "description": "Aucune menace n'a encore été isolée. Glissez des fichiers ici ou importez-les manuellement."
+    },
+    "firewall": {
+      "title": "Aucune règle pare-feu",
+      "description": "Commencez par créer votre première règle pour contrôler le trafic réseau."
+    },
+    "reports": {
+      "title": "Aucun rapport",
+      "description": "Construisez votre premier rapport à l'aide du constructeur ci-dessus."
+    },
+    "logs": {
+      "title": "Aucun journal",
+      "description": "Aucun journal n'est disponible pour la période sélectionnée."
+    },
+    "dns": {
+      "title": "Aucune requête DNS",
+      "description": "Aucune requête DNS n'a été capturée pour ce processus ou cette période."
+    },
+    "processes": {
+      "title": "Aucun processus",
+      "description": "Aucun processus réseau actif n'a été détecté pour le moment."
+    },
+    "ports": {
+      "title": "Aucun port actif",
+      "description": "Aucun port de destination n'est actuellement utilisé par les connexions surveillées."
+    },
+    "geo": {
+      "title": "Aucune donnée géographique",
+      "description": "La visualisation géographique nécessite des connexions actives avec des adresses IP publiques."
     }
+  },
+  "errorState": {
+    "title": "Erreur de chargement",
+    "description": "Une erreur est survenue lors du chargement des données. Veuillez réessayer.",
+    "retry": "Réessayer"
   },
   "components": {
     "button": {
@@ -1756,6 +1949,6 @@
       "seconds": "s"
     },
     "percent": "%",
-    "ellipsis": "…"
+    "ellipsis": "�"
   }
 }

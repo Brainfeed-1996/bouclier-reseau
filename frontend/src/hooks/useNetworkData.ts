@@ -40,8 +40,8 @@ export function useNetworkData(options: UseNetworkDataOptions = {}) {
     const cache = bandwidthCacheRef.current
     if (!cache) return false
     if (cache.duration !== duration) return false
-    return Date.now() - cache.fetchedAt < bandwidthCacheDuration
-  }, [bandwidthCacheDuration])
+    return Date.now() - cache.fetchedAt < duration
+  }, [])
 
   const fetchConnections = useCallback(async () => {
     if (isPolling) return
@@ -80,11 +80,13 @@ export function useNetworkData(options: UseNetworkDataOptions = {}) {
       const response = await fetch(`/api/stats/bandwidth?duration=${duration}`)
       if (response.ok) {
         const data = await response.json() as BackendBandwidthSample[]
-        const history: BandwidthPoint[] = data.map((sample) => ({
-          time: typeof sample.timestamp === 'number' ? sample.timestamp * 1000 : new Date(sample.timestamp).getTime(),
-          up: sample.sent_bps,
-          down: sample.recv_bps,
-        }))
+        const history: BandwidthPoint[] = data
+          .map((sample) => ({
+            time: typeof sample.timestamp === 'number' ? sample.timestamp * 1000 : new Date(sample.timestamp).getTime(),
+            up: sample.sent_bps,
+            down: sample.recv_bps,
+          }))
+          .filter((point) => Number.isFinite(point.time))
         setBandwidthHistory(history)
         bandwidthCacheRef.current = { data: history, fetchedAt: Date.now(), duration }
         return history

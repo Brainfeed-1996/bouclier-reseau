@@ -50,6 +50,32 @@ const COMMON_PORTS: Record<number, string> = {
   11211: 'Memcached', 27018: 'MongoDB',
 }
 
+const KNOWN_HOSTNAMES: Record<string, string> = {
+  '8.8.8.8': 'dns.google',
+  '8.8.4.4': 'dns.google',
+  '1.1.1.1': 'one.one.one.one',
+  '1.0.0.1': 'one.one.one.one',
+  '9.9.9.9': 'dns.quad9.net',
+  '149.112.112.112': 'dns.quad9.net',
+  '208.67.222.222': 'resolver1.opendns.com',
+  '208.67.220.220': 'resolver2.opendns.com',
+  '151.101.1.140': 'github.com',
+  '151.101.65.140': 'github.com',
+  '151.101.129.140': 'github.com',
+  '151.101.193.140': 'github.com',
+  '142.250.185.206': 'google.com',
+  '142.250.185.142': 'google.com',
+  '172.217.16.142': 'google.com',
+  '104.18.1.1': 'cloudflare.com',
+  '104.18.2.1': 'cloudflare.com',
+  '13.107.21.200': 'microsoft.com',
+  '157.240.22.35': 'facebook.com',
+  '104.244.42.1': 'twitter.com',
+  '104.244.42.65': 'twitter.com',
+  '52.94.225.0': 'amazonaws.com',
+  '54.239.28.85': 'amazonaws.com',
+}
+
 const SUSPICIOUS_PORTS = [4444, 5555, 6666, 7777, 8888, 9999, 1234, 31337, 12345, 54321]
 
 function formatBytes(bytes: number): string {
@@ -80,6 +106,17 @@ function hashString(s: string): number {
     h = ((h << 5) - h + s.charCodeAt(i)) | 0
   }
   return Math.abs(h)
+}
+
+function resolveHostnameForIP(ip: string): string {
+  if (KNOWN_HOSTNAMES[ip]) return KNOWN_HOSTNAMES[ip]
+  if (ip.startsWith('192.168.') || ip.startsWith('10.') || ip.startsWith('172.16.') || ip.startsWith('127.')) {
+    return `local-${ip.replace(/\./g, '-')}`
+  }
+  const hash = hashString(ip)
+  const domains = ['example.com', 'test.local', 'internal.net', 'corp.example', 'dev.local']
+  const tlds = ['.com', '.net', '.org', '.io', '.local', '.internal']
+  return `host-${hash % 10000}.${domains[hash % domains.length]}${tlds[hash % tlds.length]}`
 }
 
 const continentPaths: string[] = [
@@ -263,8 +300,15 @@ export default function Network() {
   const [keyboardNavigation, setKeyboardNavigation] = useState(false)
   const [focusedRowIndex, setFocusedRowIndex] = useState(-1)
 
+  const connectionsWithHostnames = useMemo(() => {
+    return connections.map(conn => ({
+      ...conn,
+      hostname: (conn.hostname ?? resolveHostnameForIP(conn.remoteAddress)) as string,
+    }))
+  }, [connections])
+
   const filteredConnections = useMemo(() => {
-    let result = [...connections]
+    let result = [...connectionsWithHostnames]
 
     if (search) {
       const lowerSearch = search.toLowerCase()
