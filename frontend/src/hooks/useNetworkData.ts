@@ -79,7 +79,8 @@ export function useNetworkData(options: UseNetworkDataOptions = {}) {
     try {
       const response = await fetch(`/api/stats/bandwidth?duration=${duration}`)
       if (response.ok) {
-        const data = await response.json() as BackendBandwidthSample[]
+        const responseData = await response.json() as { samples: BackendBandwidthSample[] }
+        const data = responseData.samples
         const history: BandwidthPoint[] = data
           .map((sample) => ({
             time: typeof sample.timestamp === 'number' ? sample.timestamp * 1000 : new Date(sample.timestamp).getTime(),
