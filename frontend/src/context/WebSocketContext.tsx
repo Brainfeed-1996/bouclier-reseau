@@ -1,12 +1,12 @@
 import React, { createContext, useContext, useEffect, useRef, useCallback, useState } from 'react'
-import type { 
-  WebSocketMessage, 
-  NetworkConnection, 
-  Alert, 
-  NetworkStats, 
+import type {
+  WebSocketMessage,
+  NetworkConnection,
+  Alert,
+  NetworkStats,
   SystemStats,
-  FirewallRule, 
-  QuarantineItem, 
+  FirewallRule,
+  QuarantineItem,
   AppConfig,
   BackendNetworkConnection,
   BackendAlert,
@@ -22,6 +22,7 @@ interface WebSocketContextType {
   isConnected: boolean
   lastMessage: { type: string; [key: string]: unknown } | null
   sendMessage: (type: string, payload: unknown) => void
+  connectionError: string | null
 }
 
 const WebSocketContext = createContext<WebSocketContextType | null>(null)
@@ -123,15 +124,25 @@ function convertBackendQuarantineItem(b: BackendQuarantineItem): QuarantineItem 
   }
 }
 
+const RECONNECT_BASE_DELAY = 1000
+const RECONNECT_MAX_DELAY = 30000
+const RECONNECT_MAX_ATTEMPTS = 10
+const HEARTBEAT_INTERVAL = 25000
+const HEARTBEAT_TIMEOUT = 10000
+
 export function WebSocketProvider({ children }: { children: React.ReactNode }) {
   const [isConnected, setIsConnected] = useState(false)
   const [lastMessage, setLastMessage] = useState<{ type: string; [key: string]: unknown } | null>(null)
+  const [connectionError, setConnectionError] = useState<string | null>(null)
   const socketRef = useRef<WebSocket | null>(null)
   const reconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const heartbeatIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const heartbeatTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const reconnectAttemptsRef = useRef(0)
+  const isMountedRef = useRef(true)
   const { dispatch } = useApp()
   const { config } = useConfig()
 
-  // Use refs for config values to avoid recreating callbacks
   const voiceEnabledRef = useRef(config?.voice?.enabled ?? true)
   const voiceAnnounceRef = useRef(config?.voice?.announceThreats ?? true)
   const voiceRateRef = useRef(config?.voice?.rate ?? 1)
@@ -148,43 +159,136 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
     voiceLanguageRef.current = config?.voice?.language ?? 'en-US'
   }, [config])
 
+  const clearReconnectTimeout = useCallback(() => {
+    if (reconnectTimeoutRef.current) {
+      clearTimeout(reconnectTimeoutRef.current)
+      reconnectTimeoutRef.current = null
+    }
+  }, [])
+
+  const clearHeartbeat = useCallback(() => {
+    if (heartbeatIntervalRef.current) {
+      clearInterval(heartbeatIntervalRef.current)
+      heartbeatIntervalRef.current = null
+    }
+    if (heartbeatTimeoutRef.current) {
+      clearTimeout(heartbeatTimeoutRef.current)
+      heartbeatTimeoutRef.current = null
+    }
+  }, [])
+
+  const startHeartbeat = useCallback(() => {
+    clearHeartbeat()
+    heartbeatIntervalRef.current = setInterval(() => {
+      if (socketRef.current?.readyState === WebSocket.OPEN) {
+        socketRef.current.send(JSON.stringify({ type: 'ping', payload: {}, timestamp: new Date() }))
+        heartbeatTimeoutRef.current = setTimeout(() => {
+          console.log('WebSocket: heartbeat timeout, closing connection')
+          socketRef.current?.close(4000, 'Heartbeat timeout')
+        }, HEARTBEAT_TIMEOUT)
+      }
+    }, HEARTBEAT_INTERVAL)
+  }, [clearHeartbeat])
+
+  const handlePong = useCallback(() => {
+    if (heartbeatTimeoutRef.current) {
+      clearTimeout(heartbeatTimeoutRef.current)
+      heartbeatTimeoutRef.current = null
+    }
+  }, [])
+
+  const scheduleReconnect = useCallback(() => {
+    if (!isMountedRef.current) return
+
+    const attempt = reconnectAttemptsRef.current
+    if (attempt >= RECONNECT_MAX_ATTEMPTS) {
+      console.log('WebSocket: max reconnection attempts reached')
+      setConnectionError('Max reconnection attempts reached. Please refresh the page.')
+      return
+    }
+
+    const delay = Math.min(RECONNECT_BASE_DELAY * Math.pow(2, attempt), RECONNECT_MAX_DELAY)
+    const jitter = Math.random() * 1000
+    const totalDelay = delay + jitter
+
+    console.log(`WebSocket: scheduling reconnect attempt ${attempt + 1}/${RECONNECT_MAX_ATTEMPTS} in ${Math.round(totalDelay)}ms`)
+
+    clearReconnectTimeout()
+    reconnectTimeoutRef.current = setTimeout(() => {
+      if (isMountedRef.current) {
+        reconnectAttemptsRef.current += 1
+        connect()
+      }
+    }, totalDelay)
+  }, [clearReconnectTimeout])
+
   const connect = useCallback(() => {
+    if (!isMountedRef.current) return
     if (socketRef.current?.readyState === WebSocket.OPEN) return
+    if (socketRef.current?.readyState === WebSocket.CONNECTING) return
 
     const wsUrl = import.meta.env.VITE_WS_URL || 'ws://localhost:8000/api/ws'
     console.log('WebSocket: connecting to', wsUrl)
-    socketRef.current = new WebSocket(wsUrl)
 
-    socketRef.current.onopen = () => {
-      setIsConnected(true)
+    try {
+      socketRef.current = new WebSocket(wsUrl)
+    } catch (err) {
+      console.error('WebSocket: failed to create connection:', err)
+      setConnectionError('Failed to create WebSocket connection')
+      scheduleReconnect()
+      return
+    }
+
+    const socket = socketRef.current
+
+    socket.onopen = () => {
+      if (!isMountedRef.current) {
+        socket.close()
+        return
+      }
       console.log('WebSocket: connected successfully')
+      setIsConnected(true)
+      setConnectionError(null)
+      reconnectAttemptsRef.current = 0
+      startHeartbeat()
     }
 
-    socketRef.current.onclose = (event) => {
-      setIsConnected(false)
+    socket.onclose = (event) => {
+      if (!isMountedRef.current) return
       console.log('WebSocket: disconnected:', event.code, event.reason, event.wasClean ? '(clean)' : '(abnormal)')
-      // Reconnect after delay
-      reconnectTimeoutRef.current = setTimeout(() => {
-        connect()
-      }, 2000)
+      setIsConnected(false)
+      clearHeartbeat()
+
+      if (!event.wasClean || event.code === 4000) {
+        scheduleReconnect()
+      } else if (event.code === 1000) {
+        console.log('WebSocket: clean closure, not reconnecting')
+      }
     }
 
-    socketRef.current.onerror = (error) => {
+    socket.onerror = (error) => {
       console.error('WebSocket: error event:', error)
+      setConnectionError('WebSocket connection error')
       setIsConnected(false)
     }
 
-    socketRef.current.onmessage = (event) => {
+    socket.onmessage = (event) => {
       try {
         const message = JSON.parse(event.data) as { type: string; [key: string]: unknown }
         console.log('WebSocket: received message type:', message.type)
         setLastMessage(message)
+
+        if (message.type === 'pong') {
+          handlePong()
+          return
+        }
+
         handleMessage(message)
       } catch (err) {
         console.error('WebSocket: failed to parse message:', err)
       }
     }
-  }, [dispatch])
+  }, [dispatch, startHeartbeat, handlePong, scheduleReconnect, clearHeartbeat])
 
   const handleMessage = (message: { type: string; [key: string]: unknown }) => {
     switch (message.type) {
@@ -272,18 +376,20 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
   }
 
   useEffect(() => {
+    isMountedRef.current = true
     connect()
 
     return () => {
-      if (reconnectTimeoutRef.current) {
-        clearTimeout(reconnectTimeoutRef.current)
-      }
-      socketRef.current?.close()
+      isMountedRef.current = false
+      clearReconnectTimeout()
+      clearHeartbeat()
+      socketRef.current?.close(1000, 'Component unmounting')
+      socketRef.current = null
     }
-  }, [connect])
+  }, [connect, clearReconnectTimeout, clearHeartbeat])
 
   return (
-    <WebSocketContext.Provider value={{ isConnected, lastMessage, sendMessage }}>
+    <WebSocketContext.Provider value={{ isConnected, lastMessage, sendMessage, connectionError }}>
       {children}
     </WebSocketContext.Provider>
   )

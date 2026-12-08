@@ -29,8 +29,10 @@ export function useNetworkData(options: UseNetworkDataOptions = {}) {
   const [isPolling, setIsPolling] = useState(false)
   const [bandwidthHistory, setBandwidthHistory] = useState<BandwidthPoint[]>([])
   const [isFetchingBandwidth, setIsFetchingBandwidth] = useState(false)
+  const [pollError, setPollError] = useState<string | null>(null)
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const bandwidthCacheRef = useRef<BandwidthCache | null>(null)
+  const isMountedRef = useRef(true)
 
   const connections = state.connections.slice(0, maxConnections)
   const stats = state.stats
@@ -44,22 +46,30 @@ export function useNetworkData(options: UseNetworkDataOptions = {}) {
   }, [])
 
   const fetchConnections = useCallback(async () => {
-    if (isPolling) return
+    if (!isMountedRef.current) return
     setIsPolling(true)
+    setPollError(null)
     try {
       const response = await fetch('/api/connections')
       if (response.ok) {
         const data = await response.json()
         dispatch({ type: 'SET_CONNECTIONS', payload: (data as BackendNetworkConnection[]).slice(0, maxConnections).map(convertBackendConnection) })
+      } else {
+        throw new Error(`HTTP ${response.status}`)
       }
     } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to fetch connections'
       console.error('Failed to fetch connections:', error)
+      setPollError(message)
     } finally {
-      setIsPolling(false)
+      if (isMountedRef.current) {
+        setIsPolling(false)
+      }
     }
-  }, [dispatch, isPolling, maxConnections])
+  }, [dispatch, maxConnections])
 
   const fetchStats = useCallback(async () => {
+    if (!isMountedRef.current) return
     try {
       const response = await fetch('/api/stats')
       if (response.ok) {
@@ -72,6 +82,7 @@ export function useNetworkData(options: UseNetworkDataOptions = {}) {
   }, [dispatch])
 
   const fetchBandwidthHistory = useCallback(async (duration = 3600000) => {
+    if (!isMountedRef.current) return bandwidthHistory
     if (isFetchingBandwidth) return bandwidthHistory
     if (isCacheValid(duration)) return bandwidthHistory
 
@@ -88,35 +99,50 @@ export function useNetworkData(options: UseNetworkDataOptions = {}) {
             down: sample.recv_bps,
           }))
           .filter((point) => Number.isFinite(point.time))
-        setBandwidthHistory(history)
-        bandwidthCacheRef.current = { data: history, fetchedAt: Date.now(), duration }
+        if (isMountedRef.current) {
+          setBandwidthHistory(history)
+          bandwidthCacheRef.current = { data: history, fetchedAt: Date.now(), duration }
+        }
         return history
       }
     } catch (error) {
       console.error('Failed to fetch bandwidth history:', error)
     } finally {
-      setIsFetchingBandwidth(false)
+      if (isMountedRef.current) {
+        setIsFetchingBandwidth(false)
+      }
     }
     return bandwidthHistory
   }, [isFetchingBandwidth, bandwidthHistory, isCacheValid])
 
   useEffect(() => {
-    if (autoRefresh) {
+    isMountedRef.current = true
+    if (autoRefresh && !isConnected) {
       fetchConnections()
       fetchStats()
       fetchBandwidthHistory()
       intervalRef.current = setInterval(() => {
-        fetchConnections()
-        fetchStats()
-        fetchBandwidthHistory()
+        if (isMountedRef.current && !isConnected) {
+          fetchConnections()
+          fetchStats()
+          fetchBandwidthHistory()
+        }
       }, refreshInterval)
     }
     return () => {
+      isMountedRef.current = false
       if (intervalRef.current) {
         clearInterval(intervalRef.current)
       }
     }
-  }, [autoRefresh, refreshInterval, fetchConnections, fetchStats, fetchBandwidthHistory])
+  }, [autoRefresh, refreshInterval, isConnected, fetchConnections, fetchStats, fetchBandwidthHistory])
+
+  useEffect(() => {
+    if (isConnected && intervalRef.current) {
+      clearInterval(intervalRef.current)
+      intervalRef.current = null
+    }
+  }, [isConnected])
 
   const getBandwidthHistory = useCallback((duration = 3600000) => {
     const cutoff = Date.now() - duration
@@ -137,7 +163,7 @@ export function useNetworkData(options: UseNetworkDataOptions = {}) {
 
   const getTopProcesses = useCallback((limit = 10) => {
     const processMap = new Map<string, { name: string; path: string; connections: number; bandwidthUp: number; bandwidthDown: number }>()
-    
+
     connections.forEach(conn => {
       const key = `${conn.pid}-${conn.processName}`
       const existing = processMap.get(key) || { name: conn.processName, path: conn.processPath, connections: 0, bandwidthUp: 0, bandwidthDown: 0 }
@@ -153,6 +179,14 @@ export function useNetworkData(options: UseNetworkDataOptions = {}) {
       .slice(0, limit)
   }, [connections])
 
+  const refresh = useCallback(() => {
+    if (isMountedRef.current) {
+      fetchConnections()
+      fetchStats()
+      fetchBandwidthHistory()
+    }
+  }, [fetchConnections, fetchStats, fetchBandwidthHistory])
+
   return {
     connections,
     stats,
@@ -160,6 +194,7 @@ export function useNetworkData(options: UseNetworkDataOptions = {}) {
     isConnected,
     isPolling,
     isFetchingBandwidth,
+    pollError,
     fetchConnections,
     fetchStats,
     fetchBandwidthHistory,
@@ -168,6 +203,7 @@ export function useNetworkData(options: UseNetworkDataOptions = {}) {
     getConnectionsByThreatLevel,
     getTopProcesses,
     getBandwidthHistory,
+    refresh,
   }
 }
 

@@ -634,7 +634,15 @@ export default function Network() {
       }, {} as Record<string, number>)
   }, [])
 
-  if (state.isLoading && connections.length === 0) {
+  const [hasLoaded, setHasLoaded] = useState(false)
+
+  useEffect(() => {
+    if (connections.length > 0 || !state.isLoading) {
+      setHasLoaded(true)
+    }
+  }, [connections.length, state.isLoading])
+
+  if (state.isLoading && connections.length === 0 && !hasLoaded) {
     return <PageLoader variant="table" title="Network Monitor" subtitle="Loading live connections…" />
   }
 
@@ -724,7 +732,7 @@ export default function Network() {
             </Tooltip>
             <Tooltip title="Actualiser" description="Recharge immédiatement la liste des connexions actives et les statistiques réseau en direct." position="top">
               <Button variant="outline" size="sm" onClick={() => fetchData()} aria-label="Refresh">
-                <RotateCcw className="w-4 h-4 mr-1" /> Refresh
+                <RotateCcw className="w-4 h-4 mr-1" /> Actualiser
               </Button>
             </Tooltip>
             <Tooltip title="Actualisation automatique" description="Définit l'intervalle de rafraîchissement automatique des données réseau. Sélectionnez 'Désactivé' pour arrêter l'actualisation." position="top">
@@ -776,7 +784,7 @@ export default function Network() {
               onBlockConnection={handleBlockConnection}
               onQuarantineProcess={handleQuarantineProcess}
               onViewDetails={handleViewDetails}
-              loading={state.isLoading}
+              loading={state.isLoading && !hasLoaded}
             />
           </motion.div>
         )}

@@ -179,6 +179,7 @@
     },
     "quickActions": {
       "scanNow": "Scanner maintenant",
+      "refresh": "Actualiser",
       "openFirewall": "Ouvrir le pare-feu",
       "viewQuarantine": "Voir la quarantaine",
       "settings": "Paramètres"

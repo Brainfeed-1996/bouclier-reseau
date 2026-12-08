@@ -1,14 +1,16 @@
 import { useState, useEffect, useRef, ChangeEvent } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Settings as SettingsIcon, Palette, Volume2, Shield, Bell, Globe, Network, Lock, Trash2, Info, Save, RotateCcw, Download, Upload, AlertTriangle, HelpCircle } from 'lucide-react'
+import { Settings as SettingsIcon, Palette, Volume2, Shield, Bell, Globe, Network, Lock, Trash2, Info, Save, RotateCcw, RefreshCw, Download, Upload, AlertTriangle, HelpCircle, X } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/Card'
 import { Switch } from '@/components/ui/Switch'
 import { Tooltip } from '@/components/ui/Tooltip'
 import { Reveal } from '@/components/ui/Reveal'
 import { HelpTooltip } from '@/components/ui/HelpTooltip'
-import { useConfig } from '@/context/AppContext'
+import { Button } from '@/components/ui/Button'
+import { useConfig, useApp } from '@/context/AppContext'
 import { useSettingsAdvanced } from '@/hooks/useAdvanced'
 import { useNotifications } from '@/hooks/useNotifications'
+import { useToast } from '@/hooks/useToast'
 import { useTranslation } from '@/hooks/useTranslation'
 import type { AppConfig } from '@/types'
 
@@ -45,6 +47,8 @@ export default function Settings() {
   const { exportSettings, importSettings, exporting, importing } = useSettingsAdvanced()
   const { prefs, setNotificationPrefs, requestDesktopPermission } = useNotifications()
   const { t } = useTranslation()
+  const { fetchData } = useApp()
+  const { success: toastSuccess } = useToast()
   const [tab, setTab] = useState<TabId>('general')
   const [dirty, setDirty] = useState(false)
   const [ports, setPorts] = useState<number[]>([80, 443, 53, 22, 3306])
@@ -133,6 +137,24 @@ export default function Settings() {
               <AlertTriangle className="w-4 h-4" /> {t('settings.bottomBar.unsavedChanges')}
             </div>
           )}
+          <Tooltip
+            title="Actualiser"
+            description="Recharge la configuration depuis le serveur."
+            position="top"
+          >
+            <Button
+              variant="outline"
+              size="sm"
+              leftIcon={<RefreshCw className="w-4 h-4" />}
+              onClick={() => {
+                fetchData()
+                toastSuccess('Configuration actualisée')
+              }}
+              aria-label="Actualiser"
+            >
+              Actualiser
+            </Button>
+          </Tooltip>
         </div>
       </Reveal>
 
@@ -146,12 +168,15 @@ export default function Settings() {
               description={`help.settings.${tabItem.id}`}
               position="bottom"
             >
-              <button
+              <Button
+                variant="ghost"
+                size="sm"
+                leftIcon={<Icon className="w-4 h-4" />}
                 onClick={() => setTab(tabItem.id)}
-                className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-all border ${tab === tabItem.id ? 'bg-shield-blue-500/20 text-shield-blue-400 border-shield-blue-500/30' : 'text-gray-400 hover:text-white border-transparent hover:bg-white/5'}`}
+                className={`${tab === tabItem.id ? 'bg-shield-blue-500/20 text-shield-blue-400 border-shield-blue-500/30' : 'text-gray-400 hover:text-white border-transparent hover:bg-white/5'} border`}
               >
-                <Icon className="w-4 h-4" /> {t(`settings.tabs.${tabItem.id}`)}
-              </button>
+                {t(`settings.tabs.${tabItem.id}`)}
+              </Button>
             </HelpTooltip>
           )
         })}
@@ -281,7 +306,13 @@ export default function Settings() {
                     <div className="flex gap-2">
                       <input value={newPort} onChange={(e) => setNewPort(e.target.value)} className="flex-1 bg-white/5 border border-white/10 rounded p-2 text-white" placeholder={t('settings.network.portPlaceholder')} />
                       <Tooltip title="Ajouter le port" description="Ajoute le port saisi à la liste des ports connus. Saisissez un numéro de port valide (1 à 65535).">
-                        <button onClick={() => { if (newPort) { setPorts([...ports, +newPort]); setNewPort('') } }} className="px-3 py-2 bg-shield-blue-500 rounded text-white">{t('common.add')}</button>
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          onClick={() => { if (newPort) { setPorts([...ports, +newPort]); setNewPort('') } }}
+                        >
+                          {t('common.add')}
+                        </Button>
                       </Tooltip>
                     </div>
                     <div className="flex flex-wrap gap-2 mt-2">
@@ -289,7 +320,9 @@ export default function Settings() {
                         <span key={i} className="px-2 py-1 bg-white/10 rounded text-xs text-white flex items-center gap-1">
                           {p}
                           <Tooltip title="Retirer le port" description="Supprime ce port de la liste des ports connus.">
-                            <button onClick={() => setPorts(ports.filter((_, j) => j !== i))} className="text-red-400">×</button>
+                            <Button variant="ghost" size="icon" onClick={() => setPorts(ports.filter((_, j) => j !== i))} className="text-red-400 p-1">
+                              <X className="w-3 h-3" />
+                            </Button>
                           </Tooltip>
                         </span>
                       ))}
@@ -366,7 +399,9 @@ export default function Settings() {
                     <div className="flex gap-2">
                       <input value={quarantinePath} onChange={(e) => setQuarantinePath(e.target.value)} className="flex-1 bg-white/5 border border-white/10 rounded p-2 text-white" />
                       <Tooltip title="Parcourir" description="Ouvre l'explorateur de fichiers pour sélectionner le dossier de quarantaine.">
-                        <button className="px-3 py-2 bg-white/10 rounded text-white">{t('common.browse')}</button>
+                        <Button variant="outline" size="sm">
+                          {t('common.browse')}
+                        </Button>
                       </Tooltip>
                     </div>
                   </div>
@@ -445,7 +480,9 @@ export default function Settings() {
                     <Switch label={t('settings.voice.urgentBoost')} description={t('settings.voice.urgentBoostDesc')} checked={urgentBoost} onChange={(e) => setUrgentBoost(e.target.checked)} />
                   </Tooltip>
                   <Tooltip title="Tester la voix" description="Joue un échantillon vocal avec les réglages actuels (voix, volume, vitesse) pour vérifier le rendu avant de valider.">
-                    <button className="px-4 py-2 bg-shield-green-500 rounded text-white">{t('settings.voice.test')}</button>
+                    <Button variant="primary" size="sm">
+                      {t('settings.voice.test')}
+                    </Button>
                   </Tooltip>
                   <div>
                     <div className="flex items-center gap-1.5">
@@ -481,7 +518,13 @@ export default function Settings() {
                     <div className="flex gap-2 mt-1">
                       {ACCENTS.map((c) => (
                         <Tooltip key={c} title="Couleur d'accent" description="Applique cette couleur d'accent à l'ensemble de l'interface.">
-                          <button onClick={() => patch('appearance', { accentColor: c })} className="w-8 h-8 rounded-full border-2" style={{ background: c, borderColor: cfg.appearance?.accentColor ?? '' === c ? 'white' : 'transparent' }} />
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => patch('appearance', { accentColor: c })}
+                            className="w-8 h-8 rounded-full border-2"
+                            style={{ background: c, borderColor: cfg.appearance?.accentColor === c ? 'white' : 'transparent' }}
+                          />
                         </Tooltip>
                       ))}
                     </div>
@@ -540,16 +583,46 @@ export default function Settings() {
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                       <Tooltip title="Exporter la configuration" description="Enregistre tous vos réglages dans un fichier pour les sauvegarder ou les transférer sur un autre poste.">
-                        <button onClick={handleExportConfig} disabled={exporting} className="flex items-center gap-2 px-4 py-2 bg-white/10 rounded text-white"><Download className="w-4 h-4" /> {exporting ? t('settings.advanced.exporting') : t('settings.advanced.exportConfig')}</button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          leftIcon={<Download className="w-4 h-4" />}
+                          onClick={handleExportConfig}
+                          disabled={exporting}
+                        >
+                          {exporting ? t('settings.advanced.exporting') : t('settings.advanced.exportConfig')}
+                        </Button>
                       </Tooltip>
                       <Tooltip title="Importer la configuration" description="Charge un fichier de configuration précédemment exporté, remplaçant les réglages actuels.">
-                        <button onClick={() => fileInputRef.current?.click()} disabled={importing} className="flex items-center gap-2 px-4 py-2 bg-white/10 rounded text-white"><Upload className="w-4 h-4" /> {importing ? t('settings.advanced.importing') : t('settings.advanced.importConfig')}</button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          leftIcon={<Upload className="w-4 h-4" />}
+                          onClick={() => fileInputRef.current?.click()}
+                          disabled={importing}
+                        >
+                          {importing ? t('settings.advanced.importing') : t('settings.advanced.importConfig')}
+                        </Button>
                       </Tooltip>
                       <Tooltip title="Vider les caches" description="Supprime les données en cache et le stockage local de l'application.">
-                        <button onClick={clearCaches} className="flex items-center gap-2 px-4 py-2 bg-white/10 rounded text-white"><Trash2 className="w-4 h-4" /> Clear caches</button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          leftIcon={<Trash2 className="w-4 h-4" />}
+                          onClick={clearCaches}
+                        >
+                          Clear caches
+                        </Button>
                       </Tooltip>
                       <Tooltip title="Réinitialiser les réglages" description="Restaure tous les paramètres par défaut de l'application. Les rapports et la quarantaine existants ne sont pas supprimés.">
-                        <button onClick={resetDefaults} className="flex items-center gap-2 px-4 py-2 bg-red-500/20 text-red-400 rounded"><RotateCcw className="w-4 h-4" /> {t('settings.advanced.resetDefaults')}</button>
+                        <Button
+                          variant="danger"
+                          size="sm"
+                          leftIcon={<RotateCcw className="w-4 h-4" />}
+                          onClick={resetDefaults}
+                        >
+                          {t('settings.advanced.resetDefaults')}
+                        </Button>
                       </Tooltip>
                     </div>
                     <input type="file" accept=".json" hidden onChange={handleImportConfig} />
@@ -562,10 +635,14 @@ export default function Settings() {
                   <div className="text-white">{t('settings.about.license')}</div>
                   <div className="text-white">{t('settings.about.credits')}</div>
                   <Tooltip title="Informations système" description="Affiche les détails de votre machine (OS, processeur, mémoire) utiles pour le support technique.">
-                    <button className="px-4 py-2 bg-white/10 rounded text-white">{t('settings.about.systemInfo')}</button>
+                    <Button variant="outline" size="sm">
+                      {t('settings.about.systemInfo')}
+                    </Button>
                   </Tooltip>
                   <Tooltip title="Rechercher des mises à jour" description="Vérifie en ligne l'existence d'une version plus récente de Bouclier Réseau.">
-                    <button className="px-4 py-2 bg-shield-blue-500 rounded text-white">{t('settings.about.checkUpdates')}</button>
+                    <Button variant="primary" size="sm">
+                      {t('settings.about.checkUpdates')}
+                    </Button>
                   </Tooltip>
                  </>
                 )}
@@ -577,7 +654,9 @@ export default function Settings() {
 
       <div className="flex justify-end gap-2">
         <Tooltip title="Enregistrer les modifications" description="Valide et applique l'ensemble des réglages modifiés. Sans cette étape, les changements restent non enregistrés.">
-          <button onClick={save} className="flex items-center gap-2 px-4 py-2 bg-shield-blue-500 rounded text-white"><Save className="w-4 h-4" /> {t('settings.bottomBar.save')}</button>
+          <Button variant="primary" leftIcon={<Save className="w-4 h-4" />} onClick={save}>
+            {t('settings.bottomBar.save')}
+          </Button>
         </Tooltip>
       </div>
     </div>

@@ -4,13 +4,13 @@ import { clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
 
 interface CardProps extends HTMLAttributes<HTMLDivElement> {
-  variant?: 'default' | 'glass' | 'glass-strong' | 'elevated' | 'outlined' | 'gradient'
+  variant?: 'default' | 'glass' | 'glass-strong' | 'elevated' | 'outlined' | 'gradient' | 'gradient-border'
   padding?: 'none' | 'sm' | 'md' | 'lg' | 'xl'
   hover?: boolean
   animate?: boolean
   /** Hover glow colour token (e.g. 'blue', 'green', 'red', 'amber', 'purple'). */
   glow?: 'blue' | 'green' | 'red' | 'amber' | 'purple'
-  /** Gradient border colour stops (only used with variant="gradient"). */
+  /** Gradient border colour stops (only used with variant="gradient" or "gradient-border"). */
   gradient?: string
 }
 
@@ -21,6 +21,7 @@ const variants = {
   elevated: 'glass-card shadow-xl',
   outlined: 'bg-background-card border border-border-light rounded-2xl',
   gradient: 'gradient-border rounded-2xl bg-background-card/80 backdrop-blur-xl',
+  'gradient-border': 'relative rounded-2xl p-[1px] bg-gradient-to-r',
 }
 
 const paddings = {
@@ -41,29 +42,44 @@ const glowHover = {
 
 export const Card = forwardRef<HTMLDivElement, CardProps>(
   (
-    { className, variant = 'default', padding = 'md', hover = false, animate = true, glow, children, ...props },
+    { className, variant = 'default', padding = 'md', hover = false, animate = true, glow, gradient, children, ...props },
     ref,
   ) => {
     const reduce = useReducedMotion()
     const shouldAnimate = animate && !reduce
+
+    const isGradientBorder = variant === 'gradient-border'
+    const gradientStyle = gradient ? { background: gradient } : {}
 
     const card = (
       <motion.div
         ref={ref}
         className={twMerge(
           variants[variant],
-          paddings[padding],
+          isGradientBorder ? '' : paddings[padding],
           hover && 'card-hover',
           glow && glowHover[glow],
           className,
         )}
+        style={isGradientBorder ? gradientStyle : undefined}
         initial={shouldAnimate ? { opacity: 0, y: 20 } : undefined}
         animate={shouldAnimate ? { opacity: 1, y: 0 } : undefined}
         transition={{ duration: 0.4, ease: [0.25, 0.46, 0.45, 0.94] }}
         whileHover={hover && shouldAnimate ? { y: -4, scale: 1.01 } : undefined}
         {...(props as any)}
       >
-        {children}
+        {isGradientBorder ? (
+          <div
+            className={twMerge(
+              'relative rounded-[calc(1rem-1px)] border border-white/10 bg-background-card/80 backdrop-blur-xl',
+              paddings[padding],
+            )}
+          >
+            {children}
+          </div>
+        ) : (
+          children
+        )}
       </motion.div>
     )
 

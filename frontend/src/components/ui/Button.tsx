@@ -25,7 +25,7 @@ const variants = {
 
 const sizes = {
   sm: 'btn-sm',
-  md: '',
+  md: 'btn-md',
   lg: 'btn-lg',
   icon: 'btn-icon',
 }

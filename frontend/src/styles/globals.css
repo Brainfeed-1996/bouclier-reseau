@@ -176,6 +176,10 @@
     @apply p-2.5 rounded-xl;
   }
 
+  .btn-md {
+    @apply px-4 py-2.5 text-sm gap-2;
+  }
+
   .input {
     @apply w-full px-4 py-2.5 bg-background-card border border-cyan-900/50 rounded-xl text-white placeholder:text-cyan-500/30 focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/30 focus:outline-none transition-all duration-200;
   }
@@ -231,6 +235,29 @@
   .table-container {
     @apply overflow-x-auto rounded-2xl border border-cyan-900/50;
     contain: layout paint;
+  }
+
+  /* Responsive table utilities */
+  .table-responsive {
+    @apply w-full overflow-x-auto;
+  }
+
+  .table-responsive table {
+    @apply min-w-full;
+  }
+
+  /* Ensure proper text truncation */
+  .truncate-cell {
+    @apply truncate max-w-[200px];
+  }
+
+  /* Card gradient border utility */
+  .card-gradient-border {
+    @apply relative rounded-2xl p-[1px] bg-gradient-to-r;
+  }
+
+  .card-gradient-border > * {
+    @apply relative rounded-[calc(1rem-1px)] border border-white/10 bg-background-card/80 backdrop-blur-xl p-6;
   }
 
   .table {
@@ -290,7 +317,7 @@
   }
 
   .modal-content {
-    @apply glass-strong rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl animate-scale-in;
+    @apply glass-strong rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl animate-scale-in z-50;
     border: 1px solid rgba(0, 255, 255, 0.3);
   }
 
@@ -313,7 +340,7 @@
   }
 
   .tooltip {
-    @apply absolute z-50 px-3 py-2 text-xs font-medium text-white bg-black/90 rounded-lg shadow-[0_0_30px_rgba(0,255,255,0.4)] border border-cyan-500/30 pointer-events-none opacity-0 transition-opacity duration-200;
+    @apply absolute z-[100] px-3 py-2 text-xs font-medium text-white bg-black/90 rounded-lg shadow-[0_0_30px_rgba(0,255,255,0.4)] border border-cyan-500/30 pointer-events-none opacity-0 transition-opacity duration-200;
   }
 
   .tooltip::after {
@@ -425,6 +452,17 @@
   .text-gradient {
     @apply bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 to-green-400;
   }
+
+  /* Z-index layers for consistent stacking */
+  .z-layer-base { z-index: 0; }
+  .z-layer-dropdown { z-index: 10; }
+  .z-layer-sticky { z-index: 20; }
+  .z-layer-modal-backdrop { z-index: 40; }
+  .z-layer-modal { z-index: 50; }
+  .z-layer-drawer { z-index: 50; }
+  .z-layer-tooltip { z-index: 100; }
+  .z-layer-toast { z-index: 200; }
+  .z-layer-max { z-index: 9999; }
 
   .text-gradient-danger {
     @apply bg-clip-text text-transparent bg-gradient-to-r from-red-400 to-yellow-400;

@@ -22,6 +22,7 @@ import {
 } from 'lucide-react'
 import { clsx } from 'clsx'
 import { Badge } from '@/components/ui/Badge'
+import { Button } from '@/components/ui/Button'
 import { Skeleton, StatCardSkeleton, ChartSkeleton, ListSkeleton } from '@/components/ui/Skeleton'
 import { AreaChartComponent, BarChartComponent, PieChartComponent } from '@/components/ui/Charts'
 import { ParticleNetwork } from '@/components/ui/ParticleNetwork'
@@ -969,19 +970,21 @@ function ActivityFeed() {
 /* Quick actions                                                      */
 /* ------------------------------------------------------------------ */
 
-function QuickActions({ onScan }: { onScan: () => void }) {
+function QuickActions({ onScan, onRefresh }: { onScan: () => void; onRefresh: () => void }) {
   const navigate = useNavigate()
   const { t } = useTranslation()
 
   const actions = [
-    { label: t('dashboard.quickActions.scanNow'), helpKey: 'dashboard.quickActions.scanNow', icon: <PlayCircle className="w-5 h-5" />, variant: 'primary' as const, onClick: onScan },
-    { label: t('dashboard.quickActions.openFirewall'), helpKey: 'dashboard.quickActions.openFirewall', icon: <Shield className="w-5 h-5" />, variant: 'secondary' as const, onClick: () => navigate('/firewall') },
-    { label: t('dashboard.quickActions.viewQuarantine'), helpKey: 'dashboard.quickActions.viewQuarantine', icon: <Archive className="w-5 h-5" />, variant: 'outline' as const, onClick: () => navigate('/quarantine') },
-    { label: t('dashboard.quickActions.settings'), helpKey: 'dashboard.quickActions.settings', icon: <SettingsIcon className="w-5 h-5" />, variant: 'ghost' as const, onClick: () => navigate('/settings') },
+    { label: t('dashboard.quickActions.scanNow'), helpKey: 'dashboard.quickActions.scanNow', icon: <PlayCircle className="w-5 h-5" />, variant: 'primary' as const, size: 'md' as const, onClick: onScan },
+    { label: t('dashboard.quickActions.refresh'), helpKey: 'dashboard.quickActions.refresh', icon: <RefreshCw className="w-5 h-5" />, variant: 'primary' as const, size: 'md' as const, onClick: onRefresh },
+    { label: t('dashboard.quickActions.openFirewall'), helpKey: 'dashboard.quickActions.openFirewall', icon: <Shield className="w-5 h-5" />, variant: 'secondary' as const, size: 'md' as const, onClick: () => navigate('/firewall') },
+    { label: t('dashboard.quickActions.viewQuarantine'), helpKey: 'dashboard.quickActions.viewQuarantine', icon: <Archive className="w-5 h-5" />, variant: 'outline' as const, size: 'md' as const, onClick: () => navigate('/quarantine') },
+    { label: t('dashboard.quickActions.settings'), helpKey: 'dashboard.quickActions.settings', icon: <SettingsIcon className="w-5 h-5" />, variant: 'ghost' as const, size: 'md' as const, onClick: () => navigate('/settings') },
   ]
 
   const quickActionTitles: Record<string, string> = {
     'dashboard.quickActions.scanNow': 'Analyser maintenant',
+    'dashboard.quickActions.refresh': 'Actualiser',
     'dashboard.quickActions.openFirewall': 'Ouvrir le pare-feu',
     'dashboard.quickActions.viewQuarantine': 'Voir la quarantaine',
     'dashboard.quickActions.settings': 'Paramètres',
@@ -989,6 +992,7 @@ function QuickActions({ onScan }: { onScan: () => void }) {
 
   const quickActionDescriptions: Record<string, string> = {
     'dashboard.quickActions.scanNow': 'Lance une analyse complète du réseau pour détecter les menaces, appareils inconnus et connexions suspectes. Résultat disponible dans l\'activité et la quarantaine.',
+    'dashboard.quickActions.refresh': 'Recharge immédiatement toutes les données du tableau de bord depuis le serveur.',
     'dashboard.quickActions.openFirewall': 'Accédez aux règles du pare-feu pour autoriser ou bloquer le trafic par application, port ou adresse IP.',
     'dashboard.quickActions.viewQuarantine': 'Consultez les fichiers et processus isolés. Vous pouvez restaurer ou supprimer définitivement un élément mis en quarantaine.',
     'dashboard.quickActions.settings': 'Configurez les interfaces surveillées, l\'intervalle de mise à jour, le thème et les préférences de sécurité du bouclier.',
@@ -1004,19 +1008,15 @@ function QuickActions({ onScan }: { onScan: () => void }) {
           position="top"
           delay={300}
         >
-          <motion.button
-            whileTap={{ scale: 0.96 }}
-            whileHover={{ scale: 1.02 }}
+          <Button
+            variant={action.variant}
+            size={action.size ?? 'md'}
+            leftIcon={action.icon}
             onClick={action.onClick}
-            className="flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl border border-white/10 bg-background-card/80 dark:bg-white/20 text-white font-medium text-sm transition-all backdrop-blur-sm hover:border-shield-blue-500/50 hover:shadow-glow-blue"
-            style={{
-              backgroundImage:
-                action.variant === 'primary' ? `linear-gradient(135deg, ${COLORS.blue}, #2563eb)` : undefined,
-            }}
+            className="w-full justify-center"
           >
-            {action.icon}
-            <span>{action.label}</span>
-          </motion.button>
+            {action.label}
+          </Button>
         </Tooltip>
       ))}
     </div>
@@ -1156,6 +1156,14 @@ export default function Dashboard() {
     })
   }, [fetchData])
 
+  const handleRefresh = useCallback(() => {
+    fetchData()
+    toast.success('Données actualisées', {
+      icon: '✅',
+      style: { background: 'rgba(17, 24, 39, 0.95)', color: '#fff' },
+    })
+  }, [fetchData])
+
   // Polling handled by AppContext / useNetworkData via React Query
 
   const sparklineData = useMemo(
@@ -1163,7 +1171,15 @@ export default function Dashboard() {
     [bandwidthHistory],
   )
 
-  const loading = state.isLoading
+  const [hasLoaded, setHasLoaded] = useState(false)
+
+  useEffect(() => {
+    if (connections.length > 0 || stats || !state.isLoading) {
+      setHasLoaded(true)
+    }
+  }, [connections.length, stats, state.isLoading])
+
+  const loading = state.isLoading && !hasLoaded
 
   if (loading) {
     return <DashboardLoading />
@@ -1323,9 +1339,10 @@ export default function Dashboard() {
 
         <Reveal y={20} delay={0.05} className="mt-8">
           <div className="flex-1">
-            <QuickActions
-              onScan={handleScan}
-            />
+          <QuickActions
+            onScan={handleScan}
+            onRefresh={handleRefresh}
+          />
           </div>
         </Reveal>
 

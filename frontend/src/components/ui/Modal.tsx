@@ -50,25 +50,25 @@ export function Modal({
 
   const modalContent = (
     <AnimatePresence>
-      <motion.div
-        className="modal-overlay"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        onClick={closeOnOverlayClick ? onClose : undefined}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={title ? 'modal-title' : undefined}
-        aria-describedby={description ? 'modal-description' : undefined}
-      >
         <motion.div
-          className={twMerge('modal-content', sizes[size], className)}
-          initial={{ opacity: 0, scale: 0.95, y: 20 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 20 }}
-          transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-          onClick={(e) => e.stopPropagation()}
+          className="modal-overlay"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          onClick={closeOnOverlayClick ? onClose : undefined}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={title ? 'modal-title' : undefined}
+          aria-describedby={description ? 'modal-description' : undefined}
         >
+          <motion.div
+            className={twMerge('modal-content', sizes[size], className)}
+            initial={{ opacity: 0, scale: 0.95, y: 20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 20 }}
+            transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+            onClick={(e) => e.stopPropagation()}
+          >
           {(title || showCloseButton) && (
             <div className="flex items-start justify-between gap-4 p-6 border-b border-border-dark/50">
               <div>
@@ -206,18 +206,18 @@ export function Drawer({
         aria-modal="true"
         aria-labelledby={title ? 'drawer-title' : undefined}
       >
-        <motion.aside
-          className={clsx(
-            'drawer flex flex-col',
-            drawerSizes[size],
-            position === 'left' ? 'left-0' : 'right-0'
-          )}
-          initial={{ x: position === 'left' ? '-100%' : '100%' }}
-          animate={{ x: 0 }}
-          exit={{ x: position === 'left' ? '-100%' : '100%' }}
-          transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-          onClick={(e) => e.stopPropagation()}
-        >
+      <motion.aside
+        className={clsx(
+          'drawer flex flex-col z-layer-drawer',
+          drawerSizes[size],
+          position === 'left' ? 'left-0' : 'right-0'
+        )}
+        initial={{ x: position === 'left' ? '-100%' : '100%' }}
+        animate={{ x: 0 }}
+        exit={{ x: position === 'left' ? '-100%' : '100%' }}
+        transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+        onClick={(e) => e.stopPropagation()}
+      >
           {(title) && (
             <div className="flex items-center justify-between p-4 border-b border-border-dark/50">
               <h2 id="drawer-title" className="text-lg font-semibold text-white">{title}</h2>

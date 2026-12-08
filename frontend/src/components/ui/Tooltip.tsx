@@ -1,5 +1,5 @@
-import { createPortal } from 'react-dom'
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { clsx } from 'clsx'
 import { twMerge } from 'tailwind-merge'
@@ -48,7 +48,8 @@ export function Tooltip({
   const generatedId = useId()
   const id = tooltipId ?? generatedId
   const [isVisible, setIsVisible] = useState(false)
-  const [style, setStyle] = useState<React.CSSProperties | null>(null)
+  const [style, setStyle] = useState<React.CSSProperties>({ top: 0, left: 0 })
+  const [measured, setMeasured] = useState(false)
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const triggerRef = useRef<HTMLDivElement>(null)
 
@@ -79,29 +80,32 @@ export function Tooltip({
     }
 
     setStyle({ top: `${top}px`, left: `${left}px` })
+    setMeasured(true)
   }, [disabled, id, position])
 
   useEffect(() => {
-    if (isVisible && !disabled) {
+    if (isVisible && !disabled && !measured) {
       place()
     }
-  }, [isVisible, disabled, place])
+  }, [isVisible, disabled, measured, place])
 
   const show = () => {
     if (disabled) return
     if (timeoutRef.current) clearTimeout(timeoutRef.current)
+    setMeasured(false)
     timeoutRef.current = setTimeout(() => setIsVisible(true), delay)
   }
 
   const hide = () => {
     if (timeoutRef.current) clearTimeout(timeoutRef.current)
     setIsVisible(false)
-    setStyle(null)
+    setStyle({ top: 0, left: 0 })
+    setMeasured(false)
   }
 
   const tooltip = (
     <AnimatePresence>
-      {isVisible && !disabled && style && (
+      {isVisible && !disabled && (
         <motion.div
           id={id}
           role="tooltip"

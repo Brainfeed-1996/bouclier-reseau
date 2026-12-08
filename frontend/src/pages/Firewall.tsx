@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Shield,
@@ -366,6 +366,14 @@ export default function Firewall() {
   const [autoResolve, setAutoResolve] = useState(false)
   const [importing, setImporting] = useState(false)
   const [saving, setSaving] = useState(false)
+
+  const [hasLoaded, setHasLoaded] = useState(false)
+
+  useEffect(() => {
+    if (rules.length > 0 || !state.isLoading) {
+      setHasLoaded(true)
+    }
+  }, [rules.length, state.isLoading])
 
   const rulesRef = useRef(rules)
   rulesRef.current = rules
@@ -1007,7 +1015,7 @@ export default function Firewall() {
     return connections.filter((c) => c.processPath === detailRule.processPath || c.processName === name)
   }
 
-  if (state.isLoading && rules.length === 0) {
+  if (state.isLoading && rules.length === 0 && !hasLoaded) {
     return <PageLoader variant="table" title={t('firewall.header.title')} subtitle={t('firewall.header.subtitle')} />
   }
 

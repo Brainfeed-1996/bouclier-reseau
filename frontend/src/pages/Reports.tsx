@@ -1792,6 +1792,14 @@ export default function Reports() {
   const [previewReport, setPreviewReport] = useState<GeneratedReport | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<GeneratedReport | null>(null)
 
+  const [hasLoaded, setHasLoaded] = useState(false)
+
+  useEffect(() => {
+    if (stats || !appState.isLoading) {
+      setHasLoaded(true)
+    }
+  }, [stats, appState.isLoading])
+
   useEffect(() => {
     saveJSON(REPORTS_KEY, reports)
   }, [reports])
@@ -1890,7 +1898,7 @@ export default function Reports() {
     [toast, t],
   )
 
-  if (appState.isLoading && !stats) {
+  if (appState.isLoading && !stats && !hasLoaded) {
     return <PageLoader variant="charts" title={t('reports.header.title')} subtitle={t('reports.header.subtitle')} />;
   }
 

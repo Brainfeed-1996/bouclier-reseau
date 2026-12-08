@@ -254,7 +254,6 @@ type AppAction =
   | { type: 'ADD_ALERT'; payload: Alert }
   | { type: 'ACKNOWLEDGE_ALERT'; payload: string }
   | { type: 'DISMISS_ALERT'; payload: string }
-  | { type: 'CLEAR_ALERTS' }
   | { type: 'SET_STATS'; payload: NetworkStats }
   | { type: 'SET_SYSTEM_STATS'; payload: SystemStats }
   | { type: 'SET_SYSTEM_HEALTH'; payload: SystemHealth }
@@ -298,7 +297,7 @@ const initialState: AppState = {
 function appReducer(state: AppState, action: AppAction): AppState {
   switch (action.type) {
     case 'SET_CONNECTIONS':
-      return { ...state, connections: action.payload, isLoading: false }
+      return { ...state, connections: action.payload }
     case 'ADD_CONNECTION':
       return { ...state, connections: [action.payload, ...state.connections.slice(0, 999)] }
     case 'UPDATE_CONNECTION':
@@ -423,6 +422,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const fetchData = useCallback(async () => {
     dispatch({ type: 'SET_LOADING', payload: true })
+    dispatch({ type: 'SET_ERROR', payload: null })
+    let hasAnyData = false
     try {
       const [connectionsRes, rulesRes, quarantineRes, alertsRes, statsRes, configRes] = await Promise.allSettled([
         fetch('/api/connections').then(r => r.json()),
@@ -436,23 +437,39 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (connectionsRes.status === 'fulfilled') {
         const converted = (connectionsRes.value as BackendNetworkConnection[]).map(convertBackendConnection)
         dispatch({ type: 'SET_CONNECTIONS', payload: converted })
+        hasAnyData = true
       }
       if (rulesRes.status === 'fulfilled') {
         const converted = (rulesRes.value as BackendFirewallRule[]).map(convertBackendFirewallRule)
         dispatch({ type: 'SET_FIREWALL_RULES', payload: converted })
+        hasAnyData = true
       }
       if (quarantineRes.status === 'fulfilled') {
         const converted = (quarantineRes.value as BackendQuarantineItem[]).map(convertBackendQuarantineItem)
         dispatch({ type: 'SET_QUARANTINE_ITEMS', payload: converted })
+        hasAnyData = true
       }
       if (alertsRes.status === 'fulfilled') {
         const converted = (alertsRes.value as BackendAlert[]).map(convertBackendAlert)
         dispatch({ type: 'SET_ALERTS', payload: converted })
+        hasAnyData = true
       }
-      if (statsRes.status === 'fulfilled') dispatch({ type: 'SET_STATS', payload: statsRes.value })
-      if (configRes.status === 'fulfilled') dispatch({ type: 'SET_CONFIG', payload: convertBackendConfig(configRes.value as BackendAppConfig) })
+      if (statsRes.status === 'fulfilled') {
+        dispatch({ type: 'SET_STATS', payload: statsRes.value })
+        hasAnyData = true
+      }
+      if (configRes.status === 'fulfilled') {
+        dispatch({ type: 'SET_CONFIG', payload: convertBackendConfig(configRes.value as BackendAppConfig) })
+        hasAnyData = true
+      }
+
+      if (!hasAnyData) {
+        dispatch({ type: 'SET_ERROR', payload: 'Failed to load data from server' })
+      }
     } catch (error) {
       dispatch({ type: 'SET_ERROR', payload: 'Failed to load data' })
+    } finally {
+      dispatch({ type: 'SET_LOADING', payload: false })
     }
   }, [])
 

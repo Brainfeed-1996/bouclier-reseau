@@ -2095,7 +2095,7 @@ export default function Alerts() {
     setDesktopNotifications,
   } = useAlerts();
   const { isConnected: wsConnected } = useWebSocket();
-  const { state: appState } = useApp();
+  const { state: appState, fetchData } = useApp();
   const { success: toastSuccess, error: toastError } = useToast();
 
   const [filters, setFilters] = useState<FilterState>({
@@ -2120,6 +2120,14 @@ export default function Alerts() {
   const [statsTimeRange, setStatsTimeRange] = useState("24h");
   const [lastAlertId, setLastAlertId] = useState<string | null>(null);
   const alertListRef = useRef<HTMLDivElement>(null);
+
+  const [hasLoaded, setHasLoaded] = useState(false);
+
+  useEffect(() => {
+    if (contextAlerts.length > 0 || !appState.isLoading) {
+      setHasLoaded(true);
+    }
+  }, [contextAlerts.length, appState.isLoading]);
 
   const alerts = useMemo(() => {
     let result = [...contextAlerts].sort((a, b) => {
@@ -2477,7 +2485,7 @@ export default function Alerts() {
     },
   ];
 
-  if (appState.isLoading && contextAlerts.length === 0) {
+  if (appState.isLoading && contextAlerts.length === 0 && !hasLoaded) {
     return <PageLoader variant="list" title={t("alerts.page.title")} subtitle={t("alerts.page.subtitle")} />;
   }
 
@@ -2499,6 +2507,24 @@ export default function Alerts() {
         </div>
         <div className="flex items-center gap-2">
           <KeyboardShortcutsHelp />
+          <Tooltip
+            title="Actualiser"
+            description="Recharge immédiatement la liste des alertes depuis le serveur."
+            position="top"
+          >
+            <Button
+              variant="outline"
+              size="sm"
+              leftIcon={<RefreshCw className="w-4 h-4" />}
+              onClick={() => {
+                fetchData()
+                toastSuccess('Alertes actualisées')
+              }}
+              aria-label="Actualiser"
+            >
+              Actualiser
+            </Button>
+          </Tooltip>
           <Tooltip
             title="Tout effacer"
             description="Supprime toutes les alertes du flux. Cette action est irréversible."
