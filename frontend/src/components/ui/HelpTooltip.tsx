@@ -69,10 +69,6 @@ export function HelpTooltip({
     </div>
   )
 
-  if (!enabled) {
-    return <>{children}</>
-  }
-
   // Wire aria-describedby onto a single element child when possible.
   const child = isValidElement(children)
     ? cloneElement(children as ReactElement<Record<string, unknown>>, {

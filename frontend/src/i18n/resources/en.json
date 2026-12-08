@@ -1554,7 +1554,16 @@
         "ja": "ja",
         "zh": "zh"
       },
-      "min": "min"
+      "min": "min",
+      "desktopNotifications": "Desktop notifications",
+      "desktopNotificationsDesc": "Show system notifications",
+      "soundNotifications": "Sound notifications",
+      "soundNotificationsDesc": "Play sound for alerts",
+      "autoAcknowledge": "Auto acknowledge",
+      "autoAcknowledgeDesc": "Automatically acknowledge alerts after a delay",
+      "autoAcknowledgeDelay": "Auto acknowledge delay",
+      "seconds": "seconds",
+      "notificationsTitle": "Notifications"
     },
     "network": {
       "monitorUdp": "Monitor UDP",

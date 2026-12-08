@@ -144,20 +144,20 @@
     },
     "stats": {
       "totalConnections": "Connexions totales",
-      "bandwidthInOut": "Bande passante Entr�e / Sortie",
+      "bandwidthInOut": "Bande passante Entrée / Sortie",
       "activeAlerts": "Alertes actives",
-      "quarantinedItems": "�l�ments en quarantaine",
+      "quarantinedItems": "Éléments en quarantaine",
       "active": "actifs",
-      "blocked": "bloqu�s",
+      "blocked": "bloqués",
       "critical": "critiques",
       "warnings": "avertissements",
-      "locked": "verrouill�s",
-      "threatsIsolated": "Menaces isol�es",
+      "locked": "verrouillés",
+      "threatsIsolated": "Menaces isolées",
       "activeBlocks": "Blocages actifs"
     },
     "bandwidth": {
       "title": "Utilisation de la bande passante",
-      "subtitle": "Débit en temps réel — dernières 60 minutes",
+      "subtitle": "Débit en temps réel  dernières 60 minutes",
       "peakDownload": "Pic de téléchargement",
       "peakUpload": "Pic d'envoi",
       "updated": "Mis à jour"
@@ -224,7 +224,7 @@
     "header": {
       "title": "Surveillance du réseau",
       "live": "{{count}} en direct",
-      "summary": "{{filtered}} filtrés • {{established}} établis • {{suspicious}} suspects"
+      "summary": "{{filtered}} filtrés ¢ {{established}} établis ¢ {{suspicious}} suspects"
     },
     "search": {
       "placeholder": "Rechercher processus, IP, port...",
@@ -267,15 +267,15 @@
         "6h": "6 Heures",
         "24h": "24 Heures"
       },
-      "upload": "↑ {{speed}}/s",
-      "download": "↓ {{speed}}/s",
+      "upload": " {{speed}}/s",
+      "download": " {{speed}}/s",
       "usage": "{{used}} / {{total}}"
     },
     "processes": {
       "title": "Principaux processus par bande passante",
       "detailTitle": "Détails des connexions du processus",
       "connectionCount": "{{count}} connexions",
-      "traffic": "↑ {{sent}} ↓ {{received}}"
+      "traffic": " {{sent}}  {{received}}"
     },
     "ports": {
       "title": "Scanner de ports",
@@ -522,7 +522,7 @@
         "currentDownload": "Réception actuelle",
         "peakUpload": "Pic d'envoi",
         "peakDownload": "Pic de réception",
-        "average": "Moyenne : ↑ {{sent}} ↓ {{received}}",
+        "average": "Moyenne :  {{sent}}  {{received}}",
         "updated": "Mis à jour : {{time}}"
       },
       "protocol": {
@@ -533,7 +533,7 @@
         "title": "Principaux processus",
         "subtitle": "Par nombre de connexions",
         "connectionCount": "{{count}} connexions",
-        "traffic": "↑ {{sent}} ↓ {{received}}"
+        "traffic": " {{sent}}  {{received}}"
       },
       "geo": {
         "title": "Distribution géographique",
@@ -612,22 +612,22 @@
     }
   },
   "ipBlockList": {
-    "title": "Liste des IPs bloqu�es",
-    "subtitle": "Adresses IP bloqu�es par les r�gles de pare-feu, avec raison, date et expiration.",
+    "title": "Liste des IPs bloquées",
+    "subtitle": "Adresses IP bloquées par les règles de pare-feu, avec raison, date et expiration.",
     "placeholder": "192.168.1.100",
     "reasonPlaceholder": "Raison du blocage...",
     "block": "Bloquer l'IP",
     "blocking": "Blocage...",
-    "unblock": "D�bloquer",
-    "unblockAll": "D�bloquer tout",
+    "unblock": "Débloquer",
+    "unblockAll": "Débloquer tout",
     "never": "Jamais",
     "noReason": "Aucune raison",
-    "empty": "Aucune IP bloqu�e pour l'instant",
+    "empty": "Aucune IP bloquée pour l'instant",
     "columns": {
       "ip": "Adresse IP",
       "direction": "Direction",
       "reason": "Raison",
-      "created": "Cr�� le",
+      "created": "Créé le",
       "expires": "Expire le",
       "actions": "Actions"
     },
@@ -636,44 +636,44 @@
       "outbound": "Sortant"
     },
     "badge": {
-      "total": "Total bloqu�es",
-      "expired": "Expir�es",
+      "total": "Total bloquées",
+      "expired": "Expirées",
       "inbound": "Entrant",
       "outbound": "Sortant"
     },
     "toast": {
-      "blocked": "IP {{ip}} bloqu�e avec succ�s",
-      "unblocked": "IP {{ip}} d�bloqu�e avec succ�s",
-      "unblockedAll": "{{count}} IP(s) d�bloqu�e(s)",
-      "blockFailed": "�chec du blocage de l'IP",
-      "unblockFailed": "�chec du d�blocage de l'IP",
-      "deleted": "R�gle supprim�e pour {{ip}}"
+      "blocked": "IP {{ip}} bloquée avec succès",
+      "unblocked": "IP {{ip}} débloquée avec succès",
+      "unblockedAll": "{{count}} IP(s) débloquée(s)",
+      "blockFailed": "Échec du blocage de l'IP",
+      "unblockFailed": "Échec du déblocage de l'IP",
+      "deleted": "Règle supprimée pour {{ip}}"
     },
     "deleteModal": {
-      "title": "Supprimer la r�gle de blocage",
-      "confirm": "Supprimer la r�gle de blocage pour l'IP {{ip}} ? Cette action est irr�versible."
+      "title": "Supprimer la règle de blocage",
+      "confirm": "Supprimer la règle de blocage pour l'IP {{ip}} ? Cette action est irréversible."
     }
   },
   "processMonitor": {
     "title": "Moniteur de processus",
-    "subtitle": "Processus actifs avec usage CPU, m�moire, connexions et indicateur de menace.",
+    "subtitle": "Processus actifs avec usage CPU, mémoire, connexions et indicateur de menace.",
     "searchPlaceholder": "Rechercher un processus par nom ou chemin...",
-    "empty": "Aucun processus d�tect�",
-    "noResults": "Aucun processus ne correspond � la recherche",
-    "refreshed": "Processus actualis�s",
-    "refreshFailed": "�chec de l'actualisation des processus",
+    "empty": "Aucun processus détecté",
+    "noResults": "Aucun processus ne correspond à la recherche",
+    "refreshed": "Processus actualisés",
+    "refreshFailed": "Échec de l'actualisation des processus",
     "columns": {
       "pid": "PID",
       "name": "Nom",
       "cpu": "CPU",
-      "memory": "M�moire",
+      "memory": "Mémoire",
       "connections": "Connexions",
       "status": "Statut",
       "threat": "Menace",
       "actions": "Actions"
     },
     "threat": {
-      "safe": "S�r",
+      "safe": "Sûr",
       "suspicious": "Suspect",
       "malicious": "Malveillant",
       "unknown": "Inconnu"
@@ -685,8 +685,8 @@
       "connections": "Connexions actives"
     },
     "toast": {
-      "refreshed": "{{count}} processus actualis�s",
-      "refreshFailed": "�chec de l'actualisation des processus"
+      "refreshed": "{{count}} processus actualisés",
+      "refreshFailed": "Échec de l'actualisation des processus"
     }
   },
   "systemHealth": {
@@ -711,13 +711,13 @@
   "firewall": {
     "header": {
       "title": "Gestionnaire de pare-feu",
-      "subtitle": "G�rer les r�gles entrantes/sortantes, acc�s programmes, profils et conflits de r�gles.",
+      "subtitle": "Gérer les règles entrantes/sortantes, accès programmes, profils et conflits de règles.",
       "live": "En direct",
       "offline": "Hors ligne",
-      "liveTooltip": "Mises � jour temps r�el actives",
-      "offlineTooltip": "WebSocket d�connect� � mises � jour temps r�el indisponibles",
+      "liveTooltip": "Mises à jour temps réel actives",
+      "offlineTooltip": "WebSocket déconnecté  mises à jour temps réel indisponibles",
       "refresh": "Actualiser",
-      "newRule": "Nouvelle r�gle",
+      "newRule": "Nouvelle règle",
       "autoBlockThreats": "Auto-bloquer les menaces"
     },
     "stats": {
@@ -768,7 +768,7 @@
       "clear": "Effacer"
     },
     "templates": {
-      "title": "Modèles de règles — application rapide",
+      "title": "Modèles de règles  application rapide",
       "panelTitle": "Modèles de règles",
       "subtitle": "Appliquer rapidement une règle prédéfinie",
       "use": "Utiliser le modèle",
@@ -1009,14 +1009,14 @@
       "blockedCount": "{{count}} IP(s) bloquée(s)",
       "errors": "{{count}} erreur(s)",
       "confirm": "Confirmer et bloquer",
-      "failed": "�?chec du blocage automatique"
+      "failed": "échec du blocage automatique"
     }
   },
   "quarantine": {
     "header": {
       "title": "Coffre de quarantaine",
       "subtitle": "Menaces isolées et fichiers bloqués. {{count}} élément(s) dans le coffre.",
-      "searchPlaceholder": "Rechercher fichier, chemin, processus, raison, hash…",
+      "searchPlaceholder": "Rechercher fichier, chemin, processus, raison, hash¦",
       "allSeverity": "Toute gravité",
       "severity": {
         "critical": "Critique",
@@ -1184,7 +1184,7 @@
       "wipeFailed": "Échec de la suppression sécurisée",
       "shaCopied": "SHA256 copié",
       "pathCopied": "Chemin copié",
-      "pathCopiedManual": "Chemin copié dans le presse-papiers — ouvrir dans l'explorateur manuellement",
+      "pathCopiedManual": "Chemin copié dans le presse-papiers  ouvrir dans l'explorateur manuellement",
       "settingsSaved": "Paramètres de quarantaine enregistrés"
     }
   },
@@ -1277,7 +1277,7 @@
     },
     "detailModal": {
       "title": "Détail de l'alerte",
-      "subtitle": "{{severity}} • {{type}} • {{time}}",
+      "subtitle": "{{severity}} ¢ {{type}} ¢ {{time}}",
       "message": "Message",
       "metadata": "Métadonnées",
       "unacknowledged": "Non acquittée",
@@ -1291,7 +1291,7 @@
     },
     "bulkModal": {
       "title": "Actions en masse",
-      "subtitle": "{{count}} alertes sélectionnées • {{unacknowledged}} non acquittées",
+      "subtitle": "{{count}} alertes sélectionnées ¢ {{unacknowledged}} non acquittées",
       "acknowledgeBySeverity": "Acquitter par gravité",
       "severity": {
         "critical": "Critique ({{count}})",
@@ -1337,7 +1337,7 @@
         "cancel": "Annuler",
         "create": "Créer la règle"
       },
-      "existingRule": "{{name}} • {{type}} • {{condition}} {{threshold}} • {{severity}}",
+      "existingRule": "{{name}} ¢ {{type}} ¢ {{condition}} {{threshold}} ¢ {{severity}}",
       "notificationPreferences": "Préférences de notification",
       "deleteRule": "Supprimer la règle"
     },
@@ -1555,7 +1555,7 @@
       "noRules": "Aucune règle",
       "noQuarantinedFiles": "Aucun fichier en quarantaine",
       "noInterfaces": "Aucune interface",
-      "noSections": "Aucune section sélectionnée — activer les sections dans le constructeur."
+      "noSections": "Aucune section sélectionnée  activer les sections dans le constructeur."
     },
     "meta": {
       "template": "modèle",
@@ -1580,18 +1580,18 @@
       "preview": "Aperçu",
       "download": "Télécharger",
       "delete": "Supprimer",
-      "meta": "{{type}} • {{format}}",
-      "dateSize": "{{date}} • {{size}}"
+      "meta": "{{type}} ¢ {{format}}",
+      "dateSize": "{{date}} ¢ {{size}}"
     },
     "schedules": {
       "title": "Planifications actives",
       "subtitle": "{{count}} récurrentes",
-      "scheduleMeta": "{{title}} • {{frequency}} à {{time}} • {{format}}",
+      "scheduleMeta": "{{title}} ¢ {{frequency}} à {{time}} ¢ {{format}}",
       "delete": "Supprimer la planification"
     },
     "previewModal": {
       "title": "Aperçu du rapport",
-      "subtitle": "{{type}} • {{date}}",
+      "subtitle": "{{type}} ¢ {{date}}",
       "close": "Fermer",
       "download": "Télécharger"
     },
@@ -1601,17 +1601,17 @@
       "delete": "Supprimer"
     },
     "toasts": {
-      "previewRefreshed": "Aper�u actualis�",
+      "previewRefreshed": "Aperçu actualisé",
       "titleRequired": "Veuillez fournir un titre de rapport",
-      "sectionRequired": "S�lectionnez au moins une section",
-      "generatedWithSchedule": "Rapport g�n�r� et planification sauvegard�e",
-      "generated": "Rapport g�n�r�",
-      "downloaded": "Rapport {{format}} t�l�charg�",
-      "printDialog": "Ouverture de la bo�te de dialogue d'impression � choisir \"Enregistrer sous PDF\"",
-      "deleted": "Rapport supprim�",
-      "scheduleRemoved": "Planification supprim�e",
-      "generateFailed": "�chec de la g�n�ration du rapport",
-      "exportFailed": "�chec de l'export du rapport"
+      "sectionRequired": "Sélectionnez au moins une section",
+      "generatedWithSchedule": "Rapport généré et planification sauvegardée",
+      "generated": "Rapport généré",
+      "downloaded": "Rapport {{format}} téléchargé",
+      "printDialog": "Ouverture de la boîte de dialogue d'impression  choisir \"Enregistrer sous PDF\"",
+      "deleted": "Rapport supprimé",
+      "scheduleRemoved": "Planification supprimée",
+      "generateFailed": "Échec de la génération du rapport",
+      "exportFailed": "Échec de l'export du rapport"
     }
   },
   "settings": {
@@ -1649,7 +1649,16 @@
         "ja": "ja",
         "zh": "zh"
       },
-      "min": "min"
+      "min": "min",
+      "desktopNotifications": "Notifications bureau",
+      "desktopNotificationsDesc": "Afficher les notifications système",
+      "soundNotifications": "Notifications sonores",
+      "soundNotificationsDesc": "Jouer un son pour les alertes",
+      "autoAcknowledge": "Acquittement automatique",
+      "autoAcknowledgeDesc": "Acquitter automatiquement les alertes après un délai",
+      "autoAcknowledgeDelay": "Délai d'acquittement automatique",
+      "seconds": "secondes",
+      "notificationsTitle": "Notifications"
     },
     "network": {
       "monitorUdp": "Surveiller UDP",
@@ -1768,9 +1777,9 @@
     },
     "toasts": {
       "exported": "Configuration exportée",
-      "exportFailed": "�?chec de l'export de la configuration",
+      "exportFailed": "échec de l'export de la configuration",
       "imported": "{{count}} paramètre(s) importé(s)",
-      "importFailed": "�?chec de l'import de la configuration"
+      "importFailed": "échec de l'import de la configuration"
     }
   },
   "errorBoundary": {
@@ -1801,12 +1810,12 @@
   },
   "toast": {
     "persistent": "Notification persistante",
-    "soundEnabled": "Sons de notification activ�s",
-    "soundDisabled": "Sons de notification d�sactiv�s",
+    "soundEnabled": "Sons de notification activés",
+    "soundDisabled": "Sons de notification désactivés",
     "volume": "Volume des notifications",
-    "desktopNotificationEnabled": "Notifications bureau activ�es",
-    "desktopNotificationDisabled": "Notifications bureau d�sactiv�es",
-    "desktopNotificationDenied": "Permission de notification refus�e",
+    "desktopNotificationEnabled": "Notifications bureau activées",
+    "desktopNotificationDisabled": "Notifications bureau désactivées",
+    "desktopNotificationDenied": "Permission de notification refusée",
     "criticalAlert": "Alerte critique : {{message}}"
   },
   "emptyState": {
@@ -2003,11 +2012,11 @@
     "navbar": {
       "statusLive": "En direct",
       "statusOffline": "Hors ligne",
-      "monitoringActive": "Surveillance réseau active — toutes les interfaces sont monitorées.",
-      "monitoringInactive": "Surveillance réseau inactive — aucune donnée en temps réel.",
+      "monitoringActive": "Surveillance réseau active  toutes les interfaces sont monitorées.",
+      "monitoringInactive": "Surveillance réseau inactive  aucune donnée en temps réel.",
       "scanNow": "Scanner maintenant",
       "scanNowTooltip": "Lance une analyse complète du réseau et rafraîchit toutes les connexions.",
-      "scanning": "Scan du réseau en cours…",
+      "scanning": "Scan du réseau en cours¦",
       "scanComplete": "{{count}} connexion(s) analysée(s)",
       "profile": "Compte utilisateur",
       "accountSettings": "Paramètres du compte",
@@ -2046,7 +2055,7 @@
       "pb": "Po"
     },
     "rateSuffix": "/s",
-    "invalidDate": "—",
+    "invalidDate": "",
     "durationFallback": "0s",
     "duration": {
       "hours": "h",
@@ -2054,6 +2063,6 @@
       "seconds": "s"
     },
     "percent": "%",
-    "ellipsis": "�"
+    "ellipsis": ""
   }
 }

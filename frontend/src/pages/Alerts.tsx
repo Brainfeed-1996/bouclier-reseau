@@ -2518,7 +2518,10 @@ export default function Alerts() {
       <Tabs
         tabs={tabs}
         activeTab={activeTab}
-        onChange={(v) => setActiveTab(v as ActiveTab)}
+        onChange={(v) => {
+          setActiveTab(v as ActiveTab);
+          if (v === "rules") setShowRules(true);
+        }}
       />
 
       {activeTab === "feed" && (
@@ -2746,8 +2749,6 @@ export default function Alerts() {
           onClose={() => setShowRules(false)}
         />
       )}
-
-      <AlertRulesModal isOpen={showRules} onClose={() => setShowRules(false)} />
     </div>
   );
 }

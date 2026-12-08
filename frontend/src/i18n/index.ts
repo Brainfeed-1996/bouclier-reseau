@@ -11,7 +11,11 @@ i18n
       fr: { translation: fr },
     },
     lng: localStorage.getItem('language') || 'fr',
-    fallbackLng: 'en',
+    fallbackLng: 'fr',
+    load: 'languageOnly',
+    cleanCode: true,
+    returnNull: false,
+    returnEmptyString: false,
     interpolation: {
       escapeValue: false,
     },

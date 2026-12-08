@@ -308,6 +308,7 @@ export interface BackendNetworkConnection {
   timestamp: string
   bytes_sent?: number
   bytes_received?: number
+  country?: string
 }
 
 export interface BackendFirewallRule {

@@ -44,6 +44,7 @@ export function convertBackendConnection(b: BackendNetworkConnection): NetworkCo
     bytesReceived: b.bytes_received ?? 0,
     packetsSent: 0,
     packetsReceived: 0,
+    country: b.country ?? '',
     startTime: new Date(b.timestamp),
     lastActivity: new Date(b.timestamp),
     threatLevel: 'unknown',
