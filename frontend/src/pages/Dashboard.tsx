@@ -17,8 +17,6 @@ import {
   Network,
   PlayCircle,
   BarChart3,
-  Eye,
-  EyeOff,
   RefreshCw,
   X,
 } from 'lucide-react'
@@ -33,7 +31,6 @@ import { Tooltip } from '@/components/ui/Tooltip'
 import { Modal } from '@/components/ui/Modal'
 import { useConnections, useAlerts, useQuarantine, useStats, useConfig, useApp, useBlockedIPs, convertBackendConnection } from '@/context/AppContext'
 import { useWebSocket } from '@/context/WebSocketContext'
-import { useTheme } from '@/context/ThemeContext'
 import { useNetworkData, useFirewallAdvanced } from '@/hooks'
 import { useTranslation } from '@/hooks/useTranslation'
 import { formatNumber, formatBytes, formatRate } from '@/utils/formatters'
@@ -48,6 +45,14 @@ const COLORS = {
   amber: '#f59e0b',
   purple: '#a855f7',
 } as const
+
+const cardLabels: Record<string, string> = {
+  totalConnections: 'Connexions réseau',
+  bandwidth: 'Bande passante',
+  alerts: 'Alertes de sécurité',
+  quarantine: 'Quarantaine',
+  activeBlocks: 'Blocages pare-feu',
+}
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -1019,36 +1024,6 @@ function QuickActions({ onScan }: { onScan: () => void }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Theme toggle                                                       */
-/* ------------------------------------------------------------------ */
-
-function ThemeToggleButton() {
-  const { theme, toggleTheme, resolvedTheme } = useTheme()
-
-  return (
-    <Tooltip
-      title="Changer de thème"
-      description="Passez du mode clair au mode sombre (ou utilisez le mode système pour suivre les préférences de votre appareil)."
-      position="bottom"
-      delay={300}
-    >
-      <motion.button
-        whileTap={{ scale: 0.9 }}
-        onClick={toggleTheme}
-        className="w-10 h-10 rounded-xl border border-white/10 bg-background-card/80 dark:bg-white/20 flex items-center justify-center text-white transition-all hover:border-shield-blue-500/50"
-        aria-label="Toggle theme"
-      >
-        {theme === 'dark' || (theme === 'system' && resolvedTheme === 'dark') ? (
-          <EyeOff className="w-5 h-5" />
-        ) : (
-          <Eye className="w-5 h-5" />
-        )}
-      </motion.button>
-    </Tooltip>
-  )
-}
-
-/* ------------------------------------------------------------------ */
 /* Loading state                                                      */
 /* ------------------------------------------------------------------ */
 
@@ -1140,7 +1115,6 @@ function AutoRefreshIndicator({ value, onChange }: AutoRefreshIndicatorProps) {
 export default function Dashboard() {
   const { state, fetchData, dispatch } = useApp()
   const { isConnected } = useWebSocket()
-  const { theme, resolvedTheme } = useTheme()
   const { config } = useConfig()
   const { connections, stats } = state
   const { alerts } = useAlerts()
@@ -1215,7 +1189,6 @@ export default function Dashboard() {
               </Tooltip>
               <span className="text-xs text-gray-500">
                 <span className="w-1.5 h-1.5 rounded-full bg-gray-600" />
-                {resolvedTheme.charAt(0).toUpperCase() + resolvedTheme.slice(1)} theme
               </span>
               <AutoRefreshIndicator value={refreshMs} onChange={setRefreshMs} />
             </div>
@@ -1348,28 +1321,106 @@ export default function Dashboard() {
           </Reveal>
         </div>
 
-        {/* Quick actions + theme toggle */}
-        <Reveal y={20} delay={0.05} className="mt-8 flex items-center justify-between gap-4">
+        <Reveal y={20} delay={0.05} className="mt-8">
           <div className="flex-1">
             <QuickActions
               onScan={handleScan}
             />
           </div>
-          <ThemeToggleButton />
         </Reveal>
 
         {selectedCard && (
-          <Modal isOpen={true} onClose={() => setSelectedCard(null)} title={selectedCard}>
-            <div className="text-sm text-gray-300 space-y-2">
+          <Modal isOpen={true} onClose={() => setSelectedCard(null)} title={cardLabels[selectedCard] ?? selectedCard}>
+            <div className="text-sm text-gray-300 space-y-4 p-6 min-w-[420px]">
               {selectedCard === 'bandwidth' && (
-                <>
+                <div className="space-y-3">
                   <p>Utilisation de la bande passante sur les 60 dernières minutes :</p>
-                  <p>↓ {downRate} / ↑ {upRate}</p>
-                  <p>Pic descendant : {Math.max(0, ...bandwidthHistory.map(d => d.down)).toFixed(0)} B/s</p>
-                  <p>Pic montant : {Math.max(0, ...bandwidthHistory.map(d => d.up)).toFixed(0)} B/s</p>
-                </>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-lg font-semibold text-cyan-400">↓ {downRate}</span>
+                    <span className="text-lg font-semibold text-green-400">↑ {upRate}</span>
+                  </div>
+                  <p className="text-xs text-gray-500">Pic descendant : {Math.max(0, ...bandwidthHistory.map(d => d.down)).toFixed(0)} B/s · Pic montant : {Math.max(0, ...bandwidthHistory.map(d => d.up)).toFixed(0)} B/s</p>
+                  <div className="h-64 w-full">
+                    <AreaChartComponent data={bandwidthHistory.map((d, i) => ({ name: `t-${i}`, value: d.up + d.down }))} xKey="name" areas={[{ key: 'value', label: 'Bande passante', color: '#22d3ee' }]} height={320} />
+                  </div>
+                </div>
               )}
-              {selectedCard !== 'bandwidth' && <p>Détails de la carte {selectedCard}</p>}
+              {selectedCard === 'totalConnections' && (
+                <div className="space-y-3">
+                  <p>Connexions réseau actives et détaillées :</p>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-lg font-semibold text-white">{stats?.totalConnections ?? 0}</span>
+                    <span className="text-sm text-gray-500">connexions totales</span>
+                  </div>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-lg font-semibold text-green-400">{stats?.activeConnections ?? 0}</span>
+                    <span className="text-sm text-gray-500">actives</span>
+                  </div>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-lg font-semibold text-red-400">{stats?.blockedConnections ?? 0}</span>
+                    <span className="text-sm text-gray-500">bloquées</span>
+                  </div>
+                  <div className="h-64 w-full">
+                    <BarChartComponent data={connections.slice(0, 10).map((c, i) => ({ name: `c${i}`, value: c.bytesSent + c.bytesReceived }))} xKey="name" bars={[{ key: 'value', label: 'Connexion', color: '#22d3ee' }]} height={320} />
+                  </div>
+                </div>
+              )}
+              {selectedCard === 'alerts' && (
+                <div className="space-y-3">
+                  <p>Alertes de sécurité récentes :</p>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-lg font-semibold text-red-400">{stats?.threatsDetected ?? 0}</span>
+                    <span className="text-sm text-gray-500">menaces détectées</span>
+                  </div>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-lg font-semibold text-yellow-400">{stats?.suspiciousActivity ?? 0}</span>
+                    <span className="text-sm text-gray-500">activité suspecte</span>
+                  </div>
+                  <div className="h-64 w-full">
+                    <PieChartComponent data={[{ name: 'Critiques', value: alerts.filter(a => a.severity === 'critical').length, color: '#ef4444' }, { name: 'Avertissements', value: alerts.filter(a => a.severity === 'warning').length, color: '#f59e0b' }, { name: 'Infos', value: alerts.filter(a => a.severity === 'info').length, color: '#22d3ee' }].filter(d => d.value > 0)} height={320} />
+                  </div>
+                </div>
+              )}
+              {selectedCard === 'quarantine' && (
+                <div className="space-y-3">
+                  <p>Éléments en quarantaine :</p>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-lg font-semibold text-yellow-400">{quarantineItems.length}</span>
+                    <span className="text-sm text-gray-500">fichiers isolés</span>
+                  </div>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-lg font-semibold text-red-400">{quarantineItems.filter(i => i.severity === 'critical').length}</span>
+                    <span className="text-sm text-gray-500">critiques</span>
+                  </div>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-lg font-semibold text-yellow-400">{quarantineItems.filter(i => i.severity === 'high').length}</span>
+                    <span className="text-sm text-gray-500">élevées</span>
+                  </div>
+                  <div className="h-64 w-full">
+                    <PieChartComponent data={[{ name: 'Critique', value: quarantineItems.filter(i => i.severity === 'critical').length, color: '#ef4444' }, { name: 'Élevé', value: quarantineItems.filter(i => i.severity === 'high').length, color: '#f59e0b' }, { name: 'Moyen', value: quarantineItems.filter(i => i.severity === 'medium').length, color: '#eab308' }, { name: 'Faible', value: quarantineItems.filter(i => i.severity === 'low').length, color: '#22d3ee' }].filter(d => d.value > 0)} height={320} />
+                  </div>
+                </div>
+              )}
+              {selectedCard === 'activeBlocks' && (
+                <div className="space-y-3">
+                  <p>Blocages de pare-feu actifs :</p>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-lg font-semibold text-red-400">{blockedIPs.length}</span>
+                    <span className="text-sm text-gray-500">IP bloquées</span>
+                  </div>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-lg font-semibold text-red-400">{blockedIPs.filter(b => b.direction === 'inbound').length}</span>
+                    <span className="text-sm text-gray-500">entrantes</span>
+                  </div>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-lg font-semibold text-red-400">{blockedIPs.filter(b => b.direction === 'outbound').length}</span>
+                    <span className="text-sm text-gray-500">sortantes</span>
+                  </div>
+                  <div className="h-64 w-full">
+                    <BarChartComponent data={[{ name: 'Entrantes', value: blockedIPs.filter(b => b.direction === 'inbound').length }, { name: 'Sortantes', value: blockedIPs.filter(b => b.direction === 'outbound').length }].filter(d => d.value > 0)} xKey="name" bars={[{ key: 'value', label: 'IP bloquées', color: '#ef4444' }]} height={320} />
+                  </div>
+                </div>
+              )}
             </div>
           </Modal>
         )}
