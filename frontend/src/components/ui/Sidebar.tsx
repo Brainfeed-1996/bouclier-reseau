@@ -21,14 +21,13 @@ import {
   BarChart3,
   Wifi,
 } from 'lucide-react'
-import { useTheme } from '@/hooks'
+import { LanguageSwitcher } from './LanguageSwitcher'
 import { useTranslation } from '@/hooks/useTranslation'
 import { useBlockedIPs } from '@/context/AppContext'
-import { Button } from './Button'
 import { Badge } from './Badge'
 import { HelpTooltip } from './HelpTooltip'
 import { Tooltip } from './Tooltip'
-import { LanguageSwitcher } from './LanguageSwitcher'
+import { Button } from './Button'
 
 interface NavItem {
   label: string
@@ -186,16 +185,6 @@ export function Sidebar({
           <AnimatePresence mode="popLayout">
             {!isCollapsed && (
               <motion.div
-                key="theme-toggle"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 10 }}
-              >
-                <ThemeToggle />
-              </motion.div>
-            )}
-            {!isCollapsed && (
-              <motion.div
                 key="language-switcher"
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -258,44 +247,6 @@ function CollapsedNavLink({ item, isActive }: { item: NavItem; isActive: boolean
         )}
       </Link>
     </HelpTooltip>
-  )
-}
-
-function ThemeToggle() {
-  const { theme, setTheme, isDark } = useTheme()
-  const { t } = useTranslation()
-
-  return (
-    <div className="glass rounded-xl p-3">
-      <div className="flex items-center justify-between mb-3">
-        <span className="text-sm font-medium text-gray-300">{t('common.appearance')}</span>
-      </div>
-      <div className="grid grid-cols-3 gap-2">
-        {['light', 'dark', 'system'].map((mode) => (
-          <Tooltip
-            key={mode}
-            title={mode === 'light' ? 'Mode clair' : mode === 'dark' ? 'Mode sombre' : 'Mode système'}
-            description={mode === 'light' ? 'Interface lumineuse, idéale en journée.' : mode === 'dark' ? 'Interface sombre pour réduire la fatigue visuelle.' : 'Suit automatiquement les réglages de votre appareil.'}
-          >
-            <button
-              onClick={() => setTheme(mode as 'light' | 'dark' | 'system')}
-              className={clsx(
-                'flex flex-col items-center gap-1.5 px-3 py-2.5 rounded-lg transition-all',
-                theme === mode
-                  ? 'bg-shield-blue-500/20 text-shield-blue-400 border border-shield-blue-500/30'
-                  : 'text-gray-400 hover:text-white hover:bg-white/5'
-              )}
-              aria-pressed={theme === mode}
-            >
-              {mode === 'light' && <span className="text-[10px]">☀️</span>}
-              {mode === 'dark' && <span className="text-[10px]">🌙</span>}
-              {mode === 'system' && <span className="text-[10px]">💻</span>}
-              <span className="text-xs capitalize">{t(`common.${mode}`)}</span>
-            </button>
-          </Tooltip>
-        ))}
-      </div>
-    </div>
   )
 }
 

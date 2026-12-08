@@ -6,7 +6,6 @@ import { Switch } from '@/components/ui/Switch'
 import { Tooltip } from '@/components/ui/Tooltip'
 import { Reveal } from '@/components/ui/Reveal'
 import { HelpTooltip } from '@/components/ui/HelpTooltip'
-import { useTheme } from '@/context/ThemeContext'
 import { useConfig } from '@/context/AppContext'
 import { useSettingsAdvanced } from '@/hooks/useAdvanced'
 import { useNotifications } from '@/hooks/useNotifications'
@@ -42,7 +41,6 @@ const DEFAULT_CONFIG: AppConfig = {
 }
 
 export default function Settings() {
-  const { theme, setTheme } = useTheme()
   const { config, updateConfig, setConfig } = useConfig()
   const { exportSettings, importSettings, exporting, importing } = useSettingsAdvanced()
   const { prefs, setNotificationPrefs, requestDesktopPermission } = useNotifications()
@@ -473,23 +471,6 @@ export default function Settings() {
               )}
               {tab === 'appearance' && (
                 <>
-                  <div>
-                    <div className="flex items-center gap-1.5">
-                      <label className="text-sm text-gray-300">{t('settings.appearance.theme')}</label>
-                      <Tooltip title="Thème" description="Choisit l'apparence : clair, sombre ou automatique (suit le réglage de Windows). Le thème s'applique à toute l'interface.">
-                        <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
-                      </Tooltip>
-                    </div>
-                    <div className="grid grid-cols-3 gap-2">
-                      {(['light', 'dark', 'system'] as const).map((themeValue) => (
-                        <Tooltip key={themeValue} title="Thème" description={`Applique le thème : ${t(`settings.appearance.themeOptions.${themeValue}`)}.`}>
-                          <button onClick={() => setTheme(themeValue)} className={`px-3 py-2 rounded border text-sm ${theme === themeValue ? 'bg-shield-blue-500/20 text-shield-blue-400 border-shield-blue-500/30' : 'text-gray-400 border-transparent hover:bg-white/5'}`}>
-                            {t(`settings.appearance.themeOptions.${themeValue}`)}
-                          </button>
-                        </Tooltip>
-                      ))}
-                    </div>
-                  </div>
                   <div>
                     <div className="flex items-center gap-1.5">
                       <label className="text-sm text-gray-300">{t('settings.appearance.accentColor')}</label>

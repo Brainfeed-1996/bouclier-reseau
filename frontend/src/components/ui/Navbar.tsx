@@ -3,8 +3,6 @@ import { Fragment, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Menu, Bell, Download, Save, X, Scan, User, ChevronDown, LogOut, ShieldAlert, Volume2, VolumeX } from 'lucide-react'
 import { clsx } from 'clsx'
-import { twMerge } from 'tailwind-merge'
-import { useTheme } from '@/hooks'
 import { useTranslation } from '@/hooks/useTranslation'
 import { useConnections } from '@/hooks'
 import { useAlerts } from '@/hooks'
@@ -43,7 +41,6 @@ function escapeCsv(value: unknown): string {
 }
 
 export function Navbar({ title, subtitle, actions, breadcrumbs, onMenuToggle }: NavbarProps) {
-  const { theme, toggleTheme, isDark } = useTheme()
   const { t } = useTranslation()
   const { connections } = useConnections()
   const { alerts, stats, handleAcknowledge, handleAcknowledgeAll } = useAlerts()
@@ -211,16 +208,6 @@ export function Navbar({ title, subtitle, actions, breadcrumbs, onMenuToggle }: 
           />
 
           <UserProfileMenu open={userMenuOpen} onOpenChange={setUserMenuOpen} />
-
-          <Tooltip title="Changer le thème" description="Bascule entre le mode clair et sombre de l'interface.">
-            <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label={isDark ? t('common.light') : t('common.dark')}>
-              {theme === 'dark' || (theme === 'system' && isDark) ? (
-                <span className="text-[1.2rem]">🌙</span>
-              ) : (
-                <span className="text-[1.2rem]">☀️</span>
-              )}
-            </Button>
-          </Tooltip>
         </div>
       </div>
     </header>

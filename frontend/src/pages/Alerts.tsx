@@ -74,7 +74,6 @@ import {
 import { useAlerts as useAlertsContext, useApp } from "@/context/AppContext";
 import { useAlerts } from "@/hooks/useAlerts";
 import { useWebSocket } from "@/hooks/useWebSocket";
-import { useTheme } from "@/hooks/useTheme";
 import { useTranslation } from "@/hooks/useTranslation";
 import { useToast } from "@/hooks/useToast";
 import {
@@ -2096,7 +2095,6 @@ export default function Alerts() {
     setDesktopNotifications,
   } = useAlerts();
   const { isConnected: wsConnected } = useWebSocket();
-  const { theme } = useTheme();
   const { state: appState } = useApp();
   const { success: toastSuccess, error: toastError } = useToast();
 

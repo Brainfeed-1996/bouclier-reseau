@@ -120,9 +120,7 @@ export const LogLevel = {
 export type LogLevel = (typeof LogLevel)[keyof typeof LogLevel]
 
 export const ThemeMode = {
-  LIGHT: 'light',
   DARK: 'dark',
-  SYSTEM: 'system',
 } as const
 export type ThemeMode = (typeof ThemeMode)[keyof typeof ThemeMode]
 

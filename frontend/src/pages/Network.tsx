@@ -29,7 +29,6 @@ import { ConnectionCard } from '@/components/network/ConnectionCard'
 import { useNetworkData, useConnectionFilters } from '@/hooks'
 import { useToast } from '@/hooks/useToast'
 import { useConnections, useFirewallRules, useApp } from '@/context/AppContext'
-import { useTheme } from '@/hooks'
 import type { NetworkConnection, FirewallRule } from '@/types'
 
 declare global {
@@ -270,7 +269,6 @@ export default function Network() {
   const { connections, setSelectedConnection } = useConnections()
   const { rules: firewallRules } = useFirewallRules()
   const { state, dispatch, fetchData } = useApp()
-  const { theme } = useTheme()
   const { getBandwidthHistory, getTopProcesses } = useNetworkData({ autoRefresh: true, refreshInterval: 5000 })
   const { filters, setFilters, applyFilters } = useConnectionFilters()
   const { success: toastSuccess, error: toastError } = useToast()

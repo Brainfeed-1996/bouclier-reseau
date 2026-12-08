@@ -59,7 +59,6 @@ import {
   useStats,
   useApp,
 } from '@/context/AppContext'
-import { useTheme } from '@/hooks'
 import { useTranslation } from '@/hooks/useTranslation'
 import { useToast } from '@/hooks/useToast'
 import type { TFunction } from 'i18next'
@@ -1766,7 +1765,6 @@ export default function Reports() {
   const { items: quarantine } = useQuarantineContext()
   const { stats, systemStats } = useStats()
   const { state: appState } = useApp()
-  const { isDark } = useTheme()
   const { t } = useTranslation()
   const toast = useToast()
 
@@ -1909,9 +1907,9 @@ export default function Reports() {
           <p className="text-gray-400">{t('reports.header.subtitle')}</p>
         </div>
         <div className="flex items-center gap-2">
-          <Tooltip title="Thème actuel" description="Indique si l'interface utilise actuellement le thème sombre ou clair. Changez-le dans les paramètres d'apparence.">
-            <Badge variant={isDark ? 'info' : 'warning'} size="sm" dot>
-              {t(isDark ? 'reports.header.darkTheme' : 'reports.header.lightTheme')}
+          <Tooltip title="Thème actuel" description="Thème sombre actif.">
+            <Badge variant="info" size="sm" dot>
+              {t('reports.header.darkTheme')}
             </Badge>
           </Tooltip>
           <Tooltip title="Rafraîchir l'aperçu" description="Recalcule l'aperçu du rapport à partir des données réseau actuelles sans générer de fichier. Utile pour vérifier les dernières connexions.">
@@ -1959,7 +1957,7 @@ export default function Reports() {
             </div>
 
             <div className="rounded-2xl border border-white/10 bg-background-dark/60 p-4 max-h-[70vh] overflow-y-auto">
-              <ReportPreview snapshot={liveSnapshot} light={!isDark} compact />
+              <ReportPreview snapshot={liveSnapshot} light={false} compact />
             </div>
 
             <div className="flex flex-wrap gap-2 mt-4">
@@ -2021,7 +2019,7 @@ export default function Reports() {
         {previewReport && (
           <div className="space-y-4">
             <div className="rounded-2xl border border-white/10 bg-background-dark/60 p-4 max-h-[60vh] overflow-y-auto">
-              <ReportPreview snapshot={previewReport.snapshot} light={!isDark} />
+              <ReportPreview snapshot={previewReport.snapshot} light={false} />
             </div>
             <div className="flex justify-end gap-2">
               <Button variant="secondary" onClick={() => setPreviewReport(null)}>

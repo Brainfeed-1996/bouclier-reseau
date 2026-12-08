@@ -198,7 +198,7 @@ export interface AppConfig {
     minimizeToTray: boolean
     notificationsEnabled: boolean
     language: string
-    theme: 'light' | 'dark' | 'system'
+    theme: 'dark'
     updateInterval: number
   }
   network: {
@@ -242,9 +242,9 @@ export interface AppConfig {
     announceBlocked: boolean
     language: string
   }
-  appearance: {
-    theme: 'dark' | 'light' | 'system'
-    accentColor: string
+    appearance: {
+      theme: 'dark'
+      accentColor: string
     animationsEnabled: boolean
     compactMode: boolean
     showParticles: boolean
@@ -288,7 +288,7 @@ export type FirewallAction = 'allow' | 'block' | 'monitor'
 
 export type QuarantineSeverity = 'low' | 'medium' | 'high' | 'critical'
 
-export type ThemeMode = 'light' | 'dark' | 'system'
+export type ThemeMode = 'dark'
 
 // =========================================================================== //
 // Backend DTOs — exact shapes returned by the FastAPI backend (snake_case).
