@@ -69,7 +69,7 @@ function convertBackendFirewallRule(b: BackendFirewallRule): FirewallRule {
   }
 }
 
-function convertBackendQuarantineItem(b: BackendQuarantineItem): QuarantineItem {
+export function convertBackendQuarantineItem(b: BackendQuarantineItem): QuarantineItem {
   return {
     id: b.id,
     fileName: b.file_name ?? b.original_path.split('\\').pop() ?? b.original_path,

@@ -60,15 +60,14 @@ import { Switch } from '@/components/ui/Switch'
 import { Input } from '@/components/ui/Input'
 import { Skeleton, TableSkeleton, StatCardSkeleton } from '@/components/ui/Skeleton'
 import { Tooltip } from '@/components/ui/Tooltip'
-import { useQuarantine, useApp, useConfig } from '@/context/AppContext'
+import { useQuarantine, useApp, useConfig, convertBackendQuarantineItem } from '@/context/AppContext'
 import { useTranslation } from '@/hooks/useTranslation'
 import { useWebSocket } from '@/context/WebSocketContext'
-import { useTheme } from '@/context/ThemeContext'
 import { useToast } from '@/hooks/useToast'
 import { get, post, del } from '@/utils/api'
 import { API_ENDPOINTS } from '@/utils/constants'
 import { formatBytes, formatDate, formatRelativeTime, copyToClipboard } from '@/utils/formatters'
-import type { QuarantineItem, QuarantineSeverity, NetworkConnection, FirewallRule } from '@/types'
+import type { QuarantineItem, QuarantineSeverity, NetworkConnection, FirewallRule, BackendQuarantineItem } from '@/types'
 
 /* ------------------------------------------------------------------ */
 /* Constants                                                          */
@@ -1024,7 +1023,6 @@ export default function Quarantine() {
   const { t } = useTranslation()
   const { items, setItems, updateItem, removeItem } = useQuarantine()
   const { isConnected } = useWebSocket()
-  const { theme, resolvedTheme, toggleTheme } = useTheme()
   const { success, error: toastError, info } = useToast()
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -1048,8 +1046,8 @@ export default function Quarantine() {
   const refresh = useCallback(async () => {
     setLoading(true)
     try {
-      const data = await get<QuarantineItem[]>(API_ENDPOINTS.quarantine)
-      setItems(data)
+      const raw = await get<BackendQuarantineItem[]>(API_ENDPOINTS.quarantine)
+      setItems(raw.map(convertBackendQuarantineItem))
       setError(null)
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to load quarantine items'
@@ -1433,12 +1431,7 @@ export default function Quarantine() {
                   <ShieldCheck className="w-5 h-5" />
                 </Button>
               </Tooltip>
-              <Tooltip title={theme === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre'} description="Bascule entre le thème sombre et le thème clair de l'application.">
-                <Button variant="ghost" size="icon" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}>
-                  {resolvedTheme === 'dark' ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                </Button>
-              </Tooltip>
-              <Tooltip title={isConnected ? 'Connecté (Live)' : 'Hors ligne'} description={isConnected ? 'La connexion temps réel au serveur est active : les nouvelles menaces apparaissent automatiquement.' : 'Connexion au serveur interrompue : les données affichées peuvent ne plus être à jour.'}>
+                <Tooltip title={isConnected ? 'Connecté (Live)' : 'Hors ligne'} description={isConnected ? 'La connexion temps réel au serveur est active : les nouvelles menaces apparaissent automatiquement.' : 'Connexion au serveur interrompue : les données affichées peuvent ne plus être à jour.'}>
                 <span className="w-1.5 h-1.5 rounded-full" style={{
                   background: isConnected ? '#22c55e' : '#ef4444',
                   boxShadow: isConnected ? '0 0 8px #22c55e' : '0 0 8px #ef4444',
