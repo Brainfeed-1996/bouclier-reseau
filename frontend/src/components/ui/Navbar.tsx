@@ -6,6 +6,7 @@ import { clsx } from 'clsx'
 import { useTranslation } from '@/hooks/useTranslation'
 import { useConnections } from '@/hooks'
 import { useAlerts } from '@/hooks'
+import { useWebSocket } from '@/context/WebSocketContext'
 import { Button } from './Button'
 import { Badge } from './Badge'
 import { HelpTooltip } from './HelpTooltip'
@@ -51,17 +52,18 @@ export function Navbar({ title, subtitle, actions, breadcrumbs, onMenuToggle }: 
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [exportOpen, setExportOpen] = useState(false)
   const [exportFormat, setExportFormat] = useState<'csv' | 'json'>('csv')
-  const [isMonitoring, setIsMonitoring] = useState(true)
+  const { isConnected } = useWebSocket()
+  const [isScanning, setIsScanning] = useState(false)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
   const [soundEnabled, setSoundEnabled] = useState(() => getNotificationSoundSettings().enabled)
 
   const handleScanNow = () => {
-    setIsMonitoring(false)
+    setIsScanning(true)
     toast.loading(t('components.navbar.scanning'), { id: 'scan' })
     setTimeout(() => {
       toast.dismiss('scan')
       toast.success(t('components.navbar.scanComplete', { count: connections.length }))
-      setIsMonitoring(true)
+      setIsScanning(false)
     }, 2000)
   }
 
@@ -183,9 +185,9 @@ export function Navbar({ title, subtitle, actions, breadcrumbs, onMenuToggle }: 
         <div className="flex items-center gap-3">
           {actions}
 
-          <MonitoringStatus isActive={isMonitoring} />
+          <MonitoringStatus isActive={isConnected} />
 
-          <ScanButton onScan={handleScanNow} isScanning={!isMonitoring} />
+          <ScanButton onScan={handleScanNow} isScanning={isScanning} />
 
           <ExportButton
             format={exportFormat}

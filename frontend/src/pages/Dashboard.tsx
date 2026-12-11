@@ -114,10 +114,9 @@ function AnimatedShield() {
 
 interface StatusIndicatorProps {
   online: boolean
-  label?: string
 }
 
-function StatusIndicator({ online, label }: StatusIndicatorProps) {
+function StatusIndicator({ online }: StatusIndicatorProps) {
   const { t } = useTranslation()
   return (
     <motion.div
@@ -133,7 +132,7 @@ function StatusIndicator({ online, label }: StatusIndicatorProps) {
       }}
     >
       <span
-        className={`w-2.5 h-2.5 rounded-full ${online ? 'animate-pulse-glow-green' : 'animate-pulse-glow-red'}`}
+        className={`w-2 h-2 rounded-full ${online ? 'animate-pulse-glow-green' : 'animate-pulse-glow-red'}`}
         style={{
           background: online ? COLORS.green : COLORS.red,
           boxShadow: online
@@ -144,9 +143,6 @@ function StatusIndicator({ online, label }: StatusIndicatorProps) {
       <span className={`text-xs font-medium ${online ? 'text-shield-green-400' : 'text-shield-red-400'}`}>
         {online ? t('dashboard.status.online') : t('dashboard.status.offline')}
       </span>
-      {label !== '' && (
-        <span className="text-xs text-gray-500">{label ?? t('dashboard.status.systemStatus')}</span>
-      )}
     </motion.div>
   )
 }
@@ -1091,9 +1087,9 @@ export default function Dashboard() {
         >
           <div className="relative flex flex-col items-center justify-center text-center py-8 px-4">
             <AnimatedShield />
-            <div className="mt-4 flex items-center justify-center gap-4">
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-4">
               <Tooltip title="État du système" description="Indique si le bouclier réseau est connecté et surveille activement le trafic réseau en temps réel." position="top" delay={300}>
-                <StatusIndicator online={isConnected} label={config?.network?.monitorInterfaces?.length ? t('dashboard.hero.interfacesMonitored') : ''} />
+                <StatusIndicator online={isConnected} />
               </Tooltip>
               <span aria-hidden="true" className="w-1.5 h-1.5 shrink-0 rounded-full bg-gray-600" />
               <AutoRefreshIndicator value={refreshMs} onChange={setRefreshMs} />
