@@ -195,6 +195,8 @@ export function ProtocolDistribution({ connections, className }: ProtocolDistrib
         innerRadius={60}
         outerRadius={100}
         animated={true}
+        showLabels={false}
+        showLegend={false}
       />
 
       <div className="mt-4 flex flex-wrap gap-2 justify-center">

@@ -357,6 +357,7 @@ interface PieChartProps {
   outerRadius?: number
   animated?: boolean
   showLabels?: boolean
+  showLegend?: boolean
 }
 
 export function PieChartComponent({
@@ -366,6 +367,7 @@ export function PieChartComponent({
   outerRadius = 100,
   animated = true,
   showLabels = true,
+  showLegend = true,
 }: PieChartProps) {
   const { t } = useTranslation()
   const reduce = useReducedMotion()
@@ -406,7 +408,7 @@ export function PieChartComponent({
           ))}
         </Pie>
         <RechartsTooltip content={<CustomTooltip />} />
-        <Legend layout="vertical" align="right" verticalAlign="middle" />
+        {showLegend && <Legend layout="vertical" align="right" verticalAlign="middle" />}
       </PieChart>
     </ResponsiveContainer>
   )

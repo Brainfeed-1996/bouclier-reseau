@@ -598,8 +598,8 @@ function ProtocolPanel() {
           </Badge>
         </Tooltip>
       </div>
-      <div className="flex flex-col lg:flex-row gap-6 items-center">
-        <div className="flex-1 lg:w-[260px]">
+      <div className="flex flex-col gap-6">
+        <div className="w-full min-w-0">
           {hasData ? (
             <PieChartComponent
               data={chartData}
@@ -608,6 +608,7 @@ function ProtocolPanel() {
               outerRadius={110}
               animated={true}
               showLabels={false}
+              showLegend={false}
             />
           ) : (
             <div className="h-[260px] w-full flex flex-col items-center justify-center text-gray-500">
@@ -617,7 +618,7 @@ function ProtocolPanel() {
             </div>
           )}
         </div>
-        <div className="flex-1 space-y-3">
+        <div className="w-full min-w-0 space-y-3">
           {counts.map((proto, i) => {
             const pct = total > 0 ? ((proto.value / total) * 100).toFixed(1) : '0.0'
             return (
@@ -1319,7 +1320,7 @@ export default function Dashboard() {
             initial="hidden"
             animate="show"
             transition={{ delay: 0.1 }}
-            className="lg:col-span-4"
+            className="lg:col-span-4 min-w-0"
           >
             <ProtocolPanel />
           </motion.div>
