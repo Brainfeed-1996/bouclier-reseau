@@ -173,6 +173,19 @@ def create_app() -> FastAPI:
     async def favicon() -> Response:
         return Response(status_code=204)
 
+    @app.get("/", tags=["system"])
+    async def root() -> dict:
+        return {
+            "status": "ok",
+            "version": settings.app_version,
+            "docs": "/docs",
+            "health": "/api/health",
+        }
+
+    @app.get("/.well-known/appspecific/com.chrome.devtools.json", include_in_schema=False)
+    async def chrome_devtools_probe() -> Response:
+        return Response(status_code=204)
+
     return app
 
 
