@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import time
 import uuid
@@ -343,8 +344,15 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
             }
         )
         while True:
-            # We do not expect client messages, but keep the socket alive.
-            await websocket.receive_text()
+            # Keep the socket alive and answer client heartbeats (ping -> pong)
+            # so the frontend heartbeat timeout never fires spuriously.
+            raw = await websocket.receive_text()
+            try:
+                msg = json.loads(raw)
+            except (ValueError, TypeError):
+                msg = {}
+            if isinstance(msg, dict) and msg.get("type") == "ping":
+                await websocket.send_json({"type": "pong"})
     except WebSocketDisconnect:
         pass
     except Exception as exc:  # pragma: no cover - defensive
