@@ -27,6 +27,7 @@ import { PageLoader } from '@/components/ui/PageLoader'
 import { ConnectionTable } from '@/components/network/ConnectionTable'
 import { BandwidthChart, ProtocolDistribution, TopProcesses, PortScanner } from '@/components/network/Charts'
 import { ConnectionCard } from '@/components/network/ConnectionCard'
+import { WorldMap, countryLabel } from '@/components/network/WorldMap'
 import { useNetworkData, useConnectionFilters } from '@/hooks'
 import { useToast } from '@/hooks/useToast'
 import { useConnections, useFirewallRules, useApp } from '@/context/AppContext'
@@ -134,15 +135,6 @@ function resolveHostnameForIP(ip: string): string {
   return `host-${hash % 10000}.${domains[hash % domains.length]}${tlds[hash % tlds.length]}`
 }
 
-const continentPaths: string[] = [
-  'M220,150 Q260,130 300,140 Q330,150 345,175 Q335,205 310,215 Q285,225 250,215 Q225,200 210,170 Q215,160 220,150',
-  'M290,215 Q305,230 315,255 Q320,290 310,315 Q295,330 280,315 Q270,295 275,265 Q285,240 290,215',
-  'M360,130 Q430,120 500,130 Q560,145 590,180 Q600,220 575,250 Q540,265 500,255 Q440,240 370,210 Q350,170 360,130',
-  'M410,225 Q430,245 440,280 Q445,320 430,345 Q410,340 395,310 Q390,275 395,245 Q400,230 410,225',
-  'M555,270 Q580,275 600,290 Q605,310 595,325 Q575,330 555,320 Q540,310 545,290 Q550,275 555,270',
-  'M300,350 Q350,345 400,350 Q450,355 500,350 Q500,370 450,380 Q350,385 300,380 Q300,360 300,350',
-]
-
 const THREAT_RANK: Record<NetworkConnection['threatLevel'], number> = {
   safe: 0, suspicious: 1, unknown: 2, malicious: 3,
 }
@@ -187,100 +179,7 @@ function getValue(connection: NetworkConnection, key: string) {
 
 type ActiveTab = 'connections' | 'bandwidth' | 'processes' | 'ports' | 'geo' | 'dns'
 
-interface WorldMapProps {
-  topCountries: [string, number][]
-  threatByCountry: Record<string, { count: number; worst: NetworkConnection['threatLevel'] }>
-}
-
 /** Localise un code pays ISO (ex. "FR") dans la langue courante de l'UI. */
-function countryLabel(code: string, lng: string): string {
-  if (!code) return code
-  try {
-    return new Intl.DisplayNames([lng], { type: 'region' }).of(code) ?? code
-  } catch {
-    return code
-  }
-}
-
-function WorldMap({ topCountries, threatByCountry }: WorldMapProps) {
-  const { t, i18n } = useTranslation()
-  const width = 700
-  const height = 400
-  const cx = width / 2
-  const cy = height / 2
-  const r = 160
-
-  return (
-    <svg
-      width={width}
-      height={height}
-      viewBox={`0 0 ${width} ${height}`}
-      className="w-full h-full"
-      aria-label={t('network.geography.mapAriaLabel')}
-      role="img"
-    >
-      <defs>
-        <linearGradient id="geo-ocean" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#1e293b" />
-          <stop offset="100%" stopColor="#0f172a" />
-        </linearGradient>
-        <radialGradient id="geo-glow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.25" />
-          <stop offset="100%" stopColor="#3b82f6" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <rect width={width} height={height} fill="#0b1120" />
-      <circle cx={cx} cy={cy} r={r} fill="url(#geo-ocean)" stroke="#334155" strokeWidth="1" />
-      <circle cx={cx} cy={cy} r={r} fill="none" stroke="url(#geo-glow)" strokeWidth="4" className="opacity-50" />
-      <g stroke="#1e293b" strokeWidth="1" strokeDasharray="2,4" opacity="0.35">
-        {[0.78, 0.6, 0.4, 0.2, 0, -0.2, -0.4, -0.6, -0.78].map((ratio) => {
-          const y = cy + ratio * r
-          const rx = Math.sqrt(Math.max(0, r * r - (y - cy) ** 2)) * 0.9
-          return <line key={ratio} x1={cx - rx} y1={y} x2={cx + rx} y2={y} />
-        })}
-        {[0, 45, 90, 135].map((deg) => {
-          const a = (deg * Math.PI) / 180
-          return (
-            <path
-              key={deg}
-              d={`M${cx + Math.cos(a) * r * 0.95} ${cy + Math.sin(a) * r * 0.6} L${cx - Math.cos(a) * r * 0.95} ${cy - Math.sin(a) * r * 0.6}`}
-              fill="none"
-            />
-          )
-        })}
-      </g>
-      <g fill="#374151" opacity="0.5">
-        {continentPaths.map((d) => (
-          <path key={d} d={d} />
-        ))}
-      </g>
-      {topCountries.map(([country, count]) => {
-        const stats = threatByCountry[country]
-        const h = hashString(country)
-        const angle = ((h % 360) * Math.PI) / 180
-        const radius = 45 + (h % 100)
-        const x = cx + Math.cos(angle) * radius
-        const y = cy + Math.sin(angle) * radius * 0.62
-        const color = THREAT_COLOR[stats?.worst ?? 'safe']
-        const size = 5 + Math.min(Math.sqrt(count) * 2.5, 10)
-        return (
-          <motion.circle
-            key={country}
-            cx={x}
-            cy={y}
-            r={size}
-            fill={color}
-            stroke="#ffffff"
-            strokeWidth={1.5}
-            className={stats?.worst === 'malicious' ? 'animate-pulse' : ''}
-          >
-            <title>{t('network.geography.countryTooltip', { country: countryLabel(country, i18n.language), count, threat: t(`common.${stats?.worst ?? 'safe'}`) })}</title>
-          </motion.circle>
-        )
-      })}
-    </svg>
-  )
-}
 
 function StatRow({ label, value }: { label: string; value: string | number }) {
   return (
@@ -308,6 +207,7 @@ export default function Network() {
   const [directionFilter, setDirectionFilter] = useState<string[]>([])
   const [threatFilter, setThreatFilter] = useState<string[]>([])
   const [countryFilter, setCountryFilter] = useState<string[]>([])
+const [selectedCountry, setSelectedCountry] = useState<string | null>(null)
   const [processFilter, setProcessFilter] = useState<string[]>([])
   const [showOnlySuspicious, setShowOnlySuspicious] = useState(false)
   const [sortConfig, setSortConfig] = useState<{ key: string; direction: 'asc' | 'desc' } | null>({ key: 'lastActivity', direction: 'desc' })
@@ -986,7 +886,7 @@ export default function Network() {
                 </div>
                 <div className="relative h-[420px] w-full bg-background-card rounded-xl border border-border-dark overflow-hidden">
                   {topCountries.length > 0 ? (
-                    <WorldMap topCountries={topCountries} threatByCountry={threatByCountry} />
+                    <WorldMap topCountries={topCountries} threatByCountry={threatByCountry} selectedCountry={selectedCountry} onSelectCountry={setSelectedCountry} />
                   ) : (
                     <div className="h-full flex flex-col items-center justify-center text-gray-500">
                       <GlobeIcon className="w-16 h-16 mb-4 opacity-20" />
@@ -1002,7 +902,8 @@ export default function Network() {
                   {topCountries.map(([country, count], index) => (
                     <motion.div
                       key={country}
-                      className="flex items-center justify-between p-3 glass rounded-xl"
+                      className={`flex items-center justify-between p-3 glass rounded-xl ${country === selectedCountry ? 'ring-2 ring-shield-blue-400' : ''} cursor-pointer`}
+                      onClick={() => setSelectedCountry(country === selectedCountry ? null : country)}
                       initial={{ opacity: 0, x: -20 }}
                       animate={{ opacity: 1, x: 0 }}
                       transition={{ delay: index * 0.03 }}
