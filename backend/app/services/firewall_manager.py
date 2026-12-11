@@ -88,6 +88,20 @@ class FirewallManager:
         self._logger.info("deleted firewall rule %s", rule_id)
         return True
 
+    async def update_rule(self, rule_id: str, changes: dict) -> Optional[FirewallRule]:
+        """Update mutable fields of a rule and re-apply it to the OS."""
+        rule = self._rules.get(rule_id)
+        if not rule:
+            return None
+        await self._remove_from_os(rule)
+        for field in ("name", "action", "direction", "program_path", "protocol", "port", "enabled"):
+            if field in changes:
+                setattr(rule, field, changes[field])
+        await self._apply_to_os(rule)
+        self._save()
+        self._logger.info("updated firewall rule %s", rule_id)
+        return rule
+
     async def block_program(self, program_path: str, direction: str = "outbound") -> FirewallRule:
         """Convenience helper to block an executable."""
         rule = FirewallRule(

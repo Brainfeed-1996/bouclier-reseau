@@ -12,7 +12,7 @@ from typing import Callable, Awaitable
 from fastapi import FastAPI
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
-from starlette.responses import Response
+from starlette.responses import JSONResponse, RedirectResponse, Response
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.api.routes import add_alert, router as api_router
@@ -185,6 +185,14 @@ def create_app() -> FastAPI:
     @app.get("/.well-known/appspecific/com.chrome.devtools.json", include_in_schema=False)
     async def chrome_devtools_probe() -> Response:
         return Response(status_code=204)
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    async def spa_fallback(full_path: str, request: Request):
+        if full_path == "api" or full_path.startswith(("api/", "docs", "redoc", "openapi.json")):
+            return JSONResponse(status_code=404, content={"detail": "Not Found"})
+        if "text/html" in request.headers.get("accept", ""):
+            return RedirectResponse(url=f"http://127.0.0.1:5173/{full_path}", status_code=307)
+        return JSONResponse(status_code=404, content={"detail": "Not Found"})
 
     return app
 

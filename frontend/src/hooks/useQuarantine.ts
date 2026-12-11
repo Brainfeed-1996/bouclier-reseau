@@ -29,7 +29,11 @@ export function useQuarantine() {
   const handleRestore = useCallback(async (id: string) => {
     setIsRestoring(id)
     try {
-      const response = await fetch(`/api/quarantine/${id}/restore`, { method: 'POST' })
+      const response = await fetch('/api/quarantine/restore', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id }),
+      })
       if (response.ok) {
         const item = items.find(i => i.id === id)
         if (item) {
@@ -69,13 +73,24 @@ export function useQuarantine() {
   const handleScan = useCallback(async (id: string) => {
     setIsScanning(id)
     try {
-      const response = await fetch(`/api/quarantine/${id}/scan`, { method: 'POST' })
+      const item = items.find(i => i.id === id)
+      if (!item) return
+      const response = await fetch('/api/quarantine/scan-file', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path: item.filePath }),
+      })
       if (response.ok) {
         const result = await response.json()
-        const item = items.find(i => i.id === id)
-        if (item) {
-          updateItem({ ...item, scanResults: result.scanResults })
-        }
+        updateItem({
+          ...item,
+          scanResults: [{
+            engine: 'backend',
+            detected: Boolean(result.threat),
+            threatName: result.threat ? item.threatName : undefined,
+            confidence: result.threat ? 1 : 0,
+          }],
+        })
       }
     } catch (error) {
       console.error('Scan failed:', error)

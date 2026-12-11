@@ -87,6 +87,21 @@ class RuleCreate(BaseModel):
     enabled: bool = True
 
 
+class RuleUpdate(BaseModel):
+    name: Optional[str] = None
+    action: Optional[str] = None
+    direction: Optional[str] = None
+    program_path: Optional[str] = None
+    protocol: Optional[str] = None
+    port: Optional[int] = None
+    enabled: Optional[bool] = None
+
+
+class SecureDeleteRequest(BaseModel):
+    ids: List[str]
+    secureWipe: bool = True
+
+
 class RestoreRequest(BaseModel):
     id: str
 
@@ -141,6 +156,16 @@ async def create_firewall_rule(payload: RuleCreate) -> FirewallRule:
         raise HTTPException(status_code=500, detail="Failed to create firewall rule")
 
 
+@router.put("/firewall/rules/{rule_id}", response_model=FirewallRule)
+async def update_firewall_rule(rule_id: str, payload: RuleUpdate) -> FirewallRule:
+    rule = await get_firewall_manager().update_rule(
+        rule_id, payload.model_dump(exclude_unset=True)
+    )
+    if not rule:
+        raise HTTPException(status_code=404, detail="Rule not found")
+    return rule
+
+
 @router.delete("/firewall/rules/{rule_id}")
 async def delete_firewall_rule(rule_id: str) -> dict:
     ok = await get_firewall_manager().delete_rule(rule_id)
@@ -173,6 +198,19 @@ async def delete_quarantine(item_id: str, secure: bool = False) -> dict:
     if not ok:
         raise HTTPException(status_code=404, detail="Item not found")
     return {"deleted": item_id, "secure": secure}
+
+
+@router.post("/quarantine/secure-delete")
+async def secure_delete_quarantine(payload: SecureDeleteRequest) -> dict:
+    deleted: List[str] = []
+    missing: List[str] = []
+    manager = get_quarantine_manager()
+    for item_id in payload.ids:
+        if await manager.delete_permanently(item_id, secure=payload.secureWipe):
+            deleted.append(item_id)
+        else:
+            missing.append(item_id)
+    return {"deleted": deleted, "missing": missing, "secure": payload.secureWipe}
 
 
 # --------------------------------------------------------------------------- #

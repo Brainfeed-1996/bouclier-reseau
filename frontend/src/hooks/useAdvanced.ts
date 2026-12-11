@@ -78,7 +78,7 @@ export function useReports() {
 
   const exportReport = useCallback(async (reportId: string, format: 'pdf' | 'html' | 'json' | 'csv'): Promise<ReportSnapshot | Blob | null> => {
     try {
-      const response = await fetch(`${API_ENDPOINTS.reportsExport}?report_id=${reportId}&format=${format}`)
+      const response = await fetch(`/api${API_ENDPOINTS.reportsExport}?report_id=${reportId}&format=${format}`)
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
 
       if (format === 'json') {

@@ -2316,7 +2316,7 @@ export default function Alerts() {
         case "block_process":
           if (alert.metadata.processPath) {
             api
-              .post("/api/firewall/rules", {
+              .post("/firewall/rules", {
                 name: `Block ${alert.metadata.processName}`,
                 action: "block",
                 direction: "outbound",
@@ -2329,7 +2329,7 @@ export default function Alerts() {
         case "allow_process":
           if (alert.metadata.processPath) {
             api
-              .post("/api/firewall/rules", {
+              .post("/firewall/rules", {
                 name: `Allow ${alert.metadata.processName}`,
                 action: "allow",
                 direction: "outbound",
@@ -2355,7 +2355,7 @@ export default function Alerts() {
     if (newAlerts.length > 0 && lastAlertId !== null) {
       const latest = newAlerts[0];
       if (latest.severity === "critical" && soundEnabled) {
-        const audio = new Audio("/alert-sound.mp3");
+        const audio = new Audio("/alert-sound.wav");
         audio.volume = 0.3;
         audio.play().catch(() => {});
       }
