@@ -18,6 +18,7 @@ import {
   PlayCircle,
   BarChart3,
   RefreshCw,
+  ChevronDown,
   X,
 } from 'lucide-react'
 import { clsx } from 'clsx'
@@ -143,7 +144,9 @@ function StatusIndicator({ online, label }: StatusIndicatorProps) {
       <span className={`text-xs font-medium ${online ? 'text-shield-green-400' : 'text-shield-red-400'}`}>
         {online ? t('dashboard.status.online') : t('dashboard.status.offline')}
       </span>
-      <span className="text-xs text-gray-500">{label ?? t('dashboard.status.systemStatus')}</span>
+      {label !== '' && (
+        <span className="text-xs text-gray-500">{label ?? t('dashboard.status.systemStatus')}</span>
+      )}
     </motion.div>
   )
 }
@@ -209,121 +212,6 @@ function Sparkline({ data, color = COLORS.blue, height = 44 }: SparklineProps) {
         />
       )}
     </svg>
-  )
-}
-
-/* ------------------------------------------------------------------ */
-/* Connection flow animation between nodes                            */
-/* ------------------------------------------------------------------ */
-
-interface FlowNode {
-  id: string
-  x: number
-  y: number
-  label: string
-  color: string
-}
-
-function ConnectionFlow() {
-  const { t } = useTranslation()
-
-  const nodes: FlowNode[] = [
-    { id: 'core', x: 50, y: 30, label: t('dashboard.flow.shieldCore'), color: COLORS.blue },
-    { id: 'n1', x: 15, y: 75, label: t('dashboard.flow.ingress'), color: COLORS.green },
-    { id: 'n2', x: 85, y: 75, label: t('dashboard.flow.egress'), color: COLORS.green },
-    { id: 'n3', x: 30, y: 100, label: t('dashboard.flow.filter'), color: COLORS.amber },
-    { id: 'n4', x: 70, y: 100, label: t('dashboard.flow.gateway'), color: COLORS.amber },
-  ]
-
-  const links = [
-    { from: 'core', to: 'n1' },
-    { from: 'core', to: 'n2' },
-    { from: 'core', to: 'n3' },
-    { from: 'core', to: 'n4' },
-    { from: 'n1', to: 'n3' },
-    { from: 'n2', to: 'n4' },
-  ]
-
-  return (
-    <div className="relative w-full h-64 flex items-center justify-center overflow-hidden">
-      <svg className="w-full h-full absolute inset-0" viewBox="0 0 100 120" preserveAspectRatio="none">
-        {links.map((link, i) => {
-          const from = nodes.find((n) => n.id === link.from)!
-          const to = nodes.find((n) => n.id === link.to)!
-          const midX = (from.x + to.x) / 2 + (i % 2 === 0 ? -12 : 12)
-          const midY = (from.y + to.y) / 2
-          return (
-            <motion.path
-              key={i}
-              d={`M ${from.x} ${from.y} Q ${midX} ${midY} ${to.x} ${to.y}`}
-              fill="none"
-              stroke="rgba(59, 130, 246, 0.25)"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              className="animate-connection-flow"
-              style={{
-                strokeDasharray: '20',
-                strokeDashoffset: '20',
-                animation: `connectionFlow 2s linear infinite`,
-              }}
-            />
-          )
-        })}
-      </svg>
-
-      <div className="absolute inset-0 flex items-center justify-center">
-        {nodes.map((node) => {
-          const rgb = node.color === COLORS.blue ? '59,130,246' : node.color === COLORS.green ? '34,197,94' : '245,158,11'
-          return (
-            <motion.div
-              key={node.id}
-              initial={{ opacity: 0, scale: 0.5 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: Math.random() * 0.6, duration: 0.6 }}
-              style={{
-                left: `${node.x}%`,
-                top: `${node.y}%`,
-                transform: `translate(-50%, -50%)`,
-              }}
-              className="flex flex-col items-center gap-1"
-            >
-              <motion.div
-                whileHover={{ scale: 1.2 }}
-                className="w-8 h-8 rounded-full flex items-center justify-center text-[10px] font-bold shadow-lg"
-                style={{
-                  background: `rgba(${rgb}, 0.15)`,
-                  border: `1px solid ${node.color}`,
-                  color: node.color,
-                  boxShadow: `0 0 16px ${node.color}40`,
-                }}
-              >
-                <Network className="w-4 h-4" />
-              </motion.div>
-              <span className="text-[10px] text-gray-400 whitespace-nowrap">{node.label}</span>
-              <motion.div
-                animate={{
-                  y: [0, 14, 0],
-                  opacity: [0.4, 1, 0.4],
-                }}
-                transition={{
-                  duration: 2,
-                  repeat: Infinity,
-                  ease: 'easeInOut',
-                  delay: Math.random() * 2,
-                }}
-                className="w-1.5 h-1.5 rounded-full absolute"
-                style={{
-                  background: node.color,
-                  left: '50%',
-                  top: '-6px',
-                  boxShadow: `0 0 8px ${node.color}`,
-                }}
-              />
-            </motion.div>
-          )
-        })}
-      </div>
-    </div>
   )
 }
 
@@ -1090,20 +978,23 @@ function AutoRefreshIndicator({ value, onChange }: AutoRefreshIndicatorProps) {
   return (
     <Tooltip title="Auto-actualisation" description={t('dashboard.autoRefresh.desc')} position="top" delay={300}>
       <div className="flex items-center gap-2 px-3 py-1.5 rounded-full border border-white/10 bg-white/5 backdrop-blur-sm">
-        <RefreshCw className="w-4 h-4 text-shield-blue-400 animate-spin-slow" />
-        <span className="text-xs font-mono text-white">{intervals.find((i) => i.value === value)?.label ?? `${value}ms`}</span>
-        <select
-          value={value}
-          onChange={(e) => onChange(Number(e.target.value))}
-          className="bg-transparent text-xs text-white outline-none cursor-pointer appearance-none pr-6"
-          aria-label={t('dashboard.autoRefresh.ariaLabel')}
-        >
-          {intervals.map((i) => (
-            <option key={i.value} value={i.value}>
-              {i.label}
-            </option>
-          ))}
-        </select>
+        <RefreshCw className="w-4 h-4 shrink-0 text-shield-blue-400 animate-spin-slow" />
+        <div className="relative">
+          <select
+            value={value}
+            onChange={(e) => onChange(Number(e.target.value))}
+            className="appearance-none bg-transparent text-xs font-mono text-white outline-none cursor-pointer pr-5 hover:text-shield-blue-300 focus:text-shield-blue-300"
+            style={{ colorScheme: 'dark' }}
+            aria-label={t('dashboard.autoRefresh.ariaLabel')}
+          >
+            {intervals.map((i) => (
+              <option key={i.value} value={i.value}>
+                {i.label}
+              </option>
+            ))}
+          </select>
+          <ChevronDown className="pointer-events-none absolute right-0 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
+        </div>
       </div>
     </Tooltip>
   )
@@ -1196,7 +1087,7 @@ export default function Dashboard() {
           variants={containerVariants}
           initial="hidden"
           animate="show"
-          className="flex flex-col items-center gap-6 rounded-3xl p-[1px] bg-gradient-to-br from-shield-blue-500/20 via-shield-purple-500/10 to-shield-blue-500/20 border border-white/10 backdrop-blur-xl mb-6"
+          className="relative overflow-hidden flex flex-col items-center gap-6 rounded-3xl p-[1px] bg-gradient-to-br from-shield-blue-500/20 via-shield-purple-500/10 to-shield-blue-500/20 border border-white/10 backdrop-blur-xl mb-6"
         >
           <div className="relative flex flex-col items-center justify-center text-center py-8 px-4">
             <AnimatedShield />
@@ -1204,9 +1095,7 @@ export default function Dashboard() {
               <Tooltip title="État du système" description="Indique si le bouclier réseau est connecté et surveille activement le trafic réseau en temps réel." position="top" delay={300}>
                 <StatusIndicator online={isConnected} label={config?.network?.monitorInterfaces?.length ? t('dashboard.hero.interfacesMonitored') : ''} />
               </Tooltip>
-              <span className="text-xs text-gray-500">
-                <span className="w-1.5 h-1.5 rounded-full bg-gray-600" />
-              </span>
+              <span aria-hidden="true" className="w-1.5 h-1.5 shrink-0 rounded-full bg-gray-600" />
               <AutoRefreshIndicator value={refreshMs} onChange={setRefreshMs} />
             </div>
             <h1 className="mt-2 text-3xl md:text-4xl font-bold text-white tracking-tight">
@@ -1216,11 +1105,6 @@ export default function Dashboard() {
               {t('dashboard.hero.subtitle', { count: connections.length })}
             </p>
           </div>
-          {!prefersReduced && (
-            <div className="absolute -top-10 -right-10 w-64 h-64 pointer-events-none opacity-30 animate-float-slow">
-              <ConnectionFlow />
-            </div>
-          )}
         </motion.div>
 
         {/* Stats grid */}
