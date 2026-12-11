@@ -3,10 +3,8 @@
 from __future__ import annotations
 
 import asyncio
-import os
-import subprocess
+import logging
 import sys
-import webbrowser
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Callable, Awaitable
@@ -24,6 +22,67 @@ from app.models.alert import Alert
 from app.services.logger_service import get_logger_service
 from app.services.network_monitor import get_monitor
 from app.services.voice_alerts import get_voice_service
+
+
+def _configure_uvicorn_logging() -> dict:
+    """Return a uvicorn log_config dict that works in frozen (no-console) mode."""
+    is_frozen = getattr(sys, "frozen", False)
+    has_console = sys.stdout is not None and sys.stderr is not None
+
+    # Base config from uvicorn's default
+    config = {
+        "version": 1,
+        "disable_existing_loggers": False,
+        "formatters": {
+            "default": {
+                "()": "uvicorn.logging.DefaultFormatter",
+                "fmt": "%(levelprefix)s %(message)s",
+                "use_colors": has_console,
+            },
+            "access": {
+                "()": "uvicorn.logging.AccessFormatter",
+                "fmt": '%(levelprefix)s %(client_addr)s - "%(request_line)s" %(status_code)s',
+                "use_colors": has_console,
+            },
+        },
+        "handlers": {
+            "default": {
+                "formatter": "default",
+                "class": "logging.StreamHandler",
+                "stream": "ext://sys.stderr" if has_console else "ext://sys.stdout",
+            },
+            "access": {
+                "formatter": "access",
+                "class": "logging.StreamHandler",
+                "stream": "ext://sys.stdout" if has_console else "ext://sys.stdout",
+            },
+        },
+        "loggers": {
+            "uvicorn": {"handlers": ["default"], "level": "INFO", "propagate": False},
+            "uvicorn.error": {"level": "INFO", "propagate": True},
+            "uvicorn.access": {"handlers": ["access"], "level": "INFO", "propagate": False},
+        },
+    }
+
+    # In frozen mode without console, redirect to file only
+    if is_frozen and not has_console:
+        log_dir = Path(sys.executable).resolve().parent / "logs"
+        log_dir.mkdir(parents=True, exist_ok=True)
+        config["handlers"]["default"] = {
+            "formatter": "default",
+            "class": "logging.FileHandler",
+            "filename": str(log_dir / "uvicorn.log"),
+            "encoding": "utf-8",
+        }
+        config["handlers"]["access"] = {
+            "formatter": "access",
+            "class": "logging.FileHandler",
+            "filename": str(log_dir / "uvicorn_access.log"),
+            "encoding": "utf-8",
+        }
+
+    return config
+
 
 settings = get_settings()
 _log = get_logger_service().get_logger("main")
@@ -226,8 +285,9 @@ if __name__ == "__main__":
     import uvicorn
 
     uvicorn.run(
-        "app.main:app",
+        app,
         host=settings.host,
         port=settings.port,
         reload=settings.reload,
+        log_config=_configure_uvicorn_logging(),
     )
