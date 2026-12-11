@@ -64,7 +64,8 @@ function convertBackendFirewallRule(b: BackendFirewallRule): FirewallRule {
     priority: 0,
     createdAt: new Date(b.created_at),
     updatedAt: new Date(b.created_at),
-    hitCount: 0,
+    hitCount: b.hit_count ?? 0,
+    lastHit: b.last_hit ? new Date(b.last_hit) : undefined,
     tags: [],
     conflicts: [],
   }

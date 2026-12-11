@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import ipaddress
+import os
 import socket
 import sys
 import time
@@ -25,8 +26,10 @@ import psutil
 
 from app.core.config import get_settings
 from app.models.alert import Alert
+from app.models.firewall_rule import FirewallRule
 from app.models.network_connection import NetworkConnection
 from app.models.system_stats import SystemStats
+from app.services.firewall_manager import get_firewall_manager
 from app.services.logger_service import get_logger_service
 
 Listener = Callable[[dict], Awaitable[None]]
@@ -195,6 +198,7 @@ class NetworkMonitor:
             self._logger.warning("connection scan timed out; keeping previous snapshot")
             connections = list(self._connections.values())
         self._connections = {c.key: c for c in connections}
+        self._evaluate_rule_hits(list(connections))
 
         try:
             stats = await asyncio.wait_for(
@@ -303,6 +307,46 @@ class NetworkMonitor:
             self._check_port_anomaly(nc, None)
 
         return results
+
+    # ------------------------------------------------------------------ #
+    # Firewall rule hit counting
+    # ------------------------------------------------------------------ #
+    @staticmethod
+    def _rule_matches(rule: FirewallRule, conn: NetworkConnection) -> bool:
+        """Return True when a live connection matches an enabled firewall rule."""
+        if not rule.enabled:
+            return False
+        if rule.direction not in (conn.direction, "both"):
+            return False
+        if rule.protocol and rule.protocol.upper() != "ANY" and rule.protocol.upper() != conn.protocol:
+            return False
+        if rule.port is not None and rule.port not in (conn.local_port, conn.remote_port):
+            return False
+        if rule.program_path:
+            pname = conn.process_name or ""
+            if not pname:
+                return False
+            base = os.path.basename(rule.program_path).lower()
+            if base != pname.lower() and pname.lower() not in rule.program_path.lower():
+                return False
+        return True
+
+    def _evaluate_rule_hits(self, connections: List[NetworkConnection]) -> None:
+        """Increment hit_count / last_hit on every rule matched by the current connections."""
+        try:
+            firewall = get_firewall_manager()
+        except Exception as exc:  # pragma: no cover - defensive
+            self._logger.debug("firewall manager unavailable for hit counting: %s", exc)
+            return
+        rules = firewall.list_rules()
+        if not rules or not connections:
+            return
+        now = datetime.utcnow()
+        for conn in connections:
+            for rule in rules:
+                if self._rule_matches(rule, conn):
+                    rule.hit_count += 1
+                    rule.last_hit = now
 
     def _collect_stats(self) -> SystemStats:
         """Compute aggregate statistics and update bandwidth history."""

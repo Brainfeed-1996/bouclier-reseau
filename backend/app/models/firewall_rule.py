@@ -21,3 +21,5 @@ class FirewallRule(BaseModel):
     port: Optional[int] = None
     enabled: bool = True
     created_at: datetime = Field(default_factory=datetime.utcnow)
+    hit_count: int = Field(default=0, description="Nombre de correspondances règle/trafic")
+    last_hit: Optional[datetime] = None

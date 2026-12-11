@@ -321,6 +321,8 @@ export interface BackendFirewallRule {
   port: number | null
   enabled: boolean
   created_at: string
+  hit_count: number
+  last_hit?: string | null
 }
 
 export interface BackendQuarantineItem {

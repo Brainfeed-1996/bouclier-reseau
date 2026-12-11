@@ -743,4 +743,4 @@ Clic sur le filtre sévérité → critical, observer le filtrage, cliquer sur l
 
 ---
 
-> **Fin du speech.** Ce document contient exclusivement des formulations à dire à l'oral, avec les actions à l'écran et les clics précis. Auconcéiste technique n'est mélangée aux parties démonstratives : toute l'architecture et le code sont réservés à la section 14, à la fin du document.
+> **Fin du speech.** Ce document contient exclusivement des formulations à dire à l'oral, avec les actions à l'écran et les clics précis. Aucun élément technique n'est mélangé aux parties démonstratives : toute l'architecture et le code sont réservés à la section 14, à la fin du document.

@@ -73,7 +73,8 @@ function convertBackendFirewallRule(b: BackendFirewallRule): FirewallRule {
     priority: 0,
     createdAt: new Date(b.created_at),
     updatedAt: new Date(b.created_at),
-    hitCount: 0,
+    hitCount: b.hit_count ?? 0,
+    lastHit: b.last_hit ? new Date(b.last_hit) : undefined,
     tags: [],
     conflicts: [],
   }
@@ -203,7 +204,8 @@ export function WebSocketProvider({ children }: { children: React.ReactNode }) {
     if (socketRef.current?.readyState === WebSocket.OPEN) return
     if (socketRef.current?.readyState === WebSocket.CONNECTING) return
 
-    const wsUrl = import.meta.env.VITE_WS_URL || 'ws://localhost:8000/api/ws'
+    const wsHost = window.location.hostname === 'localhost' ? '127.0.0.1' : window.location.hostname
+    const wsUrl = import.meta.env.VITE_WS_URL || `ws://${wsHost}:8000/api/ws`
     console.log('WebSocket: connecting to', wsUrl)
 
     try {
