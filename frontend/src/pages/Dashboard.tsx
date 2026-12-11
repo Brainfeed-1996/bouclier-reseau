@@ -988,7 +988,7 @@ function AutoRefreshIndicator({ value, onChange }: AutoRefreshIndicatorProps) {
             aria-label={t('dashboard.autoRefresh.ariaLabel')}
           >
             {intervals.map((i) => (
-              <option key={i.value} value={i.value}>
+              <option key={i.value} value={i.value} className="bg-[#0a0a12] text-white">
                 {i.label}
               </option>
             ))}
@@ -1011,13 +1011,13 @@ export default function Dashboard() {
   const { connections, stats } = state
   const { alerts } = useAlerts()
   const { items: quarantineItems } = useQuarantine()
-  const { getBandwidthHistory } = useNetworkData()
+  const [refreshMs, setRefreshMs] = useState<number>(5000)
+  const { getBandwidthHistory } = useNetworkData({ refreshInterval: refreshMs })
   const { blockList } = useFirewallAdvanced()
   const { blockedIPs } = useBlockedIPs()
   const { t } = useTranslation()
 
   const [selectedCard, setSelectedCard] = useState<string | null>(null)
-  const [refreshMs, setRefreshMs] = useState<number>(5000)
 
   const showParticles = false // désactivé: le fond de particules est trop gourmand
   const prefersReduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
