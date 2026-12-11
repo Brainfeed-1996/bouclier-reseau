@@ -481,17 +481,29 @@ export default function Network() {
     return counts
   }, [connections])
 
-  const threatByCountry = useMemo(() => {
+  // Données géographiques collantes : une fois chargées, la carte et le top
+  // des pays restent affichés en permanence (aucun clignotement lors des
+  // actualisations automatiques). Seul un résultat non vide les remplace —
+  // le bouton « Actualiser » recharge puis met à jour l'affichage.
+  const lastGeoRef = useRef<{ top: [string, number][]; threat: Record<string, { count: number; worst: NetworkConnection['threatLevel'] }> }>({ top: [], threat: {} })
+  const geoData = useMemo(() => {
     const map: Record<string, { count: number; worst: NetworkConnection['threatLevel'] }> = {}
+    const countryCounts: Record<string, number> = {}
     connections.forEach(c => {
       if (!c.country) return
+      countryCounts[c.country] = (countryCounts[c.country] || 0) + 1
       const cur = map[c.country] || { count: 0, worst: 'safe' }
       cur.count++
       if (THREAT_RANK[c.threatLevel] > THREAT_RANK[cur.worst]) cur.worst = c.threatLevel
       map[c.country] = cur
     })
-    return map
+    const top = Object.entries(countryCounts).sort(([, a], [, b]) => b - a).slice(0, 10) as [string, number][]
+    if (top.length > 0) {
+      lastGeoRef.current = { top, threat: map }
+    }
+    return lastGeoRef.current
   }, [connections])
+  const threatByCountry = geoData.threat
 
   const portToProcessNames = useMemo(() => {
     const map: Record<number, string[]> = {}
@@ -521,18 +533,7 @@ export default function Network() {
     [dnsConnections]
   )
 
-  const topCountries = useMemo(() => {
-    const countryCounts = connections.reduce((acc, conn) => {
-      if (conn.country) {
-        acc[conn.country] = (acc[conn.country] || 0) + 1
-      }
-      return acc
-    }, {} as Record<string, number>)
-
-    return Object.entries(countryCounts)
-      .sort(([, a], [, b]) => b - a)
-      .slice(0, 10)
-  }, [connections])
+  const topCountries = geoData.top
 
   const portAnalysis = useMemo(() => {
     const portCounts = connections.reduce((acc, conn) => {

@@ -14,7 +14,7 @@ import type {
   BackendQuarantineItem,
   BackendSystemStats
 } from '@/types'
-import { useApp, convertBackendSystemStats } from './AppContext'
+import { useApp, convertBackendSystemStats, convertBackendConnection } from './AppContext'
 import { useConfig } from './AppContext'
 import toast from 'react-hot-toast'
 
@@ -26,30 +26,6 @@ interface WebSocketContextType {
 }
 
 const WebSocketContext = createContext<WebSocketContextType | null>(null)
-
-function convertBackendConnection(b: BackendNetworkConnection): NetworkConnection {
-  return {
-    id: `${b.pid ?? 0}-${b.protocol}-${b.local_port}-${b.remote_port}`,
-    pid: b.pid ?? 0,
-    processName: b.process_name ?? 'Unknown',
-    processPath: '',
-    localAddress: b.local_addr,
-    localPort: b.local_port,
-    remoteAddress: b.remote_addr,
-    remotePort: b.remote_port,
-    protocol: b.protocol as NetworkConnection['protocol'],
-    state: b.state as NetworkConnection['state'],
-    direction: b.direction as NetworkConnection['direction'],
-    bytesSent: b.bytes_sent ?? 0,
-    bytesReceived: b.bytes_received ?? 0,
-    packetsSent: 0,
-    packetsReceived: 0,
-    startTime: new Date(b.timestamp),
-    lastActivity: new Date(b.timestamp),
-    threatLevel: 'unknown',
-    tags: [],
-  }
-}
 
 function convertBackendAlert(b: BackendAlert): Alert {
   return {
