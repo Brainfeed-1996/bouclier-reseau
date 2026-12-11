@@ -4,6 +4,7 @@ from __future__ import annotations
 
 # Early logging setup for frozen mode (before any other imports that might fail)
 import logging
+import socket
 import sys
 from pathlib import Path
 
@@ -42,6 +43,20 @@ from app.models.alert import Alert
 from app.services.logger_service import get_logger_service
 from app.services.network_monitor import get_monitor
 from app.services.voice_alerts import get_voice_service
+
+
+def _create_bound_socket(host: str, preferred_port: int, max_attempts: int = 50) -> tuple[socket.socket, int]:
+    """Create and bind a socket, returning (socket, actual_port)."""
+    for port in range(preferred_port, preferred_port + max_attempts):
+        try:
+            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            sock.bind((host, port))
+            sock.listen(128)
+            return sock, port
+        except OSError:
+            continue
+    raise RuntimeError(f"No free port found in range {preferred_port}-{preferred_port + max_attempts - 1}")
 
 
 def _configure_uvicorn_logging() -> dict:
@@ -310,10 +325,19 @@ app = create_app()
 if __name__ == "__main__":
     import uvicorn
 
-    uvicorn.run(
+    # Create bound socket to avoid race condition, pass to uvicorn Server.serve()
+    bound_socket, actual_port = _create_bound_socket(settings.host, settings.port)
+    if actual_port != settings.port:
+        _early_logger.warning("Port %d busy, using %d instead", settings.port, actual_port)
+        print(f"[WARNING] Port {settings.port} busy, using {actual_port} instead", file=sys.stderr)
+
+    config = uvicorn.Config(
         app,
         host=settings.host,
-        port=settings.port,
+        port=actual_port,
         reload=settings.reload,
         log_config=_configure_uvicorn_logging(),
     )
+    server = uvicorn.Server(config)
+    # Pass pre-bound socket to avoid re-bind race
+    server.run(sockets=[bound_socket])
