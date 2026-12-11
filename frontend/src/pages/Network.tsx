@@ -13,6 +13,7 @@ import {
   Folder, HelpCircle, Globe as GlobeIcon,
 } from 'lucide-react'
 import { formatDistanceToNow, format } from 'date-fns'
+import { fr as frLocale, enUS as enLocale } from 'date-fns/locale'
 import { copyToClipboard } from '@/utils/formatters'
 import { Card } from '@/components/ui/Card'
 import { Badge, StatusBadge } from '@/components/ui/Badge'
@@ -91,8 +92,23 @@ function formatSpeed(bytesPerSec: number): string {
   return `${bytesPerSec.toFixed(0)} B/s`
 }
 
-function getPortService(port: number): string {
-  return COMMON_PORTS[port] || 'Unknown'
+const PORT_SERVICE_FR: Record<string, string> = {
+  'HTTP Proxy': 'Proxy HTTP',
+  'HTTPS Alt': 'HTTPS alternatif',
+}
+
+function dateLocaleFor(language: string) {
+  return language === 'fr' ? frLocale : enLocale
+}
+
+function getPortService(port: number, language: string, t: (key: string) => string): string {
+  const name = COMMON_PORTS[port]
+  if (!name) return t('common.unknown')
+  if (language === 'fr') {
+    const frName = PORT_SERVICE_FR[name]
+    if (frName) return frName
+  }
+  return name
 }
 
 function isSuspiciousPort(port: number): boolean {
@@ -176,7 +192,18 @@ interface WorldMapProps {
   threatByCountry: Record<string, { count: number; worst: NetworkConnection['threatLevel'] }>
 }
 
+/** Localise un code pays ISO (ex. "FR") dans la langue courante de l'UI. */
+function countryLabel(code: string, lng: string): string {
+  if (!code) return code
+  try {
+    return new Intl.DisplayNames([lng], { type: 'region' }).of(code) ?? code
+  } catch {
+    return code
+  }
+}
+
 function WorldMap({ topCountries, threatByCountry }: WorldMapProps) {
+  const { t, i18n } = useTranslation()
   const width = 700
   const height = 400
   const cx = width / 2
@@ -189,7 +216,7 @@ function WorldMap({ topCountries, threatByCountry }: WorldMapProps) {
       height={height}
       viewBox={`0 0 ${width} ${height}`}
       className="w-full h-full"
-      aria-label="Stylized world map"
+      aria-label={t('network.geography.mapAriaLabel')}
       role="img"
     >
       <defs>
@@ -247,7 +274,7 @@ function WorldMap({ topCountries, threatByCountry }: WorldMapProps) {
             strokeWidth={1.5}
             className={stats?.worst === 'malicious' ? 'animate-pulse' : ''}
           >
-            <title>{`${country}: ${count} connections (${stats?.worst ?? 'safe'})`}</title>
+            <title>{t('network.geography.countryTooltip', { country: countryLabel(country, i18n.language), count, threat: t(`common.${stats?.worst ?? 'safe'}`) })}</title>
           </motion.circle>
         )
       })}
@@ -265,8 +292,10 @@ function StatRow({ label, value }: { label: string; value: string | number }) {
 }
 
 export default function Network() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const { connections, setSelectedConnection } = useConnections()
+  const language = i18n.language
+  const dateLocale = dateLocaleFor(language)
   const { rules: firewallRules } = useFirewallRules()
   const { state, dispatch, fetchData } = useApp()
   const { getBandwidthHistory, getTopProcesses } = useNetworkData({ autoRefresh: true, refreshInterval: 5000 })
@@ -349,8 +378,11 @@ export default function Network() {
   const handleBlockConnection = useCallback((connection: NetworkConnection) => {
     const rule: FirewallRule = {
       id: crypto.randomUUID(),
-      name: `Block ${connection.processName} -> ${connection.remoteAddress}:${connection.remotePort}`,
-      description: `Auto-blocked from Network Monitor`,
+      name: t('network.ruleNaming.blockName', {
+        process: connection.processName,
+        remote: `${connection.remoteAddress}:${connection.remotePort}`,
+      }),
+      description: t('network.ruleNaming.blockDescription'),
       enabled: true,
       action: 'block',
       direction: connection.direction === 'inbound' ? 'inbound' : 'outbound',
@@ -374,8 +406,11 @@ export default function Network() {
   const handleAllowConnection = useCallback((connection: NetworkConnection) => {
     const rule: FirewallRule = {
       id: crypto.randomUUID(),
-      name: `Allow ${connection.processName} -> ${connection.remoteAddress}:${connection.remotePort}`,
-      description: `Auto-allowed from Network Monitor`,
+      name: t('network.ruleNaming.allowName', {
+        process: connection.processName,
+        remote: `${connection.remoteAddress}:${connection.remotePort}`,
+      }),
+      description: t('network.ruleNaming.allowDescription'),
       enabled: true,
       action: 'allow',
       direction: connection.direction === 'inbound' ? 'inbound' : 'outbound',
@@ -401,14 +436,14 @@ export default function Network() {
       id: crypto.randomUUID(),
       type: 'quarantine',
       severity: 'critical',
-      title: 'Process Quarantine Requested',
-      message: `Quarantine requested for ${connection.processName} (PID: ${connection.pid})`,
-      source: 'Network Monitor',
+      title: t('network.quarantineAlert.title'),
+      message: t('network.quarantineAlert.message', { process: connection.processName, pid: connection.pid }),
+      source: t('network.header.title'),
       timestamp: new Date(),
       acknowledged: false,
       dismissed: false,
       metadata: { processName: connection.processName, pid: connection.pid, processPath: connection.processPath },
-      actions: [{ label: 'Confirm Quarantine', action: 'quarantine', variant: 'danger' }],
+      actions: [{ label: t('network.quarantineAlert.confirmAction'), action: 'quarantine', variant: 'danger' }],
     }})
     toastSuccess(`Processus mis en quarantaine : ${connection.processName} (PID: ${connection.pid})`)
   }, [dispatch, toastSuccess])
@@ -512,7 +547,7 @@ export default function Network() {
       .map(([port, count]) => ({
         port: parseInt(port, 10),
         count,
-        service: getPortService(parseInt(port, 10)),
+        service: getPortService(parseInt(port, 10), language, t),
         suspicious: isSuspiciousPort(parseInt(port, 10)),
       }))
   }, [connections])
@@ -531,7 +566,7 @@ export default function Network() {
   const lookupIp = useCallback(() => {
     const live = dnsConnections.find(c => c.remoteAddress === dnsIp)
     setDnsResult({
-      hostname: live ? live.remoteAddress : 'Unknown host',
+      hostname: live ? live.remoteAddress : t('network.dns.unknownHost'),
       ip: dnsIp,
       source: live ? 'Live connection data' : 'Simulated (no DNS library)',
       resolvedAt: new Date(),
@@ -643,7 +678,7 @@ export default function Network() {
   }, [connections.length, state.isLoading])
 
   if (state.isLoading && connections.length === 0 && !hasLoaded) {
-    return <PageLoader variant="table" title="Network Monitor" subtitle="Loading live connections…" />
+    return <PageLoader variant="table" title={t('network.header.title')} subtitle={t('network.header.loading')} />
   }
 
   const bandwidthHistory = getBandwidthHistory(TIME_RANGE_MS[timeRange])
@@ -667,10 +702,10 @@ export default function Network() {
             </motion.div>
             <div>
               <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-                Network Monitor
-                <Badge variant="info" size="sm" pulse>{connections.length} live</Badge>
+                {t('network.header.title')}
+                <Badge variant="info" size="sm" pulse>{t('network.header.live', { count: connections.length })}</Badge>
               </h2>
-              <p className="text-gray-400">{filteredConnections.length} filtered &bull; {activeConnections} established &bull; {suspiciousCount} suspicious</p>
+              <p className="text-gray-400">{t('network.header.summary', { filtered: filteredConnections.length, established: activeConnections, suspicious: suspiciousCount })}</p>
             </div>
           </div>
         </div>
@@ -694,7 +729,7 @@ export default function Network() {
                 value={countryFilter.length > 0 ? countryFilter[0] : 'all'}
                 options={[
                   { value: 'all', label: t('common.all') },
-                  ...countries.map(c => ({ value: c, label: c })),
+                  ...countries.map(c => ({ value: c, label: countryLabel(c, i18n.language) })),
                 ]}
                 onChange={(e) => {
                   const val = e.target.value
@@ -721,18 +756,18 @@ export default function Network() {
           </div>
           <div className="flex items-center gap-2">
             <Tooltip title="Raccourcis clavier" description="Ouvre le panneau des raccourcis clavier disponibles (Recherche Ctrl+F, Export Ctrl+E, navigation aux flèches)." shortcut="Ctrl+K" position="top">
-              <Button variant="ghost" size="icon" onClick={() => setShowShortcuts(true)} aria-label="Keyboard shortcuts">
+              <Button variant="ghost" size="icon" onClick={() => setShowShortcuts(true)} aria-label={t('network.search.shortcuts')}>
                 <Keyboard className="w-5 h-5" />
               </Button>
             </Tooltip>
             <Tooltip title="Exporter les données" description="Télécharge la liste filtrée des connexions au format CSV ou JSON." shortcut="Ctrl+E" position="top">
-              <Button variant="ghost" size="icon" onClick={() => setShowExportModal(true)} aria-label="Export data">
+              <Button variant="ghost" size="icon" onClick={() => setShowExportModal(true)} aria-label={t('network.search.export')}>
                 <Save className="w-5 h-5" />
               </Button>
             </Tooltip>
             <Tooltip title="Actualiser" description="Recharge immédiatement la liste des connexions actives et les statistiques réseau en direct." position="top">
-              <Button variant="outline" size="sm" onClick={() => fetchData()} aria-label="Refresh">
-                <RotateCcw className="w-4 h-4 mr-1" /> Actualiser
+              <Button variant="outline" size="sm" onClick={() => fetchData()} aria-label={t('common.refresh')}>
+                <RotateCcw className="w-4 h-4 mr-1" /> {t('common.refresh')}
               </Button>
             </Tooltip>
             <Tooltip title="Actualisation automatique" description="Définit l'intervalle de rafraîchissement automatique des données réseau. Sélectionnez 'Désactivé' pour arrêter l'actualisation." position="top">
@@ -761,12 +796,12 @@ export default function Network() {
 
       <Tabs
         tabs={[
-          { label: 'Connections', value: 'connections', icon: <Activity className="w-4 h-4" /> },
-          { label: 'Bandwidth', value: 'bandwidth', icon: <TrendingUp className="w-4 h-4" /> },
-          { label: 'Processes', value: 'processes', icon: <Cpu className="w-4 h-4" /> },
-          { label: 'Ports', value: 'ports', icon: <Target className="w-4 h-4" /> },
-          { label: 'Geography', value: 'geo', icon: <GlobeIcon className="w-4 h-4" /> },
-          { label: 'DNS', value: 'dns', icon: <Crosshair className="w-4 h-4" /> },
+          { label: t('network.tabs.connections'), value: 'connections', icon: <Activity className="w-4 h-4" /> },
+          { label: t('network.tabs.bandwidth'), value: 'bandwidth', icon: <TrendingUp className="w-4 h-4" /> },
+          { label: t('network.tabs.processes'), value: 'processes', icon: <Cpu className="w-4 h-4" /> },
+          { label: t('network.tabs.ports'), value: 'ports', icon: <Target className="w-4 h-4" /> },
+          { label: t('network.tabs.geography'), value: 'geo', icon: <GlobeIcon className="w-4 h-4" /> },
+          { label: t('network.tabs.dns'), value: 'dns', icon: <Crosshair className="w-4 h-4" /> },
         ]}
         activeTab={activeTab}
         onChange={(value: string) => setActiveTab(value as ActiveTab)}
@@ -853,7 +888,7 @@ export default function Network() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <TopProcesses connections={connections} limit={20} />
               <Card variant="glass">
-                <h3 className="text-lg font-semibold text-white mb-4">Process Connection Details</h3>
+                <h3 className="text-lg font-semibold text-white mb-4">{t('network.processes.detailTitle')}</h3>
                 <div className="space-y-3 max-h-[500px] overflow-y-auto">
                   {getTopProcesses(20).map((process, index) => (
                     <motion.div
@@ -876,7 +911,7 @@ export default function Network() {
                           <div className="text-xs text-gray-400 truncate">{process.path}</div>
                         </div>
                         <div className="text-right">
-                          <div className="font-mono text-shield-blue-400">{process.connections} connections</div>
+                          <div className="font-mono text-shield-blue-400">{t('network.processes.connectionCount', { count: process.connections })}</div>
                           <div className="text-xs text-gray-400">↑ {formatBytes(process.bandwidthUp)} ↓ {formatBytes(process.bandwidthDown)}</div>
                         </div>
                       </div>
@@ -892,16 +927,16 @@ export default function Network() {
           <motion.div key="ports" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
             <PortScanner connections={connections} />
             <Card variant="glass" className="mt-6">
-              <h3 className="text-lg font-semibold text-white mb-4">Detailed Port Analysis</h3>
+              <h3 className="text-lg font-semibold text-white mb-4">{t('network.ports.detailTitle')}</h3>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-border-dark">
-                      <th className="text-left px-4 py-3 font-semibold text-gray-400">Port</th>
-                      <th className="text-left px-4 py-3 font-semibold text-gray-400">Service</th>
-                      <th className="text-left px-4 py-3 font-semibold text-gray-400">Connections</th>
-                      <th className="text-left px-4 py-3 font-semibold text-gray-400">Status</th>
-                      <th className="text-left px-4 py-3 font-semibold text-gray-400">Processes</th>
+                      <th className="text-left px-4 py-3 font-semibold text-gray-400">{t('network.ports.headers.port')}</th>
+                      <th className="text-left px-4 py-3 font-semibold text-gray-400">{t('network.ports.headers.service')}</th>
+                      <th className="text-left px-4 py-3 font-semibold text-gray-400">{t('network.ports.headers.connections')}</th>
+                      <th className="text-left px-4 py-3 font-semibold text-gray-400">{t('network.ports.headers.status')}</th>
+                      <th className="text-left px-4 py-3 font-semibold text-gray-400">{t('network.ports.headers.processes')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -916,15 +951,15 @@ export default function Network() {
                         <td className="px-4 py-3 font-mono text-shield-blue-400">{item.port}</td>
                         <td className="px-4 py-3">
                           <span className={clsx('px-2 py-1 rounded text-xs font-medium', item.suspicious ? 'bg-shield-red-500/20 text-shield-red-400' : 'bg-shield-blue-500/20 text-shield-blue-400')}>
-                            {item.service}
+                            {getPortService(item.port, language, t)}
                           </span>
                         </td>
                         <td className="px-4 py-3 font-mono text-white">{item.count}</td>
                         <td className="px-4 py-3">
                           {item.suspicious ? (
-                            <Badge variant="danger" size="sm" dot>Suspicious</Badge>
+                            <Badge variant="danger" size="sm" dot>{t('network.ports.suspicious')}</Badge>
                           ) : (
-                            <Badge variant="success" size="sm" dot>Known</Badge>
+                            <Badge variant="success" size="sm" dot>{t('network.ports.known')}</Badge>
                           )}
                         </td>
                         <td className="px-4 py-3 text-gray-300">
@@ -945,8 +980,8 @@ export default function Network() {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <Card variant="glass" className="lg:col-span-2">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg font-semibold text-white">World Map</h3>
-                  <Badge variant="info" size="sm">{topCountries.length} countries</Badge>
+                  <h3 className="text-lg font-semibold text-white">{t('network.geography.interactiveMap')}</h3>
+                  <Badge variant="info" size="sm">{t('network.geography.countryCount', { count: topCountries.length })}</Badge>
                 </div>
                 <div className="relative h-[420px] w-full bg-background-card rounded-xl border border-border-dark overflow-hidden">
                   {topCountries.length > 0 ? (
@@ -954,14 +989,14 @@ export default function Network() {
                   ) : (
                     <div className="h-full flex flex-col items-center justify-center text-gray-500">
                       <GlobeIcon className="w-16 h-16 mb-4 opacity-20" />
-                      <p className="text-sm">No connection data</p>
-                      <p className="text-xs mt-1">Geo visualization requires active connections</p>
+                      <p className="text-sm">{t('network.emptyState.geo.title')}</p>
+                      <p className="text-xs mt-1">{t('network.emptyState.geo.description')}</p>
                     </div>
                   )}
                 </div>
               </Card>
               <Card variant="glass">
-                <h3 className="text-lg font-semibold text-white mb-4">Top Destination Countries</h3>
+                <h3 className="text-lg font-semibold text-white mb-4">{t('network.geography.topCountries')}</h3>
                 <div className="space-y-3">
                   {topCountries.map(([country, count], index) => (
                     <motion.div
@@ -976,8 +1011,8 @@ export default function Network() {
                           {index + 1}
                         </div>
                         <div>
-                          <div className="font-medium text-white">{country}</div>
-                          <div className="text-xs text-gray-400">{count} connections</div>
+                          <div className="font-medium text-white">{countryLabel(country, i18n.language)}</div>
+                          <div className="text-xs text-gray-400">{t('network.processes.connectionCount', { count })}</div>
                         </div>
                       </div>
                       <Badge variant="info" size="sm">{count}</Badge>
@@ -986,21 +1021,21 @@ export default function Network() {
                   {topCountries.length === 0 && (
                     <div className="text-center py-8 text-gray-500">
                       <GlobeIcon className="w-10 h-10 mx-auto mb-3 opacity-20" />
-                      <p>No geographic data</p>
+                      <p>{t('network.emptyState.geo.title')}</p>
                     </div>
                   )}
                 </div>
               </Card>
               <Card variant="glass">
-                <h3 className="text-lg font-semibold text-white mb-4">Threat Intelligence</h3>
+                <h3 className="text-lg font-semibold text-white mb-4">{t('network.geography.threatIntel')}</h3>
                 <div className="space-y-3">
                   {[
-                    { label: 'Malicious IPs Blocked', value: threatCounts.malicious, color: 'text-shield-red-400' },
-                    { label: 'Suspicious Connections', value: threatCounts.suspicious, color: 'text-shield-amber-400' },
-                    { label: 'Unknown Threat Level', value: threatCounts.unknown, color: 'text-shield-blue-400' },
-                    { label: 'Safe Connections', value: threatCounts.safe, color: 'text-shield-green-400' },
-                    { label: 'Unique Countries', value: topCountries.length, color: 'text-shield-purple-400' },
-                    { label: 'High-Risk Ports', value: portAnalysis.filter(p => p.suspicious).length, color: 'text-shield-red-400' },
+                    { label: t('network.geography.maliciousBlocked'), value: threatCounts.malicious, color: 'text-shield-red-400' },
+                    { label: t('network.geography.suspiciousConnections'), value: threatCounts.suspicious, color: 'text-shield-amber-400' },
+                    { label: t('network.geography.unknownThreat'), value: threatCounts.unknown, color: 'text-shield-blue-400' },
+                    { label: t('network.geography.safeConnections'), value: threatCounts.safe, color: 'text-shield-green-400' },
+                    { label: t('network.geography.uniqueCountries'), value: topCountries.length, color: 'text-shield-purple-400' },
+                    { label: t('network.geography.highRiskPorts'), value: portAnalysis.filter(p => p.suspicious).length, color: 'text-shield-red-400' },
                   ].map((item, index) => (
                     <motion.div
                       key={item.label}
@@ -1024,47 +1059,47 @@ export default function Network() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <Card variant="glass" className="lg:col-span-2">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg font-semibold text-white">DNS Resolver</h3>
-                  <span className="text-xs text-gray-500">No external DNS library &mdash; resolution is simulated from live connection data</span>
+                  <h3 className="text-lg font-semibold text-white">{t('network.dns.resolver')}</h3>
+                  <span className="text-xs text-gray-500">{t('network.dns.simulatedHint')}</span>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                   <div className="flex flex-col gap-1">
-                    <label className="text-xs text-gray-400">Hostname</label>
+                    <label className="text-xs text-gray-400">{t('network.dns.hostname')}</label>
                     <Input value={dnsHostname} onChange={(e) => setDnsHostname(e.target.value)} placeholder="example.com" />
                   </div>
                   <div className="flex flex-col gap-1">
-                    <label className="text-xs text-gray-400">IP Address</label>
+                    <label className="text-xs text-gray-400">{t('network.dns.ipAddress')}</label>
                     <Input value={dnsIp} onChange={(e) => setDnsIp(e.target.value)} placeholder="1.2.3.4" />
                   </div>
                   <div className="flex items-end col-span-2 md:col-span-1">
                     <Button variant="primary" onClick={resolveHostname} disabled={!dnsHostname} className="w-full md:w-auto">
-                      Resolve Hostname
+                      {t('network.dns.resolveHostname')}
                     </Button>
                   </div>
                   <div className="flex items-end col-span-2 md:col-span-1">
                     <Button variant="outline" onClick={lookupIp} disabled={!dnsIp} className="w-full md:w-auto">
-                      Lookup IP
+                      {t('network.dns.lookupIp')}
                     </Button>
                   </div>
                 </div>
                 {dnsResult && (
                   <div className="mt-4 p-4 glass rounded-xl border border-white/10">
                     <div className="flex items-center gap-2 text-xs mb-2">
-                      <span className="text-shield-blue-400 font-mono">{dnsResult.source}</span>
+                      <span className="text-shield-blue-400 font-mono">{dnsResult.source === 'Live connection data' ? t('network.dns.liveSource') : t('network.dns.simulatedSource')}</span>
                       <span className="text-gray-500">{dnsResult.resolvedAt.toLocaleTimeString()}</span>
                     </div>
                     <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <div className="text-xs text-gray-400">Hostname</div>
-                        <div className="font-mono text-sm text-white truncate">{dnsResult.hostname}</div>
-                      </div>
-                      <div>
-                        <div className="text-xs text-gray-400">IP Address</div>
-                        <div className="font-mono text-sm text-shield-green-400">{dnsResult.ip}</div>
-                      </div>
+                    <div>
+                      <div className="text-xs text-gray-400">{t('network.dns.hostnameIp')}</div>
+                      <div className="font-mono text-sm text-white truncate">{dnsResult.hostname}</div>
+                    </div>
+                    <div>
+                      <div className="text-xs text-gray-400">{t('network.dns.hostnameIp')}</div>
+                      <div className="font-mono text-sm text-shield-green-400">{dnsResult.ip}</div>
+                    </div>
                     </div>
                     <div className="mt-3 flex justify-end">
-                      <Button variant="ghost" size="icon" onClick={() => copyToClipboard(dnsResult.ip)} aria-label="Copy IP">
+                      <Button variant="ghost" size="icon" onClick={() => copyToClipboard(dnsResult.ip)} aria-label={t('network.dns.copyIp')}>
                         <Copy className="w-4 h-4" />
                       </Button>
                     </div>
@@ -1073,21 +1108,21 @@ export default function Network() {
               </Card>
             </div>
             <Card variant="glass" className="mt-6 lg:col-span-2">
-              <h3 className="text-lg font-semibold text-white mb-4">DNS Query Analysis</h3>
+              <h3 className="text-lg font-semibold text-white mb-4">{t('network.dns.analysis')}</h3>
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-                <StatRow label="Total DNS Queries" value={dnsStats.total} />
-                <StatRow label="Unique Hostnames" value={dnsStats.uniqueDomains} />
-                <StatRow label="Unique Processes" value={dnsStats.uniqueProcesses} />
-                <StatRow label="Top Domain" value={dnsQueryCounts[0]?.[0] || '—'} />
+                <StatRow label={t('network.dns.totalQueries')} value={dnsStats.total} />
+                <StatRow label={t('network.dns.uniqueHostnames')} value={dnsStats.uniqueDomains} />
+                <StatRow label={t('network.dns.uniqueProcesses')} value={dnsStats.uniqueProcesses} />
+                <StatRow label={t('network.dns.topDomain')} value={dnsQueryCounts[0]?.[0] || '—'} />
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-border-dark">
-                      <th className="text-left px-4 py-3 font-semibold text-gray-400">Hostname / IP</th>
-                      <th className="text-left px-4 py-3 font-semibold text-gray-400">Queries</th>
-                      <th className="text-left px-4 py-3 font-semibold text-gray-400">Processes</th>
-                      <th className="text-left px-4 py-3 font-semibold text-gray-400">Action</th>
+                      <th className="text-left px-4 py-3 font-semibold text-gray-400">{t('network.dns.hostnameIp')}</th>
+                      <th className="text-left px-4 py-3 font-semibold text-gray-400">{t('network.dns.queries')}</th>
+                      <th className="text-left px-4 py-3 font-semibold text-gray-400">{t('common.process')}</th>
+                      <th className="text-left px-4 py-3 font-semibold text-gray-400">{t('common.actions')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1106,7 +1141,7 @@ export default function Network() {
                             <td className="px-4 py-3 font-mono text-sm text-shield-blue-400">{count}</td>
                             <td className="px-4 py-3 text-sm text-gray-300 truncate max-w-[200px]">{procs.slice(0, 3).join(', ')}{procs.length > 3 ? '...' : ''}</td>
                             <td className="px-4 py-3">
-                              <Button variant="ghost" size="icon" onClick={() => copyToClipboard(address)} aria-label="Copy">
+                              <Button variant="ghost" size="icon" onClick={() => copyToClipboard(address)} aria-label={t('common.copy')}>
                                 <Copy className="w-4 h-4" />
                               </Button>
                             </td>
@@ -1117,8 +1152,8 @@ export default function Network() {
                       <tr>
                         <td colSpan={4} className="px-4 py-12 text-center text-gray-500">
                           <GlobeIcon className="w-12 h-12 mx-auto mb-4 opacity-20" />
-                          <p>No DNS queries captured</p>
-                          <p className="text-xs mt-1">DNS queries appear on port 53 connections</p>
+                          <p>{t('network.charts.dns.empty')}</p>
+                          <p className="text-xs mt-1">{t('network.dns.emptyHint')}</p>
                         </td>
                       </tr>
                     )}
@@ -1189,8 +1224,10 @@ interface ProcessDetailModalProps {
 }
 
 const ProcessDetailModal = ({ connection, onClose, onBlock, onAllow, onQuarantine, firewallRules, dnsResolutions, connections }: ProcessDetailModalProps) => {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [activeTab, setActiveTab] = useState<'info' | 'activity' | 'dns' | 'firewall'>('info')
+  const language = i18n.language
+  const dateLocale = dateLocaleFor(language)
 
   const duration = connection.lastActivity.getTime() - connection.startTime.getTime()
   const upRate = duration > 0 ? connection.bytesSent / (duration / 1000) : 0
@@ -1222,40 +1259,40 @@ const ProcessDetailModal = ({ connection, onClose, onBlock, onAllow, onQuarantin
             <Card variant="glass">
               <h4 className="text-sm font-medium text-gray-400 mb-4">{t('network.processModal.basicInfo.title')}</h4>
               <div className="space-y-4">
-                <DetailRow label="Process Name" value={connection.processName} copyable />
-                <DetailRow label="Process Path" value={connection.processPath} copyable />
-                <DetailRow label="PID" value={connection.pid} copyable />
-                <DetailRow label="Protocol" value={connection.protocol} />
-                <DetailRow label="State" value={<StatusBadge status={connection.state === 'ESTABLISHED' ? 'online' : connection.state === 'CLOSED' ? 'offline' : 'connecting'} label={connection.state} />} />
-                <DetailRow label="Direction" value={<Badge variant={connection.direction === 'inbound' ? 'success' : 'info'} size="sm">{connection.direction === 'inbound' ? 'Inbound' : 'Outbound'}</Badge>} />
-                <DetailRow label="Threat Level" value={<Badge variant={connection.threatLevel === 'safe' ? 'success' : connection.threatLevel === 'suspicious' ? 'warning' : connection.threatLevel === 'malicious' ? 'danger' : 'neutral'} size="sm">{connection.threatLevel}</Badge>} />
-                <DetailRow label="Country" value={connection.country || 'Unknown'} />
-                <DetailRow label="City" value={connection.city || 'Unknown'} />
-                <DetailRow label="ISP" value={connection.isp || 'Unknown'} />
+                <DetailRow label={t('network.processModal.basicInfo.processName')} value={connection.processName} copyable />
+                <DetailRow label={t('network.processModal.basicInfo.processPath')} value={connection.processPath} copyable />
+                <DetailRow label={t('network.processModal.basicInfo.pid')} value={connection.pid} copyable />
+                <DetailRow label={t('network.processModal.basicInfo.protocol')} value={connection.protocol} />
+                <DetailRow label={t('network.processModal.basicInfo.state')} value={<StatusBadge status={connection.state === 'ESTABLISHED' ? 'online' : connection.state === 'CLOSED' ? 'offline' : 'connecting'} label={t('network.states.' + connection.state, { defaultValue: connection.state })} />} />
+                <DetailRow label={t('network.processModal.basicInfo.direction')} value={<Badge variant={connection.direction === 'inbound' ? 'success' : 'info'} size="sm">{t('network.connectionTable.direction.' + connection.direction)}</Badge>} />
+                <DetailRow label={t('network.processModal.basicInfo.threatLevel')} value={<Badge variant={connection.threatLevel === 'safe' ? 'success' : connection.threatLevel === 'suspicious' ? 'warning' : connection.threatLevel === 'malicious' ? 'danger' : 'neutral'} size="sm">{t('network.connectionTable.threatLevel.' + connection.threatLevel)}</Badge>} />
+                <DetailRow label={t('network.processModal.basicInfo.country')} value={connection.country ? countryLabel(connection.country, i18n.language) : t('common.unknown')} />
+                <DetailRow label={t('network.processModal.basicInfo.city')} value={connection.city || t('common.unknown')} />
+                <DetailRow label={t('network.processModal.basicInfo.isp')} value={connection.isp || t('common.unknown')} />
               </div>
             </Card>
             <Card variant="glass">
               <h4 className="text-sm font-medium text-gray-400 mb-4">{t('network.processModal.endpoints.title')}</h4>
               <div className="space-y-4">
-                <DetailRow label="Local Address" value={`${connection.localAddress}:${connection.localPort}`} copyable />
-                <DetailRow label="Remote Address" value={`${connection.remoteAddress}:${connection.remotePort}`} copyable />
-                <DetailRow label="Service" value={getPortService(connection.remotePort)} />
-                <DetailRow label="Remote Port Status" value={isSuspiciousPort(connection.remotePort) ? <Badge variant="danger" size="sm">Suspicious Port</Badge> : <Badge variant="success" size="sm">Known Service</Badge>} />
-                <DetailRow label="Bytes Sent" value={formatBytes(connection.bytesSent)} />
-                <DetailRow label="Bytes Received" value={formatBytes(connection.bytesReceived)} />
-                <DetailRow label="Packets Sent" value={connection.packetsSent.toLocaleString()} />
-                <DetailRow label="Packets Received" value={connection.packetsReceived.toLocaleString()} />
-                <DetailRow label="Upload Rate" value={formatSpeed(upRate)} />
-                <DetailRow label="Download Rate" value={formatSpeed(downRate)} />
+                <DetailRow label={t('network.processModal.endpoints.localAddress')} value={`${connection.localAddress}:${connection.localPort}`} copyable />
+                <DetailRow label={t('network.processModal.endpoints.remoteAddress')} value={`${connection.remoteAddress}:${connection.remotePort}`} copyable />
+                <DetailRow label={t('network.processModal.endpoints.service')} value={getPortService(connection.remotePort, language, t)} />
+                <DetailRow label={t('network.processModal.endpoints.remotePortStatus')} value={isSuspiciousPort(connection.remotePort) ? <Badge variant="danger" size="sm">{t('network.processModal.endpoints.suspiciousPort')}</Badge> : <Badge variant="success" size="sm">{t('network.processModal.endpoints.knownService')}</Badge>} />
+                <DetailRow label={t('network.processModal.endpoints.bytesSent')} value={formatBytes(connection.bytesSent)} />
+                <DetailRow label={t('network.processModal.endpoints.bytesReceived')} value={formatBytes(connection.bytesReceived)} />
+                <DetailRow label={t('network.processModal.endpoints.packetsSent')} value={connection.packetsSent.toLocaleString()} />
+                <DetailRow label={t('network.processModal.endpoints.packetsReceived')} value={connection.packetsReceived.toLocaleString()} />
+                <DetailRow label={t('network.processModal.endpoints.uploadRate')} value={formatSpeed(upRate)} />
+                <DetailRow label={t('network.processModal.endpoints.downloadRate')} value={formatSpeed(downRate)} />
               </div>
             </Card>
             <Card variant="glass" className="md:col-span-2">
-              <h4 className="text-sm font-medium text-gray-400 mb-4">Timestamps</h4>
+              <h4 className="text-sm font-medium text-gray-400 mb-4">{t('network.processModal.timestamps.title')}</h4>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <DetailRow label="Connection Started" value={format(connection.startTime, 'PPpp')} />
-                <DetailRow label="Last Activity" value={formatDistanceToNow(connection.lastActivity, { addSuffix: true })} />
-                <DetailRow label="Duration" value={formatDistanceToNow(connection.startTime, { addSuffix: true })} />
-                <DetailRow label="Tags" value={(connection.tags ?? []).length > 0 ? (connection.tags ?? []).map(t => <Badge key={t} variant="info" size="sm">{t}</Badge>) : 'None'} />
+                <DetailRow label={t('network.processModal.timestamps.connectionStarted')} value={format(connection.startTime, 'PPpp', { locale: dateLocale })} />
+                <DetailRow label={t('network.processModal.timestamps.lastActivity')} value={formatDistanceToNow(connection.lastActivity, { addSuffix: true, locale: dateLocale })} />
+                <DetailRow label={t('network.processModal.timestamps.duration')} value={formatDistanceToNow(connection.startTime, { addSuffix: true, locale: dateLocale })} />
+                <DetailRow label={t('network.processModal.timestamps.tags')} value={(connection.tags ?? []).length > 0 ? (connection.tags ?? []).map(tag => <Badge key={tag} variant="info" size="sm">{tag}</Badge>) : t('network.processModal.timestamps.none')} />
               </div>
             </Card>
             <Card variant="glass" className="md:col-span-2">
@@ -1279,13 +1316,13 @@ const ProcessDetailModal = ({ connection, onClose, onBlock, onAllow, onQuarantin
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-border-dark">
-                      <th className="text-left px-4 py-3 font-semibold text-gray-400">Protocol</th>
-                      <th className="text-left px-4 py-3 font-semibold text-gray-400">Local</th>
-                      <th className="text-left px-4 py-3 font-semibold text-gray-400">Remote</th>
-                      <th className="text-left px-4 py-3 font-semibold text-gray-400">State</th>
-                      <th className="text-left px-4 py-3 font-semibold text-gray-400">Direction</th>
-                      <th className="text-left px-4 py-3 font-semibold text-gray-400">Traffic</th>
-                      <th className="text-left px-4 py-3 font-semibold text-gray-400">Duration</th>
+                      <th className="text-left px-4 py-3 font-semibold text-gray-400">{t('network.processModal.activityTable.protocol')}</th>
+                      <th className="text-left px-4 py-3 font-semibold text-gray-400">{t('network.processModal.activityTable.local')}</th>
+                      <th className="text-left px-4 py-3 font-semibold text-gray-400">{t('network.processModal.activityTable.remote')}</th>
+                      <th className="text-left px-4 py-3 font-semibold text-gray-400">{t('network.processModal.activityTable.state')}</th>
+                      <th className="text-left px-4 py-3 font-semibold text-gray-400">{t('network.processModal.activityTable.direction')}</th>
+                      <th className="text-left px-4 py-3 font-semibold text-gray-400">{t('network.processModal.activityTable.traffic')}</th>
+                      <th className="text-left px-4 py-3 font-semibold text-gray-400">{t('network.processModal.activityTable.duration')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1300,13 +1337,13 @@ const ProcessDetailModal = ({ connection, onClose, onBlock, onAllow, onQuarantin
                         <td className="px-4 py-3"><Badge variant="neutral" size="sm">{conn.protocol}</Badge></td>
                         <td className="px-4 py-3 font-mono text-xs text-gray-300">{conn.localAddress}:{conn.localPort}</td>
                         <td className="px-4 py-3 font-mono text-xs text-gray-300">{conn.remoteAddress}:{conn.remotePort}</td>
-                        <td className="px-4 py-3"><StatusBadge status={conn.state === 'ESTABLISHED' ? 'online' : conn.state === 'CLOSED' ? 'offline' : 'connecting'} label={conn.state} /></td>
-                        <td className="px-4 py-3"><Badge variant={conn.direction === 'inbound' ? 'success' : 'info'} size="sm">{conn.direction}</Badge></td>
+                        <td className="px-4 py-3"><StatusBadge status={conn.state === 'ESTABLISHED' ? 'online' : conn.state === 'CLOSED' ? 'offline' : 'connecting'} label={t('network.states.' + conn.state, { defaultValue: conn.state })} /></td>
+                        <td className="px-4 py-3"><Badge variant={conn.direction === 'inbound' ? 'success' : 'info'} size="sm">{t('network.connectionTable.direction.' + conn.direction)}</Badge></td>
                         <td className="px-4 py-3 text-xs">
                           <div className="text-shield-green-400">↑ {formatBytes(conn.bytesSent)}</div>
                           <div className="text-shield-blue-400">↓ {formatBytes(conn.bytesReceived)}</div>
                         </td>
-                        <td className="px-4 py-3 font-mono text-xs text-gray-400">{formatDistanceToNow(conn.startTime, { addSuffix: true })}</td>
+                        <td className="px-4 py-3 font-mono text-xs text-gray-400">{formatDistanceToNow(conn.startTime, { addSuffix: true, locale: dateLocale })}</td>
                       </motion.tr>
                     ))}
                   </tbody>
@@ -1339,12 +1376,12 @@ const ProcessDetailModal = ({ connection, onClose, onBlock, onAllow, onQuarantin
                       </div>
                       <div>
                         <div className="font-mono text-sm text-white truncate max-w-[300px]">{domain}</div>
-                        <div className="text-xs text-gray-400">{count} queries</div>
+                        <div className="text-xs text-gray-400">{t('network.charts.dns.queryCount', { count })}</div>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
                       <Badge variant="info" size="sm">{count}</Badge>
-                      <Button variant="ghost" size="icon" onClick={() => copyToClipboard(domain)} aria-label="Copy domain">
+                      <Button variant="ghost" size="icon" onClick={() => copyToClipboard(domain)} aria-label={t('network.processModal.dnsResolutions.copyDomain')}>
                         <Copy className="w-4 h-4" />
                       </Button>
                     </div>
@@ -1381,14 +1418,14 @@ const ProcessDetailModal = ({ connection, onClose, onBlock, onAllow, onQuarantin
                         <div className="font-medium text-white">{rule.name}</div>
                         <div className="text-xs text-gray-400 flex items-center gap-2">
                           <Badge variant="neutral" size="sm">{rule.protocol}</Badge>
-                          <Badge variant={rule.direction === 'inbound' ? 'success' : rule.direction === 'outbound' ? 'info' : 'warning'} size="sm">{rule.direction}</Badge>
-                          <Badge variant={rule.action === 'block' ? 'danger' : rule.action === 'allow' ? 'success' : 'warning'} size="sm">{rule.action}</Badge>
+                          <Badge variant={rule.direction === 'inbound' ? 'success' : rule.direction === 'outbound' ? 'info' : 'warning'} size="sm">{t('network.connectionTable.direction.' + rule.direction)}</Badge>
+                          <Badge variant={rule.action === 'block' ? 'danger' : rule.action === 'allow' ? 'success' : 'warning'} size="sm">{t('firewall.filters.actionOptions.' + rule.action)}</Badge>
                         </div>
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className="text-xs text-gray-400">Hits: {rule.hitCount}</div>
-                      <div className="text-xs text-gray-500">{formatDistanceToNow(rule.createdAt, { addSuffix: true })}</div>
+                      <div className="text-xs text-gray-400">{t('network.processModal.firewallRules.hits', { count: rule.hitCount })}</div>
+                      <div className="text-xs text-gray-500">{formatDistanceToNow(rule.createdAt, { addSuffix: true, locale: dateLocale })}</div>
                     </div>
                   </motion.div>
                 ))}
@@ -1396,8 +1433,8 @@ const ProcessDetailModal = ({ connection, onClose, onBlock, onAllow, onQuarantin
             ) : (
               <div className="text-center py-12 text-gray-500">
                 <Shield className="w-12 h-12 mx-auto mb-4 opacity-20" />
-                <p>No firewall rules for this process</p>
-                <Button variant="primary" className="mt-4" leftIcon={<Plus className="w-4 h-4" />} onClick={() => onBlock(connection)}>Create Block Rule</Button>
+                <p>{t('network.processModal.firewallRules.empty')}</p>
+                <Button variant="primary" className="mt-4" leftIcon={<Plus className="w-4 h-4" />} onClick={() => onBlock(connection)}>{t('network.processModal.firewallRules.createBlockRule')}</Button>
               </div>
             )}
           </Card>
@@ -1419,8 +1456,10 @@ interface ProcessDetailDrawerProps {
 }
 
 function ProcessDetailDrawer({ connection, onClose, onBlock, onAllow, onQuarantine, firewallRules, dnsResolutions, connections }: ProcessDetailDrawerProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [activeTab, setActiveTab] = useState<'info' | 'activity' | 'dns' | 'firewall'>('info')
+  const language = i18n.language
+  const dateLocale = dateLocaleFor(language)
 
   const duration = connection.lastActivity.getTime() - connection.startTime.getTime()
   const upRate = duration > 0 ? connection.bytesSent / (duration / 1000) : 0
@@ -1451,40 +1490,40 @@ function ProcessDetailDrawer({ connection, onClose, onBlock, onAllow, onQuaranti
             <Card variant="glass">
               <h4 className="text-sm font-medium text-gray-400 mb-4">{t('network.processModal.basicInfo.title')}</h4>
               <div className="space-y-3">
-                <DetailRow label="Process Name" value={connection.processName} copyable />
-                <DetailRow label="Process Path" value={connection.processPath} copyable />
-                <DetailRow label="PID" value={connection.pid} copyable />
-                <DetailRow label="Protocol" value={connection.protocol} />
-                <DetailRow label="State" value={<StatusBadge status={connection.state === 'ESTABLISHED' ? 'online' : connection.state === 'CLOSED' ? 'offline' : 'connecting'} label={connection.state} />} />
-                <DetailRow label="Direction" value={<Badge variant={connection.direction === 'inbound' ? 'success' : 'info'} size="sm">{connection.direction === 'inbound' ? 'Inbound' : 'Outbound'}</Badge>} />
-                <DetailRow label="Threat Level" value={<Badge variant={connection.threatLevel === 'safe' ? 'success' : connection.threatLevel === 'suspicious' ? 'warning' : connection.threatLevel === 'malicious' ? 'danger' : 'neutral'} size="sm">{connection.threatLevel}</Badge>} />
-                <DetailRow label="Country" value={connection.country || 'Unknown'} />
-                <DetailRow label="City" value={connection.city || 'Unknown'} />
-                <DetailRow label="ISP" value={connection.isp || 'Unknown'} />
+                <DetailRow label={t('network.processModal.basicInfo.processName')} value={connection.processName} copyable />
+                <DetailRow label={t('network.processModal.basicInfo.processPath')} value={connection.processPath} copyable />
+                <DetailRow label={t('network.processModal.basicInfo.pid')} value={connection.pid} copyable />
+                <DetailRow label={t('network.processModal.basicInfo.protocol')} value={connection.protocol} />
+                <DetailRow label={t('network.processModal.basicInfo.state')} value={<StatusBadge status={connection.state === 'ESTABLISHED' ? 'online' : connection.state === 'CLOSED' ? 'offline' : 'connecting'} label={t('network.states.' + connection.state, { defaultValue: connection.state })} />} />
+                <DetailRow label={t('network.processModal.basicInfo.direction')} value={<Badge variant={connection.direction === 'inbound' ? 'success' : 'info'} size="sm">{t('network.connectionTable.direction.' + connection.direction)}</Badge>} />
+                <DetailRow label={t('network.processModal.basicInfo.threatLevel')} value={<Badge variant={connection.threatLevel === 'safe' ? 'success' : connection.threatLevel === 'suspicious' ? 'warning' : connection.threatLevel === 'malicious' ? 'danger' : 'neutral'} size="sm">{t('network.connectionTable.threatLevel.' + connection.threatLevel)}</Badge>} />
+                <DetailRow label={t('network.processModal.basicInfo.country')} value={connection.country ? countryLabel(connection.country, i18n.language) : t('common.unknown')} />
+                <DetailRow label={t('network.processModal.basicInfo.city')} value={connection.city || t('common.unknown')} />
+                <DetailRow label={t('network.processModal.basicInfo.isp')} value={connection.isp || t('common.unknown')} />
               </div>
             </Card>
             <Card variant="glass">
               <h4 className="text-sm font-medium text-gray-400 mb-4">{t('network.processModal.endpoints.title')}</h4>
               <div className="space-y-3">
-                <DetailRow label="Local Address" value={`${connection.localAddress}:${connection.localPort}`} copyable />
-                <DetailRow label="Remote Address" value={`${connection.remoteAddress}:${connection.remotePort}`} copyable />
-                <DetailRow label="Service" value={getPortService(connection.remotePort)} />
-                <DetailRow label="Remote Port Status" value={isSuspiciousPort(connection.remotePort) ? <Badge variant="danger" size="sm">Suspicious Port</Badge> : <Badge variant="success" size="sm">Known Service</Badge>} />
-                <DetailRow label="Bytes Sent" value={formatBytes(connection.bytesSent)} />
-                <DetailRow label="Bytes Received" value={formatBytes(connection.bytesReceived)} />
-                <DetailRow label="Packets Sent" value={connection.packetsSent.toLocaleString()} />
-                <DetailRow label="Packets Received" value={connection.packetsReceived.toLocaleString()} />
-                <DetailRow label="Upload Rate" value={formatSpeed(upRate)} />
-                <DetailRow label="Download Rate" value={formatSpeed(downRate)} />
+                <DetailRow label={t('network.processModal.endpoints.localAddress')} value={`${connection.localAddress}:${connection.localPort}`} copyable />
+                <DetailRow label={t('network.processModal.endpoints.remoteAddress')} value={`${connection.remoteAddress}:${connection.remotePort}`} copyable />
+                <DetailRow label={t('network.processModal.endpoints.service')} value={getPortService(connection.remotePort, language, t)} />
+                <DetailRow label={t('network.processModal.endpoints.remotePortStatus')} value={isSuspiciousPort(connection.remotePort) ? <Badge variant="danger" size="sm">{t('network.processModal.endpoints.suspiciousPort')}</Badge> : <Badge variant="success" size="sm">{t('network.processModal.endpoints.knownService')}</Badge>} />
+                <DetailRow label={t('network.processModal.endpoints.bytesSent')} value={formatBytes(connection.bytesSent)} />
+                <DetailRow label={t('network.processModal.endpoints.bytesReceived')} value={formatBytes(connection.bytesReceived)} />
+                <DetailRow label={t('network.processModal.endpoints.packetsSent')} value={connection.packetsSent.toLocaleString()} />
+                <DetailRow label={t('network.processModal.endpoints.packetsReceived')} value={connection.packetsReceived.toLocaleString()} />
+                <DetailRow label={t('network.processModal.endpoints.uploadRate')} value={formatSpeed(upRate)} />
+                <DetailRow label={t('network.processModal.endpoints.downloadRate')} value={formatSpeed(downRate)} />
               </div>
             </Card>
             <Card variant="glass">
-              <h4 className="text-sm font-medium text-gray-400 mb-4">Timestamps & Tags</h4>
+              <h4 className="text-sm font-medium text-gray-400 mb-4">{t('network.processModal.timestamps.titleTags')}</h4>
               <div className="space-y-3">
-                <DetailRow label="Connection Started" value={format(connection.startTime, 'PPpp')} />
-                <DetailRow label="Last Activity" value={formatDistanceToNow(connection.lastActivity, { addSuffix: true })} />
-                <DetailRow label="Duration" value={formatDistanceToNow(connection.startTime, { addSuffix: true })} />
-                <DetailRow label="Tags" value={(connection.tags ?? []).length > 0 ? (connection.tags ?? []).map(t => <Badge key={t} variant="info" size="sm">{t}</Badge>) : 'None'} />
+                <DetailRow label={t('network.processModal.timestamps.connectionStarted')} value={format(connection.startTime, 'PPpp', { locale: dateLocale })} />
+                <DetailRow label={t('network.processModal.timestamps.lastActivity')} value={formatDistanceToNow(connection.lastActivity, { addSuffix: true, locale: dateLocale })} />
+                <DetailRow label={t('network.processModal.timestamps.duration')} value={formatDistanceToNow(connection.startTime, { addSuffix: true, locale: dateLocale })} />
+                <DetailRow label={t('network.processModal.timestamps.tags')} value={(connection.tags ?? []).length > 0 ? (connection.tags ?? []).map(tag => <Badge key={tag} variant="info" size="sm">{tag}</Badge>) : t('network.processModal.timestamps.none')} />
               </div>
             </Card>
             <Card variant="glass">
@@ -1503,7 +1542,7 @@ function ProcessDetailDrawer({ connection, onClose, onBlock, onAllow, onQuaranti
         {activeTab === 'activity' && (
           <div className="space-y-6">
             <Card variant="glass">
-              <h4 className="text-sm font-medium text-gray-400 mb-4">All Connections for This Process ({connections.length})</h4>
+              <h4 className="text-sm font-medium text-gray-400 mb-4">{t('network.processModal.activityTable.allForProcess', { count: connections.length })}</h4>
               <div className="space-y-2 max-h-[300px] overflow-y-auto">
                 {connections.map((conn, index) => (
                   <ConnectionCard
@@ -1521,7 +1560,7 @@ function ProcessDetailDrawer({ connection, onClose, onBlock, onAllow, onQuaranti
 
         {activeTab === 'dns' && (
           <Card variant="glass">
-            <h4 className="text-sm font-medium text-gray-400 mb-4">DNS Resolutions</h4>
+            <h4 className="text-sm font-medium text-gray-400 mb-4">{t('network.processModal.dnsResolutions.title')}</h4>
             {Object.keys(dnsResolutions).length > 0 ? (
               <div className="space-y-2 max-h-[400px] overflow-y-auto">
                 {Object.entries(dnsResolutions).map(([domain, count], index) => (
@@ -1538,10 +1577,10 @@ function ProcessDetailDrawer({ connection, onClose, onBlock, onAllow, onQuaranti
                       </div>
                       <div className="min-w-0">
                         <div className="font-mono text-sm text-white truncate">{domain}</div>
-                        <div className="text-xs text-gray-400">{count} queries</div>
+                        <div className="text-xs text-gray-400">{t('network.charts.dns.queryCount', { count })}</div>
                       </div>
                     </div>
-                    <Button variant="ghost" size="icon" onClick={() => copyToClipboard(domain)} aria-label="Copy domain">
+                    <Button variant="ghost" size="icon" onClick={() => copyToClipboard(domain)} aria-label={t('network.processModal.dnsResolutions.copyDomain')}>
                       <Copy className="w-4 h-4" />
                     </Button>
                   </motion.div>
@@ -1550,7 +1589,7 @@ function ProcessDetailDrawer({ connection, onClose, onBlock, onAllow, onQuaranti
             ) : (
               <div className="text-center py-8 text-gray-500">
                 <GlobeIcon className="w-10 h-10 mx-auto mb-3 opacity-20" />
-                <p>No DNS queries captured</p>
+                <p>{t('network.processModal.dnsResolutions.empty')}</p>
               </div>
             )}
           </Card>
@@ -1558,7 +1597,7 @@ function ProcessDetailDrawer({ connection, onClose, onBlock, onAllow, onQuaranti
 
         {activeTab === 'firewall' && (
           <Card variant="glass">
-            <h4 className="text-sm font-medium text-gray-400 mb-4">Firewall Rules ({firewallRules.length})</h4>
+            <h4 className="text-sm font-medium text-gray-400 mb-4">{t('network.processModal.firewallRules.titleWithCount', { count: firewallRules.length })}</h4>
             {firewallRules.length > 0 ? (
               <div className="space-y-2 max-h-[400px] overflow-y-auto">
                 {firewallRules.map((rule, index) => (
@@ -1578,14 +1617,14 @@ function ProcessDetailDrawer({ connection, onClose, onBlock, onAllow, onQuaranti
                           <div className="font-medium text-white truncate">{rule.name}</div>
                           <div className="text-xs text-gray-400 flex items-center gap-1">
                             <Badge variant="neutral" size="sm">{rule.protocol}</Badge>
-                            <Badge variant={rule.direction === 'inbound' ? 'success' : rule.direction === 'outbound' ? 'info' : 'warning'} size="sm">{rule.direction}</Badge>
-                            <Badge variant={rule.action === 'block' ? 'danger' : rule.action === 'allow' ? 'success' : 'warning'} size="sm">{rule.action}</Badge>
+                            <Badge variant={rule.direction === 'inbound' ? 'success' : rule.direction === 'outbound' ? 'info' : 'warning'} size="sm">{t('network.connectionTable.direction.' + rule.direction)}</Badge>
+                            <Badge variant={rule.action === 'block' ? 'danger' : rule.action === 'allow' ? 'success' : 'warning'} size="sm">{t('firewall.filters.actionOptions.' + rule.action)}</Badge>
                           </div>
                         </div>
                       </div>
                       <div className="text-right text-xs text-gray-400">
-                        <div>Hits: {rule.hitCount}</div>
-                        <div>{formatDistanceToNow(rule.createdAt, { addSuffix: true })}</div>
+                        <div>{t('network.processModal.firewallRules.hits', { count: rule.hitCount })}</div>
+                        <div>{formatDistanceToNow(rule.createdAt, { addSuffix: true, locale: dateLocale })}</div>
                       </div>
                     </div>
                   </motion.div>
@@ -1594,8 +1633,8 @@ function ProcessDetailDrawer({ connection, onClose, onBlock, onAllow, onQuaranti
             ) : (
               <div className="text-center py-8 text-gray-500">
                 <Shield className="w-10 h-10 mx-auto mb-3 opacity-20" />
-                <p>No firewall rules for this process</p>
-                <Button variant="primary" className="mt-3" leftIcon={<Plus className="w-4 h-4" />} onClick={() => onBlock(connection)}>Create Block Rule</Button>
+                <p>{t('network.processModal.firewallRules.empty')}</p>
+                <Button variant="primary" className="mt-3" leftIcon={<Plus className="w-4 h-4" />} onClick={() => onBlock(connection)}>{t('network.processModal.firewallRules.createBlockRule')}</Button>
               </div>
             )}
           </Card>
@@ -1606,13 +1645,14 @@ function ProcessDetailDrawer({ connection, onClose, onBlock, onAllow, onQuaranti
 }
 
 function DetailRow({ label, value, copyable = false }: { label: string; value: React.ReactNode; copyable?: boolean }) {
+  const { t } = useTranslation()
   return (
     <div className="flex items-center justify-between py-2 border-b border-border-dark/50 last:border-0">
       <span className="text-sm text-gray-400">{label}</span>
       <div className="flex items-center gap-2">
         <span className="font-mono text-sm text-white truncate max-w-[300px]">{value}</span>
         {copyable && (
-          <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => copyToClipboard(String(value))} aria-label="Copy">
+          <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => copyToClipboard(String(value))} aria-label={t('common.copy')}>
             <Copy className="w-3 h-3" />
           </Button>
         )}
@@ -1631,17 +1671,18 @@ interface ExportModalProps {
 }
 
 function ExportModal({ isOpen, onClose, onExport, format, setFormat, recordCount }: ExportModalProps) {
+  const { t } = useTranslation()
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Export Connections"
-      description={`Export ${recordCount} filtered connections`}
+      title={t('network.exportModal.title')}
+      description={t('network.exportModal.description', { count: recordCount })}
       size="sm"
     >
       <div className="space-y-4">
         <div>
-          <label className="label">Format</label>
+          <label className="label">{t('network.exportModal.formatLabel')}</label>
           <div className="grid grid-cols-2 gap-3">
             <button
               onClick={() => setFormat('csv')}
@@ -1649,7 +1690,7 @@ function ExportModal({ isOpen, onClose, onExport, format, setFormat, recordCount
             >
               <FileText className="w-8 h-8 mx-auto mb-2 text-gray-400" />
               <div className="font-medium text-white">CSV</div>
-              <div className="text-xs text-gray-500">Spreadsheet compatible</div>
+              <div className="text-xs text-gray-500">{t('network.exportModal.csvDescription')}</div>
             </button>
             <button
               onClick={() => setFormat('json')}
@@ -1657,13 +1698,13 @@ function ExportModal({ isOpen, onClose, onExport, format, setFormat, recordCount
             >
               <Save className="w-8 h-8 mx-auto mb-2 text-gray-400" />
               <div className="font-medium text-white">JSON</div>
-              <div className="text-xs text-gray-500">Structured data</div>
+              <div className="text-xs text-gray-500">{t('network.exportModal.jsonDescription')}</div>
             </button>
           </div>
         </div>
         <div className="flex justify-end gap-3 pt-4 border-t border-border-dark/50">
-          <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button variant="primary" onClick={onExport} leftIcon={<Save className="w-4 h-4" />}>Export</Button>
+          <Button variant="secondary" onClick={onClose}>{t('common.cancel')}</Button>
+          <Button variant="primary" onClick={onExport} leftIcon={<Save className="w-4 h-4" />}>{t('network.exportModal.export')}</Button>
         </div>
       </div>
     </Modal>
@@ -1676,21 +1717,22 @@ interface ShortcutsModalProps {
 }
 
 function ShortcutsModal({ isOpen, onClose }: ShortcutsModalProps) {
+  const { t } = useTranslation()
   const shortcuts = [
-    { keys: ['Ctrl', 'F'], description: 'Focus search' },
-    { keys: ['Ctrl', 'E'], description: 'Export data' },
-    { keys: ['Ctrl', 'K'], description: 'Show shortcuts' },
-    { keys: ['Escape'], description: 'Close modal/drawer' },
-    { keys: ['↑', '↓'], description: 'Navigate rows (with K)' },
-    { keys: ['Enter'], description: 'View details (with K)' },
-    { keys: ['R'], description: 'Refresh connections' },
+    { keys: ['Ctrl', 'F'], description: t('network.shortcutsModal.focusSearch') },
+    { keys: ['Ctrl', 'E'], description: t('network.shortcutsModal.exportData') },
+    { keys: ['Ctrl', 'K'], description: t('network.shortcutsModal.showShortcuts') },
+    { keys: ['Escape'], description: t('network.shortcutsModal.closeModalDrawer') },
+    { keys: ['↑', '↓'], description: t('network.shortcutsModal.navigateRows') },
+    { keys: ['Enter'], description: t('network.shortcutsModal.viewDetails') },
+    { keys: ['R'], description: t('network.shortcutsModal.refreshConnections') },
   ]
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Keyboard Shortcuts"
+      title={t('network.shortcutsModal.title')}
       size="md"
     >
       <div className="space-y-3">

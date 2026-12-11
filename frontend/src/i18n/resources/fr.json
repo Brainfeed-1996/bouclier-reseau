@@ -237,7 +237,8 @@
     "header": {
       "title": "Surveillance du réseau",
       "live": "{{count}} en direct",
-      "summary": "{{filtered}} filtrés • {{established}} établis • {{suspicious}} suspects"
+      "summary": "{{filtered}} filtrés • {{established}} établis • {{suspicious}} suspects",
+      "loading": "Chargement des connexions en direct…"
     },
     "search": {
       "placeholder": "Rechercher processus, IP, port...",
@@ -291,7 +292,7 @@
       "traffic": "↑ {{sent}} ↓ {{received}}"
     },
     "ports": {
-      "title": "Scanner de ports",
+      "title": "Analyse des ports",
       "detailTitle": "Analyse détaillée des ports",
       "headers": {
         "port": "Port",
@@ -317,10 +318,13 @@
       "unknownThreat": "Niveau de menace inconnu",
       "safeConnections": "Connexions sûres",
       "uniqueCountries": "Pays uniques",
-      "highRiskPorts": "Ports à haut risque"
+      "highRiskPorts": "Ports à haut risque",
+      "mapAriaLabel": "Carte du monde stylisée",
+      "countryTooltip": "{{country}} : {{count}} connexions ({{threat}})",
+      "countryCount": "{{count}} pays"
     },
     "dns": {
-      "title": "Cache DNS Resolver",
+      "title": "Cache du résolveur DNS",
       "analysis": "Analyse des requêtes DNS",
       "recentQueries": "Requêtes DNS récentes (Port 53)",
       "statistics": "Statistiques DNS",
@@ -330,8 +334,24 @@
       "processes": "Processus faisant des DNS",
       "empty": "Aucune requête DNS capturée pour ce processus",
       "hostnameResolved": "Nom d'hôte résolu",
-      "resolving": "Résolution en cours...",
-      "noHostname": "Aucun nom d'hôte"
+      "resolving": "Résolution en cours…",
+      "noHostname": "Aucun nom d'hôte",
+      "resolver": "Résolveur DNS",
+      "simulatedHint": "Aucune bibliothèque DNS externe — la résolution est simulée à partir des données de connexions en direct",
+      "hostname": "Nom d'hôte",
+      "ipAddress": "Adresse IP",
+      "resolveHostname": "Résoudre le nom d'hôte",
+      "lookupIp": "Rechercher l'IP",
+      "liveSource": "Données de connexions en direct",
+      "simulatedSource": "Simulé (aucune bibliothèque DNS)",
+      "unknownHost": "Hôte inconnu",
+      "copyIp": "Copier l'IP",
+      "uniqueHostnames": "Noms d'hôte uniques",
+      "uniqueProcesses": "Processus uniques",
+      "topDomain": "Domaine principal",
+      "hostnameIp": "Nom d'hôte / IP",
+      "queries": "Requêtes",
+      "emptyHint": "Les requêtes DNS apparaissent sur les connexions du port 53"
     },
     "emptyState": {
       "default": {
@@ -409,7 +429,9 @@
         "isp": "FAI"
       },
       "endpoints": {
-        "title": "Endpoints réseau",
+        "title": "Points de terminaison réseau",
+        "suspiciousPort": "Port suspect",
+        "knownService": "Service connu",
         "localAddress": "Adresse locale",
         "remoteAddress": "Adresse distante",
         "service": "Service",
@@ -422,6 +444,9 @@
         "downloadRate": "Taux de réception"
       },
       "timestamps": {
+        "title": "Horodatages",
+        "titleTags": "Horodatages et étiquettes",
+        "none": "Aucun",
         "connectionStarted": "Connexion démarrée",
         "lastActivity": "Dernière activité",
         "duration": "Durée",
@@ -436,6 +461,7 @@
         "title": "Actions"
       },
       "activityTable": {
+        "allForProcess": "Toutes les connexions de ce processus ({{count}})",
         "protocol": "Protocole",
         "local": "Local",
         "remote": "Distant",
@@ -446,19 +472,46 @@
         "title": "Activité"
       },
       "dnsResolutions": {
+        "copyDomain": "Copier le domaine",
         "title": "Résolutions DNS pour les IPs distantes",
         "empty": "Aucune requête DNS capturée pour ce processus"
       },
       "firewallRules": {
-        "title": "Règles pare-feu pour {{processName}}",
-        "empty": "Aucune règle pare-feu liée à cet élément en quarantaine"
+        "empty": "Aucune règle pare-feu pour ce processus",
+        "hits": "Occurrences : {{count}}",
+        "createBlockRule": "Créer une règle de blocage",
+        "titleWithCount": "Règles pare-feu ({{count}})",
+        "title": "Règles pare-feu pour {{processName}}"
+      },
+      "exportModal": {
+        "title": "Exporter les connexions",
+        "format": "Format : CSV/JSON",
+        "recordCount": "Nombre d'enregistrements : {{count}}",
+        "export": "Exporter"
+      },
+      "shortcutsModal": {
+        "title": "Raccourcis clavier",
+        "nextAlert": "Alerte suivante",
+        "previousAlert": "Alerte précédente",
+        "acknowledgeSelected": "Acquitter la sélection",
+        "dismissSelected": "Ignorer la sélection",
+        "expandCollapse": "Développer/réduire la sélection",
+        "focusSearch": "Accéder à la recherche",
+        "closeModal": "Fermer modal / effacer la sélection",
+        "acknowledgeAllVisible": "Acquitter tout visible",
+        "exportFiltered": "Exporter alertes filtrées",
+        "commandPalette": "Ouvrir la palette de commandes"
       }
     },
     "exportModal": {
-      "title": "Exporter les données",
+      "title": "Exporter les connexions",
       "format": "Format : CSV/JSON",
       "recordCount": "Nombre d'enregistrements : {{count}}",
-      "export": "Exporter"
+      "export": "Exporter",
+      "description": "Exporter {{count}} connexions filtrées",
+      "formatLabel": "Format",
+      "csvDescription": "Compatible avec les tableurs",
+      "jsonDescription": "Données structurées"
     },
     "shortcutsModal": {
       "title": "Raccourcis clavier",
@@ -467,11 +520,17 @@
       "acknowledgeSelected": "Acquitter la sélection",
       "dismissSelected": "Ignorer la sélection",
       "expandCollapse": "Développer/réduire la sélection",
-      "focusSearch": "Focus recherche",
+      "focusSearch": "Accéder à la recherche",
       "closeModal": "Fermer modal / effacer sélection",
       "acknowledgeAllVisible": "Acquitter tout visible",
       "exportFiltered": "Exporter alertes filtrées",
-      "commandPalette": "Ouvrir la palette de commandes"
+      "commandPalette": "Ouvrir la palette de commandes",
+      "exportData": "Exporter les données",
+      "showShortcuts": "Afficher les raccourcis",
+      "closeModalDrawer": "Fermer la fenître modale ou le panneau latéral",
+      "navigateRows": "Naviguer dans les lignes (avec K)",
+      "viewDetails": "Afficher les détails (avec K)",
+      "refreshConnections": "Actualiser les connexions"
     },
     "connectionTable": {
       "headers": {
@@ -526,7 +585,9 @@
         "packetsReceived": "Paquets reçus",
         "started": "Démarré",
         "lastActivity": "Dernière activité"
-      }
+      },
+      "expandDetails": "Développer les détails",
+      "collapseDetails": "Réduire les détails"
     },
     "charts": {
       "bandwidth": {
@@ -566,16 +627,38 @@
         "empty": "Aucune requête DNS capturée"
       },
       "ports": {
-        "title": "Scanner de ports",
-        "subtitle": "Ports de destination principaux",
+        "title": "Analyse des ports",
+        "subtitle": "Principaux ports de destination",
         "portConnections": "{{port}} connexions"
       },
       "dns": {
-        "title": "Cache DNS Resolver",
+        "title": "Cache du résolveur DNS",
         "subtitle": "Requêtes DNS récentes",
         "queryCount": "{{count}} requêtes",
         "empty": "Aucune requête DNS capturée"
       }
+    },
+    "ruleNaming": {
+      "blockName": "Bloquer {{process}} -> {{remote}}",
+      "blockDescription": "Bloqué automatiquement depuis la surveillance du réseau",
+      "allowName": "Autoriser {{process}} -> {{remote}}",
+      "allowDescription": "Autorisé automatiquement depuis la surveillance du réseau"
+    },
+    "quarantineAlert": {
+      "title": "Mise en quarantaine du processus demandée",
+      "message": "Mise en quarantaine demandée pour {{process}} (PID : {{pid}})",
+      "confirmAction": "Confirmer la mise en quarantaine"
+    },
+    "states": {
+      "ESTABLISHED": "Établi",
+      "LISTENING": "En écoute",
+      "CLOSED": "Fermé",
+      "CLOSE_WAIT": "Attente de fermeture",
+      "SYN_SENT": "SYN envoyé",
+      "SYN_RECV": "SYN reçu",
+      "TIME_WAIT": "Attente de relâche",
+      "UNKNOWN": "Inconnu",
+      "FIN_WAIT": "Attente de fin"
     }
   },
   "interfaces": {

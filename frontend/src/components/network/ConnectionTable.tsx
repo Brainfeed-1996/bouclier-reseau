@@ -9,6 +9,7 @@ import {
   MapPin, Server, Cpu, MoreHorizontal, Globe, Info, HelpCircle
 } from 'lucide-react'
 import { formatDistanceToNow, format } from 'date-fns'
+import { fr as frLocale, enUS as enLocale } from 'date-fns/locale'
 import { Table, Column } from '@/components/ui/Table'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -39,7 +40,7 @@ export function ConnectionTable({
   onViewDetails,
   loading = false,
 }: ConnectionTableProps) {
-  const { t: tNetwork } = useTranslation('network')
+  const { t: tNetwork, i18n } = useTranslation('network')
   const [search, setSearch] = useState('')
   const [protocolFilter, setProtocolFilter] = useState<string[]>([])
   const [stateFilter, setStateFilter] = useState<string[]>([])
@@ -155,7 +156,7 @@ export function ConnectionTable({
             row.state === 'CLOSED' ? 'offline' :
             row.state === 'LISTENING' ? 'online' : 'connecting'
           }
-          label={row.state}
+           label={tNetwork(`states.${row.state}`, { defaultValue: row.state })}
         />
       ),
       sortable: true,
@@ -231,7 +232,7 @@ export function ConnectionTable({
           }
           size="sm"
         >
-          {row.threatLevel.charAt(0).toUpperCase() + row.threatLevel.slice(1)}
+           {tNetwork(`connectionTable.threatLevel.${row.threatLevel}`, { defaultValue: row.threatLevel.charAt(0).toUpperCase() + row.threatLevel.slice(1) })}
         </Badge>
       ),
       sortable: true,
@@ -242,7 +243,7 @@ export function ConnectionTable({
       header: tNetwork('connectionTable.headers.duration'),
       accessor: (row) => (
         <span className="font-mono text-sm text-gray-300">
-          {formatDistanceToNow(row.startTime, { addSuffix: true })}
+           {formatDistanceToNow(row.startTime, { addSuffix: true, locale: i18n.language?.startsWith('fr') ? frLocale : enLocale })}
         </span>
       ),
       sortable: true,
@@ -310,7 +311,7 @@ export function ConnectionTable({
           <Tooltip title="Filtrer par état" description="Affiche uniquement les connexions dans l'état sélectionné (Établi, Fermé, En écoute, etc.)." position="top">
             <Select
               placeholder={tNetwork('connectionTable.filterPlaceholder.state')}
-              options={states.map(s => ({ value: s, label: s }))}
+               options={states.map(s => ({ value: s, label: tNetwork(`states.${s}`, { defaultValue: s }) }))}
               value={stateFilter[0] ?? ''}
               onChange={(e) => setStateFilter(e.target.value ? [e.target.value] : [])}
               className="w-40"

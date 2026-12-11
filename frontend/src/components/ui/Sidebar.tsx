@@ -42,10 +42,10 @@ interface NavItem {
 type NavCategory = 'surveillance' | 'securite' | 'isolation' | 'configuration'
 
 const categoryLabels: Record<NavCategory, string> = {
-  surveillance: 'sidebar.categories.surveillance',
-  securite: 'sidebar.categories.securite',
-  isolation: 'sidebar.categories.isolation',
-  configuration: 'sidebar.categories.configuration',
+  surveillance: 'components.sidebar.categories.surveillance',
+  securite: 'components.sidebar.categories.securite',
+  isolation: 'components.sidebar.categories.isolation',
+  configuration: 'components.sidebar.categories.configuration',
 }
 
 export function Sidebar({

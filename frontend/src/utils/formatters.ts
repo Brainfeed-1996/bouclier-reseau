@@ -2,6 +2,7 @@
  * Formatting helpers shared across the UI.
  */
 import { format, formatDistanceToNow, parseISO } from 'date-fns'
+import { fr as frLocale, enUS as enLocale } from 'date-fns/locale'
 import i18n from '@/i18n'
 
 const BYTE_UNITS = ['bytes', 'kb', 'mb', 'gb', 'tb', 'pb'] as const
@@ -39,14 +40,14 @@ export function formatDate(
 ): string {
   const date = toDate(value)
   if (!date || Number.isNaN(date.getTime())) return t('invalidDate')
-  return format(date, pattern)
+   return format(date, pattern, { locale: i18n.language?.startsWith('fr') ? frLocale : enLocale })
 }
 
 /** Format a Date as a relative "time ago" string. */
 export function formatRelativeTime(value: Date | string | number): string {
   const date = toDate(value)
   if (!date || Number.isNaN(date.getTime())) return t('invalidDate')
-  return formatDistanceToNow(date, { addSuffix: true })
+   return formatDistanceToNow(date, { addSuffix: true, locale: i18n.language?.startsWith('fr') ? frLocale : enLocale })
 }
 
 /**

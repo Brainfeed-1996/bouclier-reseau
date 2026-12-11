@@ -10,6 +10,7 @@ import { Select } from '@/components/ui/Input'
 import { Tabs } from '@/components/ui/Sidebar'
 import { Tooltip } from '@/components/ui/Tooltip'
 import { useNetworkData } from '@/hooks'
+import i18n from '@/i18n'
 import type { NetworkConnection } from '@/types'
 
 interface BandwidthChartProps {
@@ -22,6 +23,7 @@ export function BandwidthChart({ connections, timeRange = '5m', className }: Ban
   const { getBandwidthHistory } = useNetworkData()
   const { t } = useTranslation('network')
   const { t: tCommon } = useTranslation('common')
+  const { i18n } = useTranslation()
   const history = getBandwidthHistory(getTimeRangeMs(timeRange))
 
   const chartData = history.map((point, index) => ({
@@ -61,7 +63,7 @@ export function BandwidthChart({ connections, timeRange = '5m', className }: Ban
             onChange={(e) => window.location.reload()} // In real app, use state
             className="w-36"
           />
-          <Tooltip title="Historique bande passante" description="Affiche l'évolution du trafic montant (upload) et descendant (download) sur la plage de temps sélectionnée. Utilisez le sélecteur pour changer la plage." position="top">
+          <Tooltip title="Historique bande passante" description="Affiche l'évolution du trafic montant (envoi) et descendant (réception) sur la plage de temps sélectionnée. Utilisez le sélecteur pour changer la plage." position="top">
             <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
           </Tooltip>
         </div>
@@ -104,7 +106,7 @@ export function BandwidthChart({ connections, timeRange = '5m', className }: Ban
 
       <div className="mt-4 flex items-center justify-between text-xs text-gray-400">
         <span>{t('charts.bandwidth.average', { sent: formatSpeed(avgUpload), received: formatSpeed(avgDownload) })}</span>
-        <span>{t('charts.bandwidth.updated', { time: new Date().toLocaleTimeString() })}</span>
+        <span>{t('charts.bandwidth.updated', { time: new Date().toLocaleTimeString(i18n.language) })}</span>
       </div>
     </ChartContainer>
   )
@@ -347,6 +349,7 @@ interface PortScannerProps {
 export function PortScanner({ connections, className }: PortScannerProps) {
   const { t } = useTranslation('network')
   const { t: tCommon } = useTranslation('common')
+  const { i18n } = useTranslation()
   const portCounts = connections.reduce((acc, conn) => {
     const port = conn.remotePort
     acc[port] = (acc[port] || 0) + 1
@@ -362,7 +365,7 @@ export function PortScanner({ connections, className }: PortScannerProps) {
     22: 'SSH', 80: 'HTTP', 443: 'HTTPS', 53: 'DNS', 21: 'FTP',
     25: 'SMTP', 110: 'POP3', 143: 'IMAP', 993: 'IMAPS', 995: 'POP3S',
     3389: 'RDP', 5432: 'PostgreSQL', 3306: 'MySQL', 27017: 'MongoDB',
-    6379: 'Redis', 8080: 'HTTP Proxy', 8443: 'HTTPS Alt',
+    6379: 'Redis', 8080: (i18n?.language?.startsWith('fr') ? 'Proxy HTTP' : 'HTTP Proxy'), 8443: (i18n?.language?.startsWith('fr') ? 'HTTPS alternatif' : 'HTTPS Alt'),
   }
 
   return (
@@ -484,7 +487,7 @@ function formatBytes(bytes: number): string {
 }
 
 function formatTime(timestamp: number): string {
-  return new Date(timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  return new Date(timestamp).toLocaleTimeString(i18n?.language || undefined, { hour: '2-digit', minute: '2-digit' })
 }
 
 function getTimeRangeMs(range: string): number {

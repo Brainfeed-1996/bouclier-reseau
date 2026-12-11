@@ -23,6 +23,7 @@ class NetworkConnection(BaseModel):
     bytes_sent: int = Field(default=0, description="Cumulative bytes sent on this connection")
     bytes_received: int = Field(default=0, description="Cumulative bytes received on this connection")
     threat_level: str = Field(default="clean", description="threat level: clean, suspicious, malicious")
+    country: str = Field(default="", description="ISO 3166-1 alpha-2 country code of the remote IP (GeoIP), empty if unknown/private")
     last_activity: datetime = Field(default_factory=datetime.utcnow, description="Last time bytes changed on this connection")
     timestamp: datetime = Field(default_factory=datetime.utcnow)
 

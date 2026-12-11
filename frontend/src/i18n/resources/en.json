@@ -237,7 +237,8 @@
     "header": {
       "title": "Network Monitor",
       "live": "{{count}} live",
-      "summary": "{{filtered}} filtered • {{established}} established • {{suspicious}} suspicious"
+      "summary": "{{filtered}} filtered • {{established}} established • {{suspicious}} suspicious",
+      "loading": "Loading live connections…"
     },
     "search": {
       "placeholder": "Search process, IP, port...",
@@ -317,7 +318,10 @@
       "unknownThreat": "Unknown Threat Level",
       "safeConnections": "Safe Connections",
       "uniqueCountries": "Unique Countries",
-      "highRiskPorts": "High-Risk Ports"
+      "highRiskPorts": "High-Risk Ports",
+      "mapAriaLabel": "Stylized world map",
+      "countryTooltip": "{{country}}: {{count}} connections ({{threat}})",
+      "countryCount": "{{count}} countries"
     },
     "dns": {
       "title": "DNS Resolver Cache",
@@ -331,7 +335,23 @@
       "empty": "No DNS queries captured for this process",
       "hostnameResolved": "Hostname resolved",
       "resolving": "Resolving...",
-      "noHostname": "No hostname"
+      "noHostname": "No hostname",
+      "resolver": "DNS Resolver",
+      "simulatedHint": "No external DNS library — resolution is simulated from live connection data",
+      "hostname": "Hostname",
+      "ipAddress": "IP Address",
+      "resolveHostname": "Resolve Hostname",
+      "lookupIp": "Lookup IP",
+      "liveSource": "Live connection data",
+      "simulatedSource": "Simulated (no DNS library)",
+      "unknownHost": "Unknown host",
+      "copyIp": "Copy IP",
+      "uniqueHostnames": "Unique Hostnames",
+      "uniqueProcesses": "Unique Processes",
+      "topDomain": "Top Domain",
+      "hostnameIp": "Hostname / IP",
+      "queries": "Queries",
+      "emptyHint": "DNS queries appear on port 53 connections"
     },
     "emptyState": {
       "default": {
@@ -409,6 +429,8 @@
         "isp": "ISP"
       },
       "endpoints": {
+        "suspiciousPort": "Suspicious Port",
+        "knownService": "Known Service",
         "title": "Network Endpoints",
         "localAddress": "Local Address",
         "remoteAddress": "Remote Address",
@@ -422,6 +444,9 @@
         "downloadRate": "Download Rate"
       },
       "timestamps": {
+        "title": "Timestamps",
+        "titleTags": "Timestamps & Tags",
+        "none": "None",
         "connectionStarted": "Connection Started",
         "lastActivity": "Last Activity",
         "duration": "Duration",
@@ -436,6 +461,7 @@
         "title": "Actions"
       },
       "activityTable": {
+        "allForProcess": "All Connections for This Process ({{count}})",
         "protocol": "Protocol",
         "local": "Local",
         "remote": "Remote",
@@ -446,19 +472,46 @@
         "title": "Activity"
       },
       "dnsResolutions": {
+        "copyDomain": "Copy domain",
         "title": "DNS Resolutions for Remote IPs",
         "empty": "No DNS queries captured for this process"
       },
       "firewallRules": {
-        "title": "Firewall Rules for {{processName}}",
-        "empty": "No firewall rules linked to this quarantine item"
+        "empty": "No firewall rules for this process",
+        "hits": "Hits: {{count}}",
+        "createBlockRule": "Create Block Rule",
+        "titleWithCount": "Firewall Rules ({{count}})",
+        "title": "Firewall Rules for {{processName}}"
+      },
+      "exportModal": {
+        "title": "Export Connections",
+        "format": "Format: CSV/JSON",
+        "recordCount": "Record count: {{count}}",
+        "export": "Export"
+      },
+      "shortcutsModal": {
+        "title": "Keyboard Shortcuts",
+        "nextAlert": "Next alert",
+        "previousAlert": "Previous alert",
+        "acknowledgeSelected": "Acknowledge selected",
+        "dismissSelected": "Dismiss selected",
+        "expandCollapse": "Expand/collapse selected",
+        "focusSearch": "Focus search",
+        "closeModal": "Close modal / clear selection",
+        "acknowledgeAllVisible": "Acknowledge all visible",
+        "exportFiltered": "Export filtered alerts",
+        "commandPalette": "Open command palette"
       }
     },
     "exportModal": {
-      "title": "Export Data",
+      "title": "Export Connections",
       "format": "Format: CSV/JSON",
       "recordCount": "Record count: {{count}}",
-      "export": "Export"
+      "export": "Export",
+      "description": "Export {{count}} filtered connections",
+      "formatLabel": "Format",
+      "csvDescription": "Spreadsheet compatible",
+      "jsonDescription": "Structured data"
     },
     "shortcutsModal": {
       "title": "Keyboard Shortcuts",
@@ -471,7 +524,13 @@
       "closeModal": "Close modal / clear selection",
       "acknowledgeAllVisible": "Acknowledge all visible",
       "exportFiltered": "Export filtered alerts",
-      "commandPalette": "Open command palette"
+      "commandPalette": "Open command palette",
+      "exportData": "Export data",
+      "showShortcuts": "Show shortcuts",
+      "closeModalDrawer": "Close modal/drawer",
+      "navigateRows": "Navigate rows (with K)",
+      "viewDetails": "View details (with K)",
+      "refreshConnections": "Refresh connections"
     },
     "connectionTable": {
       "headers": {
@@ -526,7 +585,9 @@
         "packetsReceived": "Packets Received",
         "started": "Started",
         "lastActivity": "Last Activity"
-      }
+      },
+      "expandDetails": "Expand details",
+      "collapseDetails": "Collapse details"
     },
     "charts": {
       "bandwidth": {
@@ -576,6 +637,28 @@
         "queryCount": "{{count}} queries",
         "empty": "No DNS queries captured"
       }
+    },
+    "ruleNaming": {
+      "blockName": "Block {{process}} -> {{remote}}",
+      "blockDescription": "Auto-blocked from Network Monitor",
+      "allowName": "Allow {{process}} -> {{remote}}",
+      "allowDescription": "Auto-allowed from Network Monitor"
+    },
+    "quarantineAlert": {
+      "title": "Process Quarantine Requested",
+      "message": "Quarantine requested for {{process}} (PID: {{pid}})",
+      "confirmAction": "Confirm Quarantine"
+    },
+    "states": {
+      "ESTABLISHED": "ESTABLISHED",
+      "LISTENING": "LISTENING",
+      "CLOSED": "CLOSED",
+      "CLOSE_WAIT": "CLOSE_WAIT",
+      "SYN_SENT": "SYN_SENT",
+      "SYN_RECV": "SYN_RECV",
+      "TIME_WAIT": "TIME_WAIT",
+      "UNKNOWN": "UNKNOWN",
+      "FIN_WAIT": "FIN_WAIT"
     }
   },
   "interfaces": {

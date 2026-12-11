@@ -12,11 +12,13 @@ of registered WebSocket-like listeners via an async callback.
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import socket
 import sys
 import time
 from collections import deque
 from datetime import datetime
+from pathlib import Path
 from typing import Awaitable, Callable, Deque, Dict, List, Optional, Set
 
 import psutil
@@ -67,6 +69,22 @@ class NetworkMonitor:
 
         # DNS cache: ip -> (hostname, expiry_monotonic)
         self._dns_cache: Dict[str, tuple[Optional[str], float]] = {}
+
+        # GeoIP country resolution (offline DB-IP Lite MMDB, optional):
+        # ip -> ISO 3166-1 alpha-2 code ("" if unknown/private).
+        self._geoip_cache: Dict[str, str] = {}
+        self._geoip_reader = None
+        try:
+            import geoip2.database  # type: ignore[import-untyped]
+
+            _mmdb = Path(__file__).resolve().parents[2] / "data" / "geo" / "dbip-country-lite.mmdb"
+            if _mmdb.exists():
+                self._geoip_reader = geoip2.database.Reader(str(_mmdb))
+                self._logger.info("GeoIP database loaded: %s", _mmdb)
+            else:
+                self._logger.warning("GeoIP database not found at %s (country resolution disabled)", _mmdb)
+        except Exception as exc:  # pragma: no cover - defensive
+            self._logger.warning("GeoIP unavailable: %s", exc)
 
         # Bandwidth sampling
         self._last_net: Optional[psutil._common.snetio] = None  # type: ignore[name-defined]
@@ -205,6 +223,29 @@ class NetworkMonitor:
             else SystemStats().model_dump(mode="json"),
         }
 
+    def _resolve_country(self, ip: str) -> str:
+        """Resolve an IP to its ISO country code via the offline GeoIP DB.
+
+        Returns "" for private/reserved/loopback addresses, unknown IPs,
+        or when the database is unavailable. Results are cached per IP.
+        """
+        if not ip or ip == "0.0.0.0":
+            return ""
+        cached = self._geoip_cache.get(ip)
+        if cached is not None:
+            return cached
+        code = ""
+        if self._geoip_reader is not None:
+            try:
+                addr = ipaddress.ip_address(ip)
+                if not addr.is_private:
+                    resp = self._geoip_reader.country(ip)
+                    code = resp.country.iso_code or ""
+            except Exception:
+                code = ""
+        self._geoip_cache[ip] = code
+        return code
+
     def _collect_connections(self) -> List[NetworkConnection]:
         """Gather current TCP/UDP connections via psutil."""
         results: List[NetworkConnection] = []
@@ -255,6 +296,7 @@ class NetworkMonitor:
                 state=state,
                 direction=direction,
                 threat_level=threat_level,
+                country=self._resolve_country(remote_addr),
             )
             results.append(nc)
 
