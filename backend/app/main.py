@@ -2,11 +2,31 @@
 
 from __future__ import annotations
 
-import asyncio
+# Early logging setup for frozen mode (before any other imports that might fail)
 import logging
 import sys
-from contextlib import asynccontextmanager
 from pathlib import Path
+
+if getattr(sys, "frozen", False):
+    # In PyInstaller onefile mode with console=False, stdout/stderr are None
+    # Set up file logging immediately so we capture any startup errors
+    log_dir = Path(sys.executable).resolve().parent / "logs"
+    log_dir.mkdir(parents=True, exist_ok=True)
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s | %(levelname)-8s | %(name)s | %(message)s",
+        handlers=[
+            logging.FileHandler(log_dir / "early_startup.log", encoding="utf-8"),
+        ],
+        force=True,
+    )
+    _early_logger = logging.getLogger("bouclier.early")
+    _early_logger.info("=== Bouclier Reseau starting (frozen mode) ===")
+    _early_logger.info("Executable: %s", sys.executable)
+    _early_logger.info("MEIPASS: %s", getattr(sys, "_MEIPASS", "N/A"))
+
+import asyncio
+from contextlib import asynccontextmanager
 from typing import Callable, Awaitable
 
 from fastapi import FastAPI
@@ -119,48 +139,54 @@ async def lifespan(app: FastAPI):
     asyncio.create_task(monitor.scan())
 
     tray = None
+    tray_started = False
     if not settings.debug and settings.tray_enabled:
-        from app.services.tray_service import TrayService
+            from app.services.tray_service import TrayService
 
-        loop = asyncio.get_running_loop()
+            loop = asyncio.get_running_loop()
 
-        def scan_now() -> None:
-            asyncio.run_coroutine_threadsafe(monitor.scan(), loop)
+            def scan_now() -> None:
+                asyncio.run_coroutine_threadsafe(monitor.scan(), loop)
 
-        def toggle_monitoring() -> None:
-            if monitor._running:
-                asyncio.run_coroutine_threadsafe(monitor.stop(), loop)
+            def toggle_monitoring() -> None:
+                if monitor._running:
+                    asyncio.run_coroutine_threadsafe(monitor.stop(), loop)
+                else:
+                    asyncio.run_coroutine_threadsafe(monitor.start(), loop)
+
+            def open_firewall() -> None:
+                subprocess.Popen(["control", "firewall.cpl"], close_fds=True)
+
+            def view_quarantine() -> None:
+                os.startfile(str(settings.quarantine_dir))
+
+            tray = TrayService(
+                callbacks={
+                    "show_dashboard": lambda: webbrowser.open(settings.dashboard_url),
+                    "scan_now": scan_now,
+                    "toggle_monitoring": toggle_monitoring,
+                    "open_firewall": open_firewall,
+                    "view_quarantine": view_quarantine,
+                    "open_settings": lambda: webbrowser.open(settings.dashboard_url),
+                }
+            )
+            tray._on_exit = tray.exit_requested.set
+            tray.start()
+            # Only consider tray "started" if it actually has a running thread
+            tray_started = tray._thread is not None and tray._thread.is_alive()
+
+            if tray_started:
+                async def _tray_exit_watcher() -> None:
+                    await loop.run_in_executor(None, tray.exit_requested.wait)
+                    _log.info("tray exit requested; shutting down")
+                    await monitor.stop()
+                    get_voice_service().stop()
+                    os._exit(0)
+
+                asyncio.create_task(_tray_exit_watcher())
+                _log.info("tray service integrated")
             else:
-                asyncio.run_coroutine_threadsafe(monitor.start(), loop)
-
-        def open_firewall() -> None:
-            subprocess.Popen(["control", "firewall.cpl"], close_fds=True)
-
-        def view_quarantine() -> None:
-            os.startfile(str(settings.quarantine_dir))
-
-        tray = TrayService(
-            callbacks={
-                "show_dashboard": lambda: webbrowser.open(settings.dashboard_url),
-                "scan_now": scan_now,
-                "toggle_monitoring": toggle_monitoring,
-                "open_firewall": open_firewall,
-                "view_quarantine": view_quarantine,
-                "open_settings": lambda: webbrowser.open(settings.dashboard_url),
-            }
-        )
-        tray._on_exit = tray.exit_requested.set
-        tray.start()
-
-        async def _tray_exit_watcher() -> None:
-            await loop.run_in_executor(None, tray.exit_requested.wait)
-            _log.info("tray exit requested; shutting down")
-            await monitor.stop()
-            get_voice_service().stop()
-            os._exit(0)
-
-        asyncio.create_task(_tray_exit_watcher())
-        _log.info("tray service integrated")
+                _log.info("tray service unavailable, continuing without tray")
     else:
         _log.info("tray service skipped (dev mode or disabled)")
 

@@ -81,6 +81,8 @@ class NetworkMonitor:
             import geoip2.database  # type: ignore[import-untyped]
 
             _mmdb = Path(__file__).resolve().parents[2] / "data" / "geo" / "dbip-country-lite.mmdb"
+            if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+                _mmdb = Path(sys._MEIPASS) / "data" / "geo" / "dbip-country-lite.mmdb"  # type: ignore[attr-defined]
             if _mmdb.exists():
                 self._geoip_reader = geoip2.database.Reader(str(_mmdb))
                 self._logger.info("GeoIP database loaded: %s", _mmdb)

@@ -98,7 +98,7 @@ class TrayService:
         """Launch the tray icon in a background daemon thread."""
         if not self.available:
             self._log.info("tray service disabled or unavailable")
-            self.exit_requested.set()
+            # Do NOT set exit_requested - let the main app continue without tray
             return
         if self._thread and self._thread.is_alive():
             return

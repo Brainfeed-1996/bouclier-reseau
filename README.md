@@ -463,7 +463,7 @@ npm run format     # prettier
 .\build_exe.ps1
 ```
 
-Cela utilise PyInstaller (config dans `pyproject.toml` / `bouclier.spec`) pour produire un exécutable GUI one-file (`dist\BouclierReseau.exe`, ~28 Mo, sans console, icône de barre système) regroupant le backend, le `frontend/dist` compilé et la base GeoIP (`dbip-country-lite.mmdb`). L'exécutable sert lui-même l'interface web sur **http://127.0.0.1:8000** — aucun serveur Vite requis ; l'action « Tableau de bord » de la barre système ouvre cette URL. Les données modifiables (règles firewall, historique, quarantaine, journaux) sont stockées dans les dossiers `data/`, `logs/` et `quarantine/` **à côté de l'exe**. Si Inno Setup (`ISCC`) est présent, un installeur `BouclierReseau-Setup-<version>.exe` est aussi produit à la racine du projet.
+Cela utilise PyInstaller (config dans `pyproject.toml` / `bouclier.spec`) pour produire un exécutable GUI one-file (`dist\BouclierReseau.exe`, ~32 Mo, sans console, icône de barre système) regroupant le backend, le `frontend/dist` compilé et la base GeoIP (`dbip-country-lite.mmdb`). L'exécutable sert lui-même l'interface web sur **http://127.0.0.1:8000** — aucun serveur Vite requis ; l'action « Tableau de bord » de la barre système ouvre cette URL. Les données modifiables (règles firewall, historique, quarantaine, journaux) sont stockées dans les dossiers `data/`, `logs/` et `quarantine/` **à côté de l'exe**. Si Inno Setup (`ISCC`) est présent, un installeur `BouclierReseau-Setup-<version>.exe` est aussi produit à la racine du projet.
 
 ---
 

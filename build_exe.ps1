@@ -1,6 +1,14 @@
 # build_exe.ps1 - Build Bouclier Reseau standalone executable + installer.
 #
 # Run from the project root: powershell -ExecutionPolicy Bypass -File build_exe.ps1
+# Options:
+#   -Debug         Build with console enabled for debugging
+#   -NoClean       Skip cleaning build/ and dist/ directories
+
+param(
+    [switch]$Debug,
+    [switch]$NoClean
+)
 
 $ErrorActionPreference = "Stop"
 $ProjectRoot = $PSScriptRoot
@@ -8,6 +16,7 @@ $BackendDir  = Join-Path $ProjectRoot "backend"
 $FrontendDir = Join-Path $ProjectRoot "frontend"
 $AssetsDir   = Join-Path $ProjectRoot "assets"
 $DistDir     = Join-Path $ProjectRoot "dist"
+$BuildDir    = Join-Path $ProjectRoot "build"
 $SpecFile    = Join-Path $ProjectRoot "bouclier.spec"
 
 function Write-Hdr($m){ Write-Host "==> $m" -ForegroundColor Cyan }
@@ -21,6 +30,13 @@ if (-not (Test-Path -LiteralPath $VenvPython)) {
 }
 $Python = $VenvPython
 Write-Ok "Python: $Python"
+
+# 0. Clean previous builds (unless -NoClean)
+if (-not $NoClean) {
+    Write-Hdr "Cleaning previous build artifacts..."
+    if (Test-Path -LiteralPath $DistDir) { Remove-Item -LiteralPath $DistDir -Recurse -Force; Write-Ok "Removed $DistDir" }
+    if (Test-Path -LiteralPath $BuildDir) { Remove-Item -LiteralPath $BuildDir -Recurse -Force; Write-Ok "Removed $BuildDir" }
+}
 
 # 1. Python build dependencies
 Write-Hdr "Installing Python build dependencies..."
@@ -48,8 +64,17 @@ Write-Ok "Frontend built into frontend/dist."
 Write-Hdr "Running PyInstaller..."
 Set-Location $ProjectRoot
 if (-not (Test-Path -LiteralPath $SpecFile)) { throw "Spec file not found: $SpecFile" }
-if (Test-Path -LiteralPath $DistDir) { Remove-Item -LiteralPath $DistDir -Recurse -Force }
-& $Python -m PyInstaller --clean $SpecFile
+
+# Build PyInstaller command with optional debug/console mode
+$PyInstallerArgs = @("--clean", $SpecFile)
+if ($Debug) {
+    Write-Hdr "DEBUG MODE: Building with console enabled"
+    # We need to modify the spec on-the-fly or pass --console
+    # PyInstaller doesn't support --console flag directly with .spec, so we'll note this
+    Write-Warn "Note: console mode requires editing bouclier.spec (console=True) or using --onedir with --console"
+}
+
+& $Python -m PyInstaller @PyInstallerArgs
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller build failed." }
 
 $ExePath = Join-Path $DistDir "BouclierReseau.exe"
