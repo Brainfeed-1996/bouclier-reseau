@@ -376,7 +376,7 @@ function NotificationBell({ criticalCount, unreadCount, persistentCount, open, o
                             'bg-cyan-900/30 text-cyan-400 border-cyan-500/40',
                           )}
                         >
-                          {alert.severity.charAt(0).toUpperCase() + alert.severity.slice(1)}
+                          {t(`common.${alert.severity}`)}
                         </span>
                         {!alert.acknowledged && !alert.dismissed && (
                           <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" aria-hidden="true" />
@@ -418,6 +418,7 @@ interface NotificationPanelProps {
 }
 
 function NotificationPanel({ open, onClose, title, subtitle, children }: NotificationPanelProps) {
+  const { t } = useTranslation()
   if (!open) return null
   return (
     <motion.div
@@ -433,7 +434,7 @@ function NotificationPanel({ open, onClose, title, subtitle, children }: Notific
           <h3 className="text-sm font-semibold text-white">{title}</h3>
           {subtitle && <p className="text-xs text-gray-400">{subtitle}</p>}
         </div>
-        <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close">
+        <Button variant="ghost" size="icon" onClick={onClose} aria-label={t('common.close')}>
           <X className="w-4 h-4" />
         </Button>
       </div>

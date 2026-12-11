@@ -493,7 +493,7 @@ function BandwidthChartPanel({ height = 320 }: { height?: number }) {
         <div className="h-[320px] flex items-center justify-center">
           <div className="flex flex-col items-center gap-4 text-gray-500">
             <Activity className="w-8 h-8 animate-spin text-shield-blue-400" />
-            <span>{t('charts.loading')}</span>
+            <span>{t('components.charts.loading')}</span>
           </div>
         </div>
       ) : hasData ? (
@@ -502,8 +502,8 @@ function BandwidthChartPanel({ height = 320 }: { height?: number }) {
             data={chartData}
             xKey="time"
             areas={[
-              { key: 'download', label: 'Download', color: COLORS.blue, opacity: 0.35 },
-              { key: 'upload', label: 'Upload', color: COLORS.green, opacity: 0.35 },
+              { key: 'download', label: t('network.connectionCard.compact.download'), color: COLORS.blue, opacity: 0.35 },
+              { key: 'upload', label: t('network.connectionCard.compact.upload'), color: COLORS.green, opacity: 0.35 },
             ]}
             height={height}
             stacked={false}
@@ -946,7 +946,7 @@ function ActivityFeed() {
                   <button
                     onClick={() => handleDismiss(item)}
                     className="text-gray-500 hover:text-white transition-colors p-1"
-                    aria-label="Dismiss"
+                    aria-label={t('common.dismiss')}
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -1201,7 +1201,7 @@ export default function Dashboard() {
             <AnimatedShield />
             <div className="mt-4 flex items-center justify-center gap-4">
               <Tooltip title="État du système" description="Indique si le bouclier réseau est connecté et surveille activement le trafic réseau en temps réel." position="top" delay={300}>
-                <StatusIndicator online={isConnected} label={config?.network?.monitorInterfaces?.length ? 'Interfaces monitored' : ''} />
+                <StatusIndicator online={isConnected} label={config?.network?.monitorInterfaces?.length ? t('dashboard.hero.interfacesMonitored') : ''} />
               </Tooltip>
               <span className="text-xs text-gray-500">
                 <span className="w-1.5 h-1.5 rounded-full bg-gray-600" />

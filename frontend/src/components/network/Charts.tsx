@@ -21,8 +21,7 @@ interface BandwidthChartProps {
 
 export function BandwidthChart({ connections, timeRange = '5m', className }: BandwidthChartProps) {
   const { getBandwidthHistory } = useNetworkData()
-  const { t } = useTranslation('network')
-  const { t: tCommon } = useTranslation('common')
+  const { t } = useTranslation()
   const { i18n } = useTranslation()
   const history = getBandwidthHistory(getTimeRangeMs(timeRange))
 
@@ -43,21 +42,21 @@ export function BandwidthChart({ connections, timeRange = '5m', className }: Ban
 
   return (
     <ChartContainer
-      title={t('charts.bandwidth.title')}
-      subtitle={t('charts.bandwidth.subtitle')}
+      title={t('network.charts.bandwidth.title')}
+      subtitle={t('network.charts.bandwidth.subtitle')}
       height={350}
       className={className}
       action={
         <div className="flex items-center gap-2">
           <Select
-            placeholder={t('charts.bandwidth.timeRange')}
+            placeholder={t('network.charts.bandwidth.timeRange')}
             options={[
-              { value: '1m', label: t('charts.bandwidth.range.1m') },
-              { value: '5m', label: t('charts.bandwidth.range.5m') },
-              { value: '15m', label: t('charts.bandwidth.range.15m') },
-              { value: '1h', label: t('charts.bandwidth.range.1h') },
-              { value: '6h', label: t('charts.bandwidth.range.6h') },
-              { value: '24h', label: t('charts.bandwidth.range.24h') },
+              { value: '1m', label: t('network.charts.bandwidth.range.1m') },
+              { value: '5m', label: t('network.charts.bandwidth.range.5m') },
+              { value: '15m', label: t('network.charts.bandwidth.range.15m') },
+              { value: '1h', label: t('network.charts.bandwidth.range.1h') },
+              { value: '6h', label: t('network.charts.bandwidth.range.6h') },
+              { value: '24h', label: t('network.charts.bandwidth.range.24h') },
             ]}
             value={timeRange}
             onChange={(e) => window.location.reload()} // In real app, use state
@@ -71,22 +70,22 @@ export function BandwidthChart({ connections, timeRange = '5m', className }: Ban
     >
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
         <StatItem
-          label={t('charts.bandwidth.currentUpload')}
+          label={t('network.charts.bandwidth.currentUpload')}
           value={formatSpeed(currentUpload)}
           icon={<TrendingUp className="w-5 h-5 text-shield-green-400" />}
         />
         <StatItem
-          label={t('charts.bandwidth.currentDownload')}
+          label={t('network.charts.bandwidth.currentDownload')}
           value={formatSpeed(currentDownload)}
           icon={<TrendingDown className="w-5 h-5 text-shield-blue-400" />}
         />
         <StatItem
-          label={t('charts.bandwidth.peakUpload')}
+          label={t('network.charts.bandwidth.peakUpload')}
           value={formatSpeed(peakUpload)}
           icon={<Activity className="w-5 h-5 text-shield-green-400" />}
         />
         <StatItem
-          label={t('charts.bandwidth.peakDownload')}
+          label={t('network.charts.bandwidth.peakDownload')}
           value={formatSpeed(peakDownload)}
           icon={<Activity className="w-5 h-5 text-shield-blue-400" />}
         />
@@ -96,8 +95,8 @@ export function BandwidthChart({ connections, timeRange = '5m', className }: Ban
         data={chartData}
         xKey="time"
         areas={[
-          { key: 'download', label: tCommon('download'), color: '#3b82f6', opacity: 0.4 },
-          { key: 'upload', label: tCommon('upload'), color: '#22c55e', opacity: 0.4 },
+          { key: 'download', label: t('common.download'), color: '#3b82f6', opacity: 0.4 },
+          { key: 'upload', label: t('common.upload'), color: '#22c55e', opacity: 0.4 },
         ]}
         height={250}
         stacked={false}
@@ -105,8 +104,8 @@ export function BandwidthChart({ connections, timeRange = '5m', className }: Ban
       />
 
       <div className="mt-4 flex items-center justify-between text-xs text-gray-400">
-        <span>{t('charts.bandwidth.average', { sent: formatSpeed(avgUpload), received: formatSpeed(avgDownload) })}</span>
-        <span>{t('charts.bandwidth.updated', { time: new Date().toLocaleTimeString(i18n.language) })}</span>
+        <span>{t('network.charts.bandwidth.average', { sent: formatSpeed(avgUpload), received: formatSpeed(avgDownload) })}</span>
+        <span>{t('network.charts.bandwidth.updated', { time: new Date().toLocaleTimeString(i18n.language) })}</span>
       </div>
     </ChartContainer>
   )
@@ -135,7 +134,7 @@ interface ProtocolDistributionProps {
 }
 
 export function ProtocolDistribution({ connections, className }: ProtocolDistributionProps) {
-  const { t } = useTranslation('network')
+  const { t } = useTranslation()
   const protocolCounts = connections.reduce((acc, conn) => {
     acc[conn.protocol] = (acc[conn.protocol] || 0) + 1
     return acc
@@ -153,8 +152,8 @@ export function ProtocolDistribution({ connections, className }: ProtocolDistrib
 
   return (
     <ChartContainer
-      title={t('charts.protocol.title')}
-      subtitle={t('charts.protocol.subtitle', { count: total })}
+      title={t('network.charts.protocol.title')}
+      subtitle={t('network.charts.protocol.subtitle', { count: total })}
       height={350}
       className={className}
       action={
@@ -228,14 +227,13 @@ interface TopProcessesProps {
 
 export function TopProcesses({ connections, limit = 10, className }: TopProcessesProps) {
   const { getTopProcesses } = useNetworkData()
-  const { t } = useTranslation('network')
-  const { t: tCommon } = useTranslation('common')
+  const { t } = useTranslation()
   const processes = getTopProcesses(limit)
 
   return (
     <ChartContainer
-      title={t('charts.topProcesses.title')}
-      subtitle={t('charts.topProcesses.subtitle')}
+      title={t('network.charts.topProcesses.title')}
+      subtitle={t('network.charts.topProcesses.subtitle')}
       height={350}
       className={className}
       action={
@@ -248,9 +246,9 @@ export function TopProcesses({ connections, limit = 10, className }: TopProcesse
         data={processes.map((p, i) => ({ ...p, index: i }))}
         xKey="name"
         bars={[
-          { key: 'connections', label: tCommon('connections'), color: '#3b82f6' },
-          { key: 'bandwidthUp', label: `${tCommon('upload')} (MB)`, color: '#22c55e' },
-          { key: 'bandwidthDown', label: `${tCommon('download')} (MB)`, color: '#f59e0b' },
+          { key: 'connections', label: t('common.connections'), color: '#3b82f6' },
+          { key: 'bandwidthUp', label: `${t('common.upload')} (MB)`, color: '#22c55e' },
+          { key: 'bandwidthDown', label: `${t('common.download')} (MB)`, color: '#f59e0b' },
         ]}
         height={280}
         horizontal={true}
@@ -274,8 +272,8 @@ export function TopProcesses({ connections, limit = 10, className }: TopProcesse
               <div className="text-xs text-gray-400 truncate">{process.path}</div>
             </div>
             <div className="text-right">
-              <div className="font-mono text-shield-blue-400">{t('charts.topProcesses.connectionCount', { count: process.connections })}</div>
-              <div className="text-xs text-gray-400">{t('charts.topProcesses.traffic', { sent: formatBytes(process.bandwidthUp), received: formatBytes(process.bandwidthDown) })}</div>
+              <div className="font-mono text-shield-blue-400">{t('network.charts.topProcesses.connectionCount', { count: process.connections })}</div>
+              <div className="text-xs text-gray-400">{t('network.charts.topProcesses.traffic', { sent: formatBytes(process.bandwidthUp), received: formatBytes(process.bandwidthDown) })}</div>
             </div>
           </motion.div>
         ))}
@@ -290,7 +288,7 @@ interface GeoMapProps {
 }
 
 export function GeoMap({ connections, className }: GeoMapProps) {
-  const { t } = useTranslation('network')
+  const { t } = useTranslation()
   const countryCounts = connections.reduce((acc, conn) => {
     if (conn.country) {
       acc[conn.country] = (acc[conn.country] || 0) + 1
@@ -304,8 +302,8 @@ export function GeoMap({ connections, className }: GeoMapProps) {
 
   return (
     <ChartContainer
-      title={t('charts.geo.title')}
-      subtitle={t('charts.geo.subtitle')}
+      title={t('network.charts.geo.title')}
+      subtitle={t('network.charts.geo.subtitle')}
       height={350}
       className={className}
       action={
@@ -317,8 +315,8 @@ export function GeoMap({ connections, className }: GeoMapProps) {
       <div className="relative h-[250px] bg-gradient-to-br from-background-card to-background-darker rounded-xl flex items-center justify-center">
         <div className="text-center text-gray-500">
           <Globe className="w-16 h-16 mx-auto mb-4 opacity-20" />
-          <p>{t('charts.geo.mapTitle')}</p>
-          <p className="text-sm mt-2">{t('charts.geo.countries', { count: topCountries.length })}</p>
+          <p>{t('network.charts.geo.mapTitle')}</p>
+          <p className="text-sm mt-2">{t('network.charts.geo.countries', { count: topCountries.length })}</p>
         </div>
         <div className="absolute bottom-4 left-4 right-4">
           <div className="glass rounded-xl p-3 max-h-40 overflow-y-auto">
@@ -347,8 +345,7 @@ interface PortScannerProps {
 }
 
 export function PortScanner({ connections, className }: PortScannerProps) {
-  const { t } = useTranslation('network')
-  const { t: tCommon } = useTranslation('common')
+  const { t } = useTranslation()
   const { i18n } = useTranslation()
   const portCounts = connections.reduce((acc, conn) => {
     const port = conn.remotePort
@@ -370,8 +367,8 @@ export function PortScanner({ connections, className }: PortScannerProps) {
 
   return (
     <ChartContainer
-      title={t('charts.ports.title')}
-      subtitle={t('charts.ports.subtitle')}
+      title={t('network.charts.ports.title')}
+      subtitle={t('network.charts.ports.subtitle')}
       height={350}
       className={className}
       action={
@@ -383,7 +380,7 @@ export function PortScanner({ connections, className }: PortScannerProps) {
       <BarChartComponent
         data={topPorts.map(p => ({ port: p.port.toString(), count: p.count }))}
         xKey="port"
-        bars={[{ key: 'count', label: tCommon('connections'), color: '#3b82f6' }]}
+        bars={[{ key: 'count', label: t('common.connections'), color: '#3b82f6' }]}
         height={280}
         horizontal={true}
         animated={true}
@@ -399,8 +396,8 @@ export function PortScanner({ connections, className }: PortScannerProps) {
             transition={{ delay: 0.1 }}
           >
             <div className="font-mono text-xl font-bold text-shield-blue-400">{port}</div>
-            <div className="text-xs text-gray-400">{commonPorts[port] || tCommon('unknown')}</div>
-            <div className="text-xs text-gray-500">{tCommon('connections')}</div>
+            <div className="text-xs text-gray-400">{commonPorts[port] || t('common.unknown')}</div>
+            <div className="text-xs text-gray-500">{t('common.connections')}</div>
           </motion.div>
         ))}
       </div>
@@ -414,7 +411,7 @@ interface DNSResolverProps {
 }
 
 export function DNSResolver({ connections, className }: DNSResolverProps) {
-  const { t } = useTranslation('network')
+  const { t } = useTranslation()
   const dnsCache = connections
     .filter(c => c.remotePort === 53)
     .reduce((acc, conn) => {
@@ -429,8 +426,8 @@ export function DNSResolver({ connections, className }: DNSResolverProps) {
 
   return (
     <ChartContainer
-      title={t('charts.dns.title')}
-      subtitle={t('charts.dns.subtitle')}
+      title={t('network.charts.dns.title')}
+      subtitle={t('network.charts.dns.subtitle')}
       height={350}
       className={className}
       action={
@@ -455,7 +452,7 @@ export function DNSResolver({ connections, className }: DNSResolverProps) {
                 </div>
                 <div>
                   <div className="font-mono text-sm text-white truncate max-w-[300px]">{domain}</div>
-                  <div className="text-xs text-gray-400">{t('charts.dns.queryCount', { count })}</div>
+                  <div className="text-xs text-gray-400">{t('network.charts.dns.queryCount', { count })}</div>
                 </div>
               </div>
               <div className="font-mono text-shield-blue-400">{count}</div>
@@ -464,7 +461,7 @@ export function DNSResolver({ connections, className }: DNSResolverProps) {
         ) : (
           <div className="text-center py-12 text-gray-500">
             <Globe className="w-12 h-12 mx-auto mb-4 opacity-20" />
-            <p>{t('charts.dns.empty')}</p>
+            <p>{t('network.charts.dns.empty')}</p>
           </div>
         )}
       </div>

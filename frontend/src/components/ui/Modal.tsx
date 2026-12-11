@@ -40,6 +40,7 @@ export function Modal({
   closeOnEscape = true,
   className,
 }: ModalProps) {
+  const { t } = useTranslation()
   const handleKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'Escape' && closeOnEscape) {
       onClose()
@@ -98,7 +99,7 @@ export function Modal({
                 <motion.button
                   className="btn-ghost btn-icon p-2 text-gray-400 hover:text-white"
                   onClick={onClose}
-                  aria-label="Close modal"
+                  aria-label={t('components.modal.closeModal')}
                   whileHover={{ scale: 1.1 }}
                   whileTap={{ scale: 0.9 }}
                 >
@@ -144,7 +145,7 @@ export function ConfirmModal({
   isLoading = false,
   children,
 }: ConfirmModalProps) {
-  const { t } = useTranslation('components')
+  const { t } = useTranslation()
   const variantClasses = {
     danger: 'btn-danger',
     primary: 'btn-primary',
@@ -157,10 +158,10 @@ export function ConfirmModal({
         {children && <div className="mb-6">{children}</div>}
         <div className="flex justify-end gap-3">
         <Button variant="secondary" onClick={onClose} disabled={isLoading}>
-          {cancelText || t('modal.cancel')}
+          {cancelText || t('components.modal.cancel')}
         </Button>
         <Button variant={variant as any} onClick={onConfirm} loading={isLoading}>
-          {confirmText || t('modal.confirm')}
+          {confirmText || t('components.modal.confirm')}
         </Button>
       </div>
     </Modal>
@@ -191,7 +192,7 @@ export function Drawer({
   size = 'md',
   position = 'right',
 }: DrawerProps) {
-  const { t } = useTranslation('components')
+  const { t } = useTranslation()
   if (!isOpen) return null
 
   return (
@@ -221,7 +222,7 @@ export function Drawer({
           {(title) && (
             <div className="flex items-center justify-between p-4 border-b border-border-dark/50">
               <h2 id="drawer-title" className="text-lg font-semibold text-white">{title}</h2>
-              <Button variant="ghost" size="icon" onClick={onClose} aria-label={t('modal.closeDrawer')}>
+              <Button variant="ghost" size="icon" onClick={onClose} aria-label={t('components.modal.closeDrawer')}>
                 <X className="w-5 h-5" />
               </Button>
             </div>

@@ -54,7 +54,7 @@ export function ConnectionCard({
   showDetails = true,
   compact = false,
 }: ConnectionCardProps) {
-  const { t, i18n } = useTranslation('network')
+  const { t, i18n } = useTranslation()
   const [isExpanded, setIsExpanded] = useState(false)
   const protocolColor = protocolColors[connection.protocol] || protocolColors.TCP
   const stateColor = stateColors[connection.state] || stateColors.UNKNOWN
@@ -146,12 +146,12 @@ export function ConnectionCard({
                   connection.state === 'ESTABLISHED' ? 'online' :
                   connection.state === 'CLOSED' ? 'offline' : 'connecting'
                 }
-                   label={t(`states.${connection.state}`, { defaultValue: connection.state })}
+                   label={t(`network.states.${connection.state}`, { defaultValue: connection.state })}
                 />
               </Tooltip>
               <Tooltip title="Niveau de menace" description="Niveau de risque évalué pour cette connexion : sûr, suspect ou malveillant." position="top">
                 <Badge variant={connection.threatLevel === 'safe' ? 'success' : connection.threatLevel === 'suspicious' ? 'warning' : connection.threatLevel === 'malicious' ? 'danger' : 'neutral'} size="sm">
-                   {t(`connectionTable.threatLevel.${connection.threatLevel}`, { defaultValue: connection.threatLevel.charAt(0).toUpperCase() + connection.threatLevel.slice(1) })}
+                   {t(`network.connectionTable.threatLevel.${connection.threatLevel}`, { defaultValue: connection.threatLevel.charAt(0).toUpperCase() + connection.threatLevel.slice(1) })}
                 </Badge>
               </Tooltip>
             </div>
@@ -186,17 +186,17 @@ export function ConnectionCard({
         </div>
         <div className="flex flex-col items-end gap-2 flex-shrink-0">
           <div className="text-right">
-            <div className="text-xs text-gray-400">{t('connectionCard.compact.upload')}</div>
+            <div className="text-xs text-gray-400">{t('network.connectionCard.compact.upload')}</div>
             <div className="font-mono text-shield-green-400">{formatBytes(connection.bytesSent)}</div>
             <div className="text-xs text-gray-500">{upRate}</div>
           </div>
           <div className="text-right">
-            <div className="text-xs text-gray-400">{t('connectionCard.compact.download')}</div>
+            <div className="text-xs text-gray-400">{t('network.connectionCard.compact.download')}</div>
             <div className="font-mono text-shield-blue-400">{formatBytes(connection.bytesReceived)}</div>
             <div className="text-xs text-gray-500">{downRate}</div>
           </div>
           <div className="text-right">
-            <div className="text-xs text-gray-400">{t('connectionCard.compact.duration')}</div>
+            <div className="text-xs text-gray-400">{t('network.connectionCard.compact.duration')}</div>
              <div className="font-mono text-white">{formatDistanceToNow(connection.startTime, { addSuffix: true, locale: i18n.language?.startsWith('fr') ? frLocale : enLocale })}</div>
           </div>
         </div>
@@ -212,14 +212,14 @@ export function ConnectionCard({
               className="mt-4 pt-4 border-t border-border-dark/50"
             >
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <DetailItem label={t('connectionCard.detail.pid')} value={connection.pid} icon={<Cpu className="w-4 h-4" />} />
-                <DetailItem label={t('connectionCard.detail.processPath')} value={connection.processPath} icon={<Server className="w-4 h-4" />} />
-                 <DetailItem label={t('connectionCard.detail.state')} value={t(`states.${connection.state}`, { defaultValue: connection.state })} icon={<Info className="w-4 h-4" />} color={stateColor} />
-                 <DetailItem label={t('connectionCard.detail.threatLevel')} value={t(`connectionTable.threatLevel.${connection.threatLevel}`, { defaultValue: connection.threatLevel.charAt(0).toUpperCase() + connection.threatLevel.slice(1) })} icon={<Shield className="w-4 h-4" />} color={threatColor} />
-                <DetailItem label={t('connectionCard.detail.packetsSent')} value={connection.packetsSent.toLocaleString()} icon={<Upload className="w-4 h-4" />} />
-                <DetailItem label={t('connectionCard.detail.packetsReceived')} value={connection.packetsReceived.toLocaleString()} icon={<Download className="w-4 h-4" />} />
-                 <DetailItem label={t('connectionCard.detail.started')} value={format(connection.startTime, 'PPpp', { locale: i18n.language?.startsWith('fr') ? frLocale : enLocale })} icon={<Clock className="w-4 h-4" />} />
-                 <DetailItem label={t('connectionCard.detail.lastActivity')} value={formatDistanceToNow(connection.lastActivity, { addSuffix: true, locale: i18n.language?.startsWith('fr') ? frLocale : enLocale })} icon={<Clock className="w-4 h-4" />} />
+                <DetailItem label={t('network.connectionCard.detail.pid')} value={connection.pid} icon={<Cpu className="w-4 h-4" />} />
+                <DetailItem label={t('network.connectionCard.detail.processPath')} value={connection.processPath} icon={<Server className="w-4 h-4" />} />
+                 <DetailItem label={t('network.connectionCard.detail.state')} value={t(`network.states.${connection.state}`, { defaultValue: connection.state })} icon={<Info className="w-4 h-4" />} color={stateColor} />
+                 <DetailItem label={t('network.connectionCard.detail.threatLevel')} value={t(`network.connectionTable.threatLevel.${connection.threatLevel}`, { defaultValue: connection.threatLevel.charAt(0).toUpperCase() + connection.threatLevel.slice(1) })} icon={<Shield className="w-4 h-4" />} color={threatColor} />
+                <DetailItem label={t('network.connectionCard.detail.packetsSent')} value={connection.packetsSent.toLocaleString()} icon={<Upload className="w-4 h-4" />} />
+                <DetailItem label={t('network.connectionCard.detail.packetsReceived')} value={connection.packetsReceived.toLocaleString()} icon={<Download className="w-4 h-4" />} />
+                 <DetailItem label={t('network.connectionCard.detail.started')} value={format(connection.startTime, 'PPpp', { locale: i18n.language?.startsWith('fr') ? frLocale : enLocale })} icon={<Clock className="w-4 h-4" />} />
+                 <DetailItem label={t('network.connectionCard.detail.lastActivity')} value={formatDistanceToNow(connection.lastActivity, { addSuffix: true, locale: i18n.language?.startsWith('fr') ? frLocale : enLocale })} icon={<Clock className="w-4 h-4" />} />
               </div>
               {connection.tags.length > 0 && (
                 <div className="mt-3 flex flex-wrap gap-2">
@@ -239,7 +239,7 @@ export function ConnectionCard({
             variant="ghost"
             size="icon"
             onClick={(e) => { e.stopPropagation(); setIsExpanded(!isExpanded) }}
-             aria-label={isExpanded ? t('connectionCard.collapseDetails') : t('connectionCard.expandDetails')}
+             aria-label={isExpanded ? t('network.connectionCard.collapseDetails') : t('network.connectionCard.expandDetails')}
           >
             {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
           </Button>

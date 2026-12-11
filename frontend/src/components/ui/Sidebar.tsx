@@ -138,7 +138,7 @@ export function Sidebar({
           )}
         </div>
 
-        <nav className="flex-1 overflow-visible p-4 space-y-1" role="navigation" aria-label="Main navigation">
+        <nav className="flex-1 overflow-visible p-4 space-y-1" role="navigation" aria-label={t('components.sidebar.mainNavigation')}>
           <div className="overflow-y-auto h-full">
             <AnimatePresence mode="popLayout">
               {!isCollapsed && (

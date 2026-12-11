@@ -84,7 +84,7 @@ export default function Interfaces() {
     } finally {
       setIsRefreshing(false)
     }
-  }, [fetchNetworkInterfaces, toastSuccess, toastError])
+  }, [fetchNetworkInterfaces, toastSuccess, toastError, t])
 
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text)
@@ -96,7 +96,7 @@ export default function Interfaces() {
       key: 'name',
       header: t('interfaces.table.name'),
       accessor: (row) => (
-        <Tooltip title="Interface Name" description="Nom de l'interface réseau (ex. Ethernet, Wi-Fi, Loopback)." position="top">
+        <Tooltip title={t('interfaces.table.name')} description="Nom de l'interface réseau (ex. Ethernet, Wi-Fi, Loopback)." position="top">
           <div className="font-medium text-white flex items-center gap-2">
             <span className={clsx('w-2 h-2 rounded-full', row.name.toLowerCase().includes('loopback') || row.name.toLowerCase().includes('lo') ? 'bg-gray-500' : 'bg-shield-green-400')} />
             {row.name}
@@ -109,7 +109,7 @@ export default function Interfaces() {
       key: 'addresses',
       header: t('interfaces.table.addresses'),
       accessor: (row) => (
-        <Tooltip title="Addresses" description="Adresses IP assignées à cette interface (IPv4 et IPv6)." position="top">
+        <Tooltip title={t('interfaces.table.addresses')} description="Adresses IP assignées à cette interface (IPv4 et IPv6)." position="top">
           <div className="flex flex-wrap gap-1">
             {row.addresses.map((addr, idx) => (
               <span key={idx} className="font-mono text-xs text-shield-blue-400 bg-shield-blue-500/10 px-2 py-0.5 rounded border border-shield-blue-500/20">
@@ -125,7 +125,7 @@ export default function Interfaces() {
       key: 'bytes_sent',
       header: t('interfaces.table.bytesSent'),
       accessor: (row) => (
-        <Tooltip title="Bytes Sent" description="Total d'octets envoyés depuis le démarrage de l'interface." position="top">
+        <Tooltip title={t('interfaces.table.bytesSent')} description="Total d'octets envoyés depuis le démarrage de l'interface." position="top">
           <div className="font-mono text-white text-right">
             <div>{formatBytes(row.bytes_sent)}</div>
             <div className="text-xs text-gray-400">↑ {formatSpeed(row.bytes_sent / Math.max(1, (state.systemHealth?.uptime_seconds ?? 1)))}</div>
@@ -138,7 +138,7 @@ export default function Interfaces() {
       key: 'bytes_recv',
       header: t('interfaces.table.bytesReceived'),
       accessor: (row) => (
-        <Tooltip title="Bytes Received" description="Total d'octets reçus depuis le démarrage de l'interface." position="top">
+        <Tooltip title={t('interfaces.table.bytesReceived')} description="Total d'octets reçus depuis le démarrage de l'interface." position="top">
           <div className="font-mono text-white text-right">
             <div>{formatBytes(row.bytes_recv)}</div>
             <div className="text-xs text-gray-400">↓ {formatSpeed(row.bytes_recv / Math.max(1, (state.systemHealth?.uptime_seconds ?? 1)))}</div>
@@ -151,7 +151,7 @@ export default function Interfaces() {
       key: 'packets_sent',
       header: t('interfaces.table.packetsSent'),
       accessor: (row) => (
-        <Tooltip title="Packets Sent" description="Nombre de paquets envoyés." position="top">
+        <Tooltip title={t('interfaces.table.packetsSent')} description="Nombre de paquets envoyés." position="top">
           <span className="font-mono text-white">{row.packets_sent.toLocaleString()}</span>
         </Tooltip>
       ),
@@ -161,7 +161,7 @@ export default function Interfaces() {
       key: 'packets_recv',
       header: t('interfaces.table.packetsReceived'),
       accessor: (row) => (
-        <Tooltip title="Packets Received" description="Nombre de paquets reçus." position="top">
+        <Tooltip title={t('interfaces.table.packetsReceived')} description="Nombre de paquets reçus." position="top">
           <span className="font-mono text-white">{row.packets_recv.toLocaleString()}</span>
         </Tooltip>
       ),
@@ -174,7 +174,7 @@ export default function Interfaces() {
       accessor: (row) => (
         <div className="flex items-center justify-end gap-1">
           <Tooltip title="Copier le nom" description="Copie le nom de l'interface dans le presse-papiers." position="top">
-            <Button variant="ghost" size="icon" onClick={() => copyToClipboard(row.name)} aria-label="Copy name">
+            <Button variant="ghost" size="icon" onClick={() => copyToClipboard(row.name)} aria-label={t('interfaces.table.copyName')}>
               <Copy className="w-4 h-4" />
             </Button>
           </Tooltip>
@@ -206,10 +206,10 @@ export default function Interfaces() {
             </motion.div>
             <div>
               <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-                Network Interfaces
-                <Badge variant="info" size="sm" pulse>{interfaces.length} interfaces</Badge>
+                {t('interfaces.title')}
+                <Badge variant="info" size="sm" pulse>{t('interfaces.countBadge', { count: interfaces.length })}</Badge>
               </h2>
-              <p className="text-gray-400">{activeInterfaces} active &bull; {filteredInterfaces.length} displayed</p>
+              <p className="text-gray-400">{t('interfaces.activeDisplayed', { active: activeInterfaces, displayed: filteredInterfaces.length })}</p>
             </div>
           </div>
         </div>
@@ -226,7 +226,7 @@ export default function Interfaces() {
             </Tooltip>
           </div>
           <Tooltip title="Actualiser" description="Recharge la liste des interfaces et les compteurs de trafic." position="top">
-            <Button variant="outline" size="sm" onClick={handleRefresh} disabled={isRefreshing} aria-label="Refresh">
+            <Button variant="outline" size="sm" onClick={handleRefresh} disabled={isRefreshing} aria-label={t('common.refresh')}>
               <RefreshCw className={clsx('w-4 h-4 mr-1', isRefreshing && 'animate-spin')} /> Actualiser
             </Button>
           </Tooltip>

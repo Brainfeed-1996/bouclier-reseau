@@ -967,7 +967,7 @@ const [selectedCountry, setSelectedCountry] = useState<string | null>(null)
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                   <div className="flex flex-col gap-1">
                     <label className="text-xs text-gray-400">{t('network.dns.hostname')}</label>
-                    <Input value={dnsHostname} onChange={(e) => setDnsHostname(e.target.value)} placeholder="example.com" />
+                    <Input value={dnsHostname} onChange={(e) => setDnsHostname(e.target.value)} placeholder={'example.com'} />
                   </div>
                   <div className="flex flex-col gap-1">
                     <label className="text-xs text-gray-400">{t('network.dns.ipAddress')}</label>
@@ -1165,9 +1165,9 @@ const ProcessDetailModal = ({ connection, onClose, onBlock, onAllow, onQuarantin
                 <DetailRow label={t('network.processModal.basicInfo.processPath')} value={connection.processPath} copyable />
                 <DetailRow label={t('network.processModal.basicInfo.pid')} value={connection.pid} copyable />
                 <DetailRow label={t('network.processModal.basicInfo.protocol')} value={connection.protocol} />
-                <DetailRow label={t('network.processModal.basicInfo.state')} value={<StatusBadge status={connection.state === 'ESTABLISHED' ? 'online' : connection.state === 'CLOSED' ? 'offline' : 'connecting'} label={t('network.states.' + connection.state, { defaultValue: connection.state })} />} />
-                <DetailRow label={t('network.processModal.basicInfo.direction')} value={<Badge variant={connection.direction === 'inbound' ? 'success' : 'info'} size="sm">{t('network.connectionTable.direction.' + connection.direction)}</Badge>} />
-                <DetailRow label={t('network.processModal.basicInfo.threatLevel')} value={<Badge variant={connection.threatLevel === 'safe' ? 'success' : connection.threatLevel === 'suspicious' ? 'warning' : connection.threatLevel === 'malicious' ? 'danger' : 'neutral'} size="sm">{t('network.connectionTable.threatLevel.' + connection.threatLevel)}</Badge>} />
+                <DetailRow label={t('network.processModal.basicInfo.state')} value={<StatusBadge status={connection.state === 'ESTABLISHED' ? 'online' : connection.state === 'CLOSED' ? 'offline' : 'connecting'} label={t(`network.states.${connection.state}`, { defaultValue: connection.state })} />} />
+                <DetailRow label={t('network.processModal.basicInfo.direction')} value={<Badge variant={connection.direction === 'inbound' ? 'success' : 'info'} size="sm">{t(`network.connectionTable.direction.${connection.direction}`)}</Badge>} />
+                <DetailRow label={t('network.processModal.basicInfo.threatLevel')} value={<Badge variant={connection.threatLevel === 'safe' ? 'success' : connection.threatLevel === 'suspicious' ? 'warning' : connection.threatLevel === 'malicious' ? 'danger' : 'neutral'} size="sm">{t(`network.connectionTable.threatLevel.${connection.threatLevel}`)}</Badge>} />
                 <DetailRow label={t('network.processModal.basicInfo.country')} value={connection.country ? countryLabel(connection.country, i18n.language) : t('common.unknown')} />
                 <DetailRow label={t('network.processModal.basicInfo.city')} value={connection.city || t('common.unknown')} />
                 <DetailRow label={t('network.processModal.basicInfo.isp')} value={connection.isp || t('common.unknown')} />
@@ -1239,8 +1239,8 @@ const ProcessDetailModal = ({ connection, onClose, onBlock, onAllow, onQuarantin
                         <td className="px-4 py-3"><Badge variant="neutral" size="sm">{conn.protocol}</Badge></td>
                         <td className="px-4 py-3 font-mono text-xs text-gray-300">{conn.localAddress}:{conn.localPort}</td>
                         <td className="px-4 py-3 font-mono text-xs text-gray-300">{conn.remoteAddress}:{conn.remotePort}</td>
-                        <td className="px-4 py-3"><StatusBadge status={conn.state === 'ESTABLISHED' ? 'online' : conn.state === 'CLOSED' ? 'offline' : 'connecting'} label={t('network.states.' + conn.state, { defaultValue: conn.state })} /></td>
-                        <td className="px-4 py-3"><Badge variant={conn.direction === 'inbound' ? 'success' : 'info'} size="sm">{t('network.connectionTable.direction.' + conn.direction)}</Badge></td>
+                        <td className="px-4 py-3"><StatusBadge status={conn.state === 'ESTABLISHED' ? 'online' : conn.state === 'CLOSED' ? 'offline' : 'connecting'} label={t(`network.states.${conn.state}`, { defaultValue: conn.state })} /></td>
+                        <td className="px-4 py-3"><Badge variant={conn.direction === 'inbound' ? 'success' : 'info'} size="sm">{t(`network.connectionTable.direction.${conn.direction}`)}</Badge></td>
                         <td className="px-4 py-3 text-xs">
                           <div className="text-shield-green-400">↑ {formatBytes(conn.bytesSent)}</div>
                           <div className="text-shield-blue-400">↓ {formatBytes(conn.bytesReceived)}</div>
@@ -1320,8 +1320,8 @@ const ProcessDetailModal = ({ connection, onClose, onBlock, onAllow, onQuarantin
                         <div className="font-medium text-white">{rule.name}</div>
                         <div className="text-xs text-gray-400 flex items-center gap-2">
                           <Badge variant="neutral" size="sm">{rule.protocol}</Badge>
-                          <Badge variant={rule.direction === 'inbound' ? 'success' : rule.direction === 'outbound' ? 'info' : 'warning'} size="sm">{t('network.connectionTable.direction.' + rule.direction)}</Badge>
-                          <Badge variant={rule.action === 'block' ? 'danger' : rule.action === 'allow' ? 'success' : 'warning'} size="sm">{t('firewall.filters.actionOptions.' + rule.action)}</Badge>
+                          <Badge variant={rule.direction === 'inbound' ? 'success' : rule.direction === 'outbound' ? 'info' : 'warning'} size="sm">{t(`network.connectionTable.direction.${rule.direction}`)}</Badge>
+                          <Badge variant={rule.action === 'block' ? 'danger' : rule.action === 'allow' ? 'success' : 'warning'} size="sm">{t(`firewall.filters.actionOptions.${rule.action}`)}</Badge>
                         </div>
                       </div>
                     </div>
@@ -1396,9 +1396,9 @@ function ProcessDetailDrawer({ connection, onClose, onBlock, onAllow, onQuaranti
                 <DetailRow label={t('network.processModal.basicInfo.processPath')} value={connection.processPath} copyable />
                 <DetailRow label={t('network.processModal.basicInfo.pid')} value={connection.pid} copyable />
                 <DetailRow label={t('network.processModal.basicInfo.protocol')} value={connection.protocol} />
-                <DetailRow label={t('network.processModal.basicInfo.state')} value={<StatusBadge status={connection.state === 'ESTABLISHED' ? 'online' : connection.state === 'CLOSED' ? 'offline' : 'connecting'} label={t('network.states.' + connection.state, { defaultValue: connection.state })} />} />
-                <DetailRow label={t('network.processModal.basicInfo.direction')} value={<Badge variant={connection.direction === 'inbound' ? 'success' : 'info'} size="sm">{t('network.connectionTable.direction.' + connection.direction)}</Badge>} />
-                <DetailRow label={t('network.processModal.basicInfo.threatLevel')} value={<Badge variant={connection.threatLevel === 'safe' ? 'success' : connection.threatLevel === 'suspicious' ? 'warning' : connection.threatLevel === 'malicious' ? 'danger' : 'neutral'} size="sm">{t('network.connectionTable.threatLevel.' + connection.threatLevel)}</Badge>} />
+                <DetailRow label={t('network.processModal.basicInfo.state')} value={<StatusBadge status={connection.state === 'ESTABLISHED' ? 'online' : connection.state === 'CLOSED' ? 'offline' : 'connecting'} label={t(`network.states.${connection.state}`, { defaultValue: connection.state })} />} />
+                <DetailRow label={t('network.processModal.basicInfo.direction')} value={<Badge variant={connection.direction === 'inbound' ? 'success' : 'info'} size="sm">{t(`network.connectionTable.direction.${connection.direction}`)}</Badge>} />
+                <DetailRow label={t('network.processModal.basicInfo.threatLevel')} value={<Badge variant={connection.threatLevel === 'safe' ? 'success' : connection.threatLevel === 'suspicious' ? 'warning' : connection.threatLevel === 'malicious' ? 'danger' : 'neutral'} size="sm">{t(`network.connectionTable.threatLevel.${connection.threatLevel}`)}</Badge>} />
                 <DetailRow label={t('network.processModal.basicInfo.country')} value={connection.country ? countryLabel(connection.country, i18n.language) : t('common.unknown')} />
                 <DetailRow label={t('network.processModal.basicInfo.city')} value={connection.city || t('common.unknown')} />
                 <DetailRow label={t('network.processModal.basicInfo.isp')} value={connection.isp || t('common.unknown')} />
@@ -1519,8 +1519,8 @@ function ProcessDetailDrawer({ connection, onClose, onBlock, onAllow, onQuaranti
                           <div className="font-medium text-white truncate">{rule.name}</div>
                           <div className="text-xs text-gray-400 flex items-center gap-1">
                             <Badge variant="neutral" size="sm">{rule.protocol}</Badge>
-                            <Badge variant={rule.direction === 'inbound' ? 'success' : rule.direction === 'outbound' ? 'info' : 'warning'} size="sm">{t('network.connectionTable.direction.' + rule.direction)}</Badge>
-                            <Badge variant={rule.action === 'block' ? 'danger' : rule.action === 'allow' ? 'success' : 'warning'} size="sm">{t('firewall.filters.actionOptions.' + rule.action)}</Badge>
+                            <Badge variant={rule.direction === 'inbound' ? 'success' : rule.direction === 'outbound' ? 'info' : 'warning'} size="sm">{t(`network.connectionTable.direction.${rule.direction}`)}</Badge>
+                            <Badge variant={rule.action === 'block' ? 'danger' : rule.action === 'allow' ? 'success' : 'warning'} size="sm">{t(`firewall.filters.actionOptions.${rule.action}`)}</Badge>
                           </div>
                         </div>
                       </div>

@@ -1779,7 +1779,7 @@ export default function Reports() {
       type: 'network',
       template: 'technical',
       format: 'pdf',
-      title: 'Network Activity Report',
+      title: t('reports.defaultTitle'),
       dateRange: { from: toInputDate(subDays(now, 7)), to: toInputDate(now) },
       sections: defaultSections('network'),
       schedule: { enabled: false, frequency: 'weekly', time: '09:00' },

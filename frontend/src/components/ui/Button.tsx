@@ -32,7 +32,7 @@ const sizes = {
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = 'primary', size = 'md', loading, leftIcon, rightIcon, fullWidth, animate = true, disabled, children, ...props }, ref) => {
-    const { t } = useTranslation('components')
+    const { t } = useTranslation()
     const reduce = useReducedMotion()
     const isDisabled = disabled || loading
     const motionEnabled = animate && !reduce && !isDisabled
@@ -64,7 +64,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
             exit={{ opacity: 0, scale: 0.8 }}
           >
             <Loader2 className="w-4 h-4 animate-spin" />
-            <span>{t('button.loading')}</span>
+            <span>{t('components.button.loading')}</span>
           </motion.div>
         ) : (
           <span className="flex items-center justify-center gap-2">

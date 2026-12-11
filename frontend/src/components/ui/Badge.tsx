@@ -79,12 +79,12 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(
 Badge.displayName = 'Badge'
 
 export const StatusBadge = ({ status, label }: { status: 'online' | 'offline' | 'connecting' | 'error'; label?: string }) => {
-  const { t } = useTranslation('components')
+  const { t } = useTranslation()
   const variants = {
-    online: { variant: 'online' as const, pulse: true, text: label || t('badge.status.online') },
-    offline: { variant: 'offline' as const, pulse: false, text: label || t('badge.status.offline') },
-    connecting: { variant: 'warning' as const, pulse: true, text: label || t('badge.status.connecting') },
-    error: { variant: 'danger' as const, pulse: false, text: label || t('badge.status.error') },
+    online: { variant: 'online' as const, pulse: true, text: label || t('components.badge.status.online') },
+    offline: { variant: 'offline' as const, pulse: false, text: label || t('components.badge.status.offline') },
+    connecting: { variant: 'warning' as const, pulse: true, text: label || t('components.badge.status.connecting') },
+    error: { variant: 'danger' as const, pulse: false, text: label || t('components.badge.status.error') },
   }
 
   const config = variants[status]

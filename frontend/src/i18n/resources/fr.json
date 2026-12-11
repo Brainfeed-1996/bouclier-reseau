@@ -203,7 +203,8 @@
     },
     "hero": {
       "title": "Bouclier Réseau",
-      "subtitle": "Protection en temps réel sur toutes les interfaces réseau surveillées. {{count}} connexions suivies."
+      "subtitle": "Protection en temps réel sur toutes les interfaces réseau surveillées. {{count}} connexions suivies.",
+      "interfacesMonitored": "Interfaces surveillées"
     },
     "trends": {
       "blocked": "bloqués",
@@ -559,7 +560,8 @@
       },
       "direction": {
         "inbound": "Entrant",
-        "outbound": "Sortant"
+        "outbound": "Sortant",
+        "both": "Les deux"
       },
       "menu": {
         "viewDetails": "Voir les détails",
@@ -681,13 +683,16 @@
       "packetsSent": "Paquets envoyés",
       "packetsReceived": "Paquets reçus",
       "actions": "Actions",
-      "empty": "Aucune interface réseau trouvée"
+      "empty": "Aucune interface réseau trouvée",
+      "copyName": "Copier le nom"
     },
     "toast": {
       "refreshed": "Interfaces actualisées",
       "refreshFailed": "Échec d'actualisation des interfaces",
       "copied": "Copié dans le presse-papiers"
-    }
+    },
+    "countBadge": "{{count}} interfaces",
+    "activeDisplayed": "{{active}} actives • {{displayed}} affichées"
   },
   "ipBlocker": {
     "title": "Bloqueur d'IP",
@@ -1166,7 +1171,14 @@
       "medium": "Moyen",
       "low": "Faible",
       "restorable": "Restaurable",
-      "breakdown": "Critique : {{critical}}, Élevé : {{high}}, Moyen : {{medium}}, Faible : {{low}}"
+      "breakdown": "Critique : {{critical}}, Élevé : {{high}}, Moyen : {{medium}}, Faible : {{low}}",
+      "threatsIsolated": "menaces isolées",
+      "clean": "propre",
+      "none": "aucun",
+      "last7Days": "(7 jours)",
+      "last30Days": "(30 jours)",
+      "breakdownTitle": "Répartition des menaces",
+      "noItemsToBreakdown": "Aucun élément à répartir."
     },
     "table": {
       "selectFile": "Sélectionner {{filename}}",
@@ -1179,12 +1191,20 @@
       "threatDetected": "Menace détectée",
       "size": "Taille",
       "sha256": "SHA256",
+      "restoreFile": "Restaurer {{filename}}",
+      "deleteFile": "Supprimer {{filename}}",
+      "viewDetailsFile": "Voir les détails de {{filename}}",
+      "fileName": "Nom de fichier",
+      "quarantinedAt": "Date de quarantaine",
+      "countInfo": "{{filtered}} sur {{total}} élément(s)",
+      "sortedBy": "Trié par {{key}}",
       "actions": {
-        "restore": "Restaurer à l'emplacement original",
         "delete": "Suppression permanente",
+        "restore": "Restaurer à l'emplacement original",
         "viewDetails": "Voir les détails",
         "more": "Plus d'actions"
-      }
+      },
+      "actionsHeader": "Actions"
     },
     "actionMenu": {
       "restore": "Restaurer à l'emplacement original",
@@ -1253,7 +1273,8 @@
         "placeholder": "ex. C:\\Users\\Public\\Recovered",
         "cancel": "Annuler",
         "restore": "Restaurer"
-      }
+      },
+      "panelTitle": "Détails de l'élément"
     },
     "settings": {
       "title": "Paramètres de quarantaine",
@@ -1294,7 +1315,27 @@
       "shaCopied": "SHA256 copié",
       "pathCopied": "Chemin copié",
       "pathCopiedManual": "Chemin copié dans le presse-papiers — ouvrir dans l'explorateur manuellement",
-      "settingsSaved": "Paramètres de quarantaine enregistrés"
+      "settingsSaved": "Paramètres de quarantaine enregistrés",
+      "loadFailed": "Échec du chargement des éléments en quarantaine",
+      "importFailed": "Échec de l'import du fichier",
+      "importedCount": "{{count}} élément(s) importé(s) depuis {{filename}}",
+      "wipedCount": "{{count}} élément(s) effacés de manière sécurisée",
+      "restoredCount": "{{count}} élément(s) restaurés",
+      "deletedCount": "{{count}} élément(s) supprimés",
+      "submitAnalysisPending": "Soumettre pour analyse — intégration backend en attente",
+      "csvInvalid": "CSV invalide : au moins un en-tête et une ligne de données sont requis",
+      "unsupportedFile": "Type de fichier non pris en charge. Utilisez .json ou .csv",
+      "invalidFormat": "Format invalide : tableau ou {items: [...]} attendu",
+      "importedThreat": "Menace importée",
+      "importedReason": "Importée depuis un fichier"
+    },
+    "confirm": {
+      "secureDeleteTitle": "Suppression sécurisée",
+      "deleteTitle": "Suppression permanente",
+      "secureWipeMessage": "Effacer de manière sécurisée {{count}} élément(s) ? Les données seront écrasées et ne pourront pas être récupérées.",
+      "deleteMessage": "Supprimer définitivement {{count}} élément(s) ? Cette action est irréversible.",
+      "bulkRestoreMessage": "Restaurer {{count}} élément(s) à leur emplacement d'origine ? Nécessite les privilèges administrateur.",
+      "secureWipeSelectedTitle": "Effacement sécurisé de la sélection"
     }
   },
   "alerts": {
@@ -1449,7 +1490,14 @@
       },
       "existingRule": "{{name}} • {{type}} • {{condition}} {{threshold}} • {{severity}}",
       "notificationPreferences": "Préférences de notification",
-      "deleteRule": "Supprimer la règle"
+      "deleteRule": "Supprimer la règle",
+      "builtIn": {
+        "highConnectionRate": "Taux de connexions élevé",
+        "suspiciousPortAccess": "Accès à un port suspect",
+        "quarantineDetection": "Détection de quarantaine",
+        "firewallRuleHit": "Règle pare-feu déclenchée",
+        "systemResourceExhaustion": "Épuisement des ressources système"
+      }
     },
     "shortcutsModal": {
       "title": "Raccourcis clavier",
@@ -1723,7 +1771,8 @@
       "scheduleRemoved": "Planification supprimée",
       "generateFailed": "Échec de la génération du rapport",
       "exportFailed": "Échec de l'export du rapport"
-    }
+    },
+    "defaultTitle": "Rapport d'activité réseau"
   },
   "settings": {
     "header": {
@@ -2001,7 +2050,8 @@
     "modal": {
       "confirm": "Confirmer",
       "cancel": "Annuler",
-      "closeDrawer": "Fermer le tiroir"
+      "closeDrawer": "Fermer le tiroir",
+      "closeModal": "Fermer la fenêtre modale"
     },
     "input": {
       "hidePassword": "Masquer le mot de passe",
@@ -2018,7 +2068,8 @@
       "previousPage": "Page précédente",
       "nextPage": "Page suivante",
       "pageInfo": "Page {{current}} sur {{total}}",
-      "showingInfo": "Affichage de {{start}} à {{end}} sur {{total}} résultats"
+      "showingInfo": "Affichage de {{start}} à {{end}} sur {{total}} résultats",
+      "selectRow": "Sélectionner la ligne"
     },
     "sidebar": {
       "expand": "Développer la barre latérale",
@@ -2039,12 +2090,14 @@
       "languages": {
         "en": "Anglais",
         "fr": "Français"
-      }
+      },
+      "mainNavigation": "Navigation principale"
     },
     "charts": {
       "loading": "Chargement…",
       "error": "Échec du chargement du graphique",
-      "noData": "Aucune donnée"
+      "noData": "Aucune donnée",
+      "noValue": "Aucune valeur à afficher"
     },
     "dropdownMenu": {
       "viewDetails": "Voir les détails",
@@ -2151,13 +2204,15 @@
         "inbound": " a établi une connexion entrante vers ",
         "outbound": " a établi une connexion sortante vers "
       },
-      "blocked": " bloqué par la règle lors de la connexion vers ",
+      "blocked": " bloqué par la règle ",
       "threat": {
-        "critical": "menace critique détectée : dans ",
-        "high": "menace de gravité élevée détectée : dans ",
-        "default": "menace détectée : dans "
+        "critical": "menace critique détectée : ",
+        "high": "menace de gravité élevée détectée : ",
+        "default": "menace détectée : "
       },
-      "test": "Test vocal Bouclier Réseau. La synthèse vocale fonctionne correctement."
+      "test": "Test vocal Bouclier Réseau. La synthèse vocale fonctionne correctement.",
+      "blockedConnecting": " lors de la connexion vers ",
+      "threatLocation": " dans le fichier "
     }
   },
   "formatters": {
@@ -2190,6 +2245,17 @@
       "quarantine": "Fichiers menaçants isolés",
       "reports": "Rapports d'activité",
       "settings": "Préférences et configuration"
+    },
+    "readMore": "Lire la documentation",
+    "settings": {
+      "general": "Préférences générales et notifications",
+      "network": "Paramètres de surveillance réseau",
+      "firewall": "Paramètres du pare-feu",
+      "quarantine": "Paramètres de quarantaine",
+      "voice": "Paramètres des alertes vocales",
+      "appearance": "Apparence, langue et animations",
+      "advanced": "Paramètres avancés et journaux",
+      "about": "À propos de Bouclier Réseau"
     }
   }
 }

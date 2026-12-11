@@ -10,7 +10,7 @@ interface VoiceOptions {
 
 export function useVoice() {
   const { config } = useConfig()
-  const { t } = useTranslation('hooks')
+  const { t } = useTranslation()
   const [isSpeaking, setIsSpeaking] = useState(false)
   const [isSupported, setIsSupported] = useState(false)
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([])
@@ -95,29 +95,30 @@ export function useVoice() {
   const speakAlert = useCallback((title: string, message: string, severity: 'info' | 'warning' | 'critical') => {
     if (!config?.voice.enabled) return
     
-    const prefixKey = `voice.prefix.${severity}`
+    const prefixKey = `hooks.voice.prefix.${severity}`
     const prefix = t(prefixKey)
     speak(`${prefix}${title}. ${message}`, 'high', true)
   }, [speak, config?.voice.enabled, t])
 
   const speakConnection = useCallback((processName: string, remoteAddress: string, direction: 'inbound' | 'outbound') => {
     if (!config?.voice.enabled || !config?.voice.announceConnections) return
-    const connectionKey = direction === 'inbound' ? 'voice.connection.inbound' : 'voice.connection.outbound'
+    const connectionKey = direction === 'inbound' ? 'hooks.voice.connection.inbound' : 'hooks.voice.connection.outbound'
     const connectionText = t(connectionKey)
     speak(`${processName}${connectionText}${remoteAddress}`, 'low')
   }, [speak, config?.voice.enabled, config?.voice.announceConnections, t])
 
   const speakBlocked = useCallback((processName: string, remoteAddress: string, ruleName: string) => {
     if (!config?.voice.enabled || !config?.voice.announceBlocked) return
-    const blockedText = t('voice.blocked')
-    speak(`${processName}${blockedText}${ruleName} when connecting to ${remoteAddress}`, 'normal')
+    const blockedText = t('hooks.voice.blocked')
+    const connectingText = t('hooks.voice.blockedConnecting')
+    speak(`${processName}${blockedText}${ruleName}${connectingText}${remoteAddress}`, 'normal')
   }, [speak, config?.voice.enabled, config?.voice.announceBlocked, t])
 
   const speakThreat = useCallback((threatName: string, fileName: string, severity: 'low' | 'medium' | 'high' | 'critical') => {
     if (!config?.voice.enabled || !config?.voice.announceThreats) return
-    const threatKey = severity === 'critical' ? 'voice.threat.critical' : severity === 'high' ? 'voice.threat.high' : 'voice.threat.default'
+    const threatKey = severity === 'critical' ? 'hooks.voice.threat.critical' : severity === 'high' ? 'hooks.voice.threat.high' : 'hooks.voice.threat.default'
     const threatText = t(threatKey)
-    speak(`${threatText}${threatName} in ${fileName}`, 'high', true)
+    speak(`${threatText}${threatName}${t('hooks.voice.threatLocation')}${fileName}`, 'high', true)
   }, [speak, config?.voice.enabled, config?.voice.announceThreats, t])
 
   const stop = useCallback(() => {
@@ -136,7 +137,7 @@ export function useVoice() {
   }, [])
 
   const testVoice = useCallback(() => {
-    speak(t('voice.test'), 'normal', true)
+    speak(t('hooks.voice.test'), 'normal', true)
   }, [speak, t])
 
   return {

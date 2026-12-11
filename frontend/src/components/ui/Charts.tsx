@@ -47,7 +47,7 @@ interface ChartContainerProps extends HTMLAttributes<HTMLDivElement> {
 
 export const ChartContainer = forwardRef<HTMLDivElement, ChartContainerProps>(
   ({ className, title, subtitle, action, loading, error, height = 300, children, emptyMessage, hasData = true, ...props }, ref) => {
-    const { t } = useTranslation('components')
+    const { t } = useTranslation()
     return (
       <motion.div
         ref={ref}
@@ -93,7 +93,7 @@ export const ChartContainer = forwardRef<HTMLDivElement, ChartContainerProps>(
           <div className="flex items-center justify-center h-[calc(100%-80px)]">
             <div className="flex flex-col items-center gap-4 text-gray-500">
               <Activity className="w-8 h-8 animate-spin text-shield-blue-400" />
-              <span>{t('charts.loading')}</span>
+              <span>{t('components.charts.loading')}</span>
             </div>
           </div>
         )}
@@ -106,7 +106,7 @@ export const ChartContainer = forwardRef<HTMLDivElement, ChartContainerProps>(
           <div className="flex items-center justify-center h-[calc(100%-80px)] text-gray-500">
             <div className="text-center">
               <Activity className="w-10 h-10 mx-auto mb-3 text-gray-600" />
-              <p className="text-sm">{emptyMessage || t('charts.noData')}</p>
+              <p className="text-sm">{emptyMessage || t('components.charts.noData')}</p>
             </div>
           </div>
         )}
@@ -139,12 +139,12 @@ interface EmptyStateProps {
 }
 
 function EmptyState({ height, message }: EmptyStateProps) {
-  const { t } = useTranslation('components')
+  const { t } = useTranslation()
   return (
     <div style={{ height }} className="flex items-center justify-center">
       <div className="text-center text-gray-500">
         <Activity className="w-10 h-10 mx-auto mb-3 text-gray-600 animate-pulse" />
-        <p className="text-sm">{message || t('charts.noData')}</p>
+        <p className="text-sm">{message || t('components.charts.noData')}</p>
       </div>
     </div>
   )
@@ -367,6 +367,7 @@ export function PieChartComponent({
   animated = true,
   showLabels = true,
 }: PieChartProps) {
+  const { t } = useTranslation()
   const reduce = useReducedMotion()
   const shouldAnimate = animated && !reduce
 
@@ -378,7 +379,7 @@ export function PieChartComponent({
   const hasData = totalValue > 0
 
   if (!hasData) {
-    return <EmptyState height={height} message="Aucune valeur à afficher" />
+    return <EmptyState height={height} message={t('components.charts.noValue')} />
   }
 
   return (

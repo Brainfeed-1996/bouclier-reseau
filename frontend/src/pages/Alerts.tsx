@@ -217,7 +217,7 @@ function SeverityBadge({
   };
   return (
     <Tooltip
-      title={`Sévérité : ${t("alerts.filters.severity." + SEVERITY_KEYS[severity])}`}
+      title={`Sévérité : ${t(`alerts.filters.severity.${SEVERITY_KEYS[severity]}`)}`}
       description={descriptions[severity]}
     >
       <Badge
@@ -232,7 +232,7 @@ function SeverityBadge({
         dot
         pulse={severity === "critical"}
       >
-        {t("alerts.filters.severity." + SEVERITY_KEYS[severity])}
+        {t(`alerts.filters.severity.${SEVERITY_KEYS[severity]}`)}
       </Badge>
     </Tooltip>
   );
@@ -246,7 +246,7 @@ function TypeBadge({ type }: { type: Alert["type"] }) {
       description="Catégorie de l'événement : connexion, pare-feu, quarantaine, système, réseau ou menace."
     >
       <Badge variant="neutral" size="sm" icon={TYPE_ICONS[type]}>
-        {t("alerts.filters.typeOptions." + TYPE_KEYS[type])}
+        {t(`alerts.filters.typeOptions.${TYPE_KEYS[type]}`)}
       </Badge>
     </Tooltip>
   );
@@ -678,7 +678,7 @@ function FilterToolbar({
               </Button>
             </Tooltip>
             <Tooltip
-              title={wsConnected ? "Connecté (Live)" : "Déconnecté"}
+              title={wsConnected ? t("alerts.filters.websocketConnected") : t("alerts.filters.websocketDisconnected")}
               description={
                 wsConnected
                   ? "La connexion temps réel au serveur est active : les alertes arrivent automatiquement."
@@ -710,8 +710,7 @@ function FilterToolbar({
                     key={severity}
                     title={
                       t(
-                        "alerts.filters.severity." +
-                          SEVERITY_KEYS[severity as AlertSeverity],
+                        `alerts.filters.severity.${SEVERITY_KEYS[severity as AlertSeverity]}`,
                       ) +
                       " (" +
                       (stats.bySeverity[severity as AlertSeverity] || 0) +
@@ -763,8 +762,7 @@ function FilterToolbar({
                       >
                         {
                           t(
-                            "alerts.filters.severity." +
-                              SEVERITY_KEYS[severity as AlertSeverity],
+                            `alerts.filters.severity.${SEVERITY_KEYS[severity as AlertSeverity]}`,
                           )[0]
                         }
                       </Badge>
@@ -795,8 +793,7 @@ function FilterToolbar({
                     item === "all"
                       ? t("alerts.filters.typeOptions.all")
                       : t(
-                          "alerts.filters.typeOptions." +
-                            TYPE_KEYS[item as Alert["type"]],
+                          `alerts.filters.typeOptions.${TYPE_KEYS[item as Alert["type"]]}`,
                         ),
                 }))}
                 onChange={(e) =>
@@ -910,7 +907,7 @@ function FilterToolbar({
                       variant={viewMode === mode ? "primary" : "ghost"}
                       size="icon"
                       onClick={() => onViewModeChange(mode)}
-                      aria-label={t("alerts.filters.viewModes." + mode)}
+                      aria-label={t(`alerts.filters.viewModes.${mode}`)}
                     >
                       {mode === "compact" && <Minimize2 className="w-4 h-4" />}
                       {mode === "list" && <Square className="w-4 h-4" />}
@@ -1070,7 +1067,7 @@ function StatsDashboard({
   const pieData = Object.entries(stats.byType)
     .filter(([, value]) => value > 0)
     .map(([name, value]) => ({
-      name: t("alerts.filters.typeOptions." + TYPE_KEYS[name as Alert["type"]]),
+      name: t(`alerts.filters.typeOptions.${TYPE_KEYS[name as Alert["type"]]}`),
       value,
       color:
         name === "threat"
@@ -1280,9 +1277,9 @@ function AlertDetailModal({
       onClose={onClose}
       title={alert.title}
       description={
-        t("alerts.filters.severity." + SEVERITY_KEYS[alert.severity]) +
+        t(`alerts.filters.severity.${SEVERITY_KEYS[alert.severity]}`) +
         " • " +
-        t("alerts.filters.typeOptions." + TYPE_KEYS[alert.type]) +
+        t(`alerts.filters.typeOptions.${TYPE_KEYS[alert.type]}`) +
         " • " +
         formatRelativeTime(alert.timestamp)
       }
@@ -1623,7 +1620,7 @@ function AlertRulesModal({ isOpen, onClose }: AlertRulesModalProps) {
   >([
     {
       id: "1",
-      name: "High Connection Rate",
+      name: t("alerts.rulesModal.builtIn.highConnectionRate"),
       enabled: true,
       type: "network",
       condition: "connections_per_second >",
@@ -1633,7 +1630,7 @@ function AlertRulesModal({ isOpen, onClose }: AlertRulesModalProps) {
     },
     {
       id: "2",
-      name: "Suspicious Port Access",
+      name: t("alerts.rulesModal.builtIn.suspiciousPortAccess"),
       enabled: true,
       type: "connection",
       condition: "port in",
@@ -1643,7 +1640,7 @@ function AlertRulesModal({ isOpen, onClose }: AlertRulesModalProps) {
     },
     {
       id: "3",
-      name: "Quarantine Detection",
+      name: t("alerts.rulesModal.builtIn.quarantineDetection"),
       enabled: true,
       type: "quarantine",
       condition: "threat_detected",
@@ -1653,7 +1650,7 @@ function AlertRulesModal({ isOpen, onClose }: AlertRulesModalProps) {
     },
     {
       id: "4",
-      name: "Firewall Rule Hit",
+      name: t("alerts.rulesModal.builtIn.firewallRuleHit"),
       enabled: false,
       type: "firewall",
       condition: "blocked_connections >",
@@ -1663,7 +1660,7 @@ function AlertRulesModal({ isOpen, onClose }: AlertRulesModalProps) {
     },
     {
       id: "5",
-      name: "System Resource Exhaustion",
+      name: t("alerts.rulesModal.builtIn.systemResourceExhaustion"),
       enabled: true,
       type: "system",
       condition: "cpu_usage >",
@@ -1744,7 +1741,7 @@ function AlertRulesModal({ isOpen, onClose }: AlertRulesModalProps) {
                     .filter((item) => item !== "all")
                     .map((item) => ({
                       value: item,
-                      label: t("alerts.filters.typeOptions." + TYPE_KEYS[item]),
+                      label: t(`alerts.filters.typeOptions.${TYPE_KEYS[item]}`),
                     }))}
                   onChange={(e) =>
                     setNewRule({
@@ -1823,8 +1820,7 @@ function AlertRulesModal({ isOpen, onClose }: AlertRulesModalProps) {
                   options={["critical", "warning", "info"].map((s) => ({
                     value: s,
                     label: t(
-                      "alerts.filters.severity." +
-                        SEVERITY_KEYS[s as AlertSeverity],
+                      `alerts.filters.severity.${SEVERITY_KEYS[s as AlertSeverity]}`,
                     ),
                   }))}
                   onChange={(e) =>
@@ -1859,7 +1855,7 @@ function AlertRulesModal({ isOpen, onClose }: AlertRulesModalProps) {
                         }
                       />
                       <span className="text-sm text-gray-300 capitalize">
-                        {t("alerts.rulesModal.form.actionOptions." + action)}
+                        {t(`alerts.rulesModal.form.actionOptions.${action}`)}
                       </span>
                     </label>
                   ))}
@@ -1918,7 +1914,7 @@ function AlertRulesModal({ isOpen, onClose }: AlertRulesModalProps) {
                       <h5 className="font-medium text-white">{rule.name}</h5>
                       <p className="text-sm text-gray-400">
                         {t(
-                          "alerts.filters.typeOptions." + TYPE_KEYS[rule.type],
+                          `alerts.filters.typeOptions.${TYPE_KEYS[rule.type]}`,
                         ) +
                           " • " +
                           rule.condition +
@@ -1926,15 +1922,14 @@ function AlertRulesModal({ isOpen, onClose }: AlertRulesModalProps) {
                           rule.threshold +
                           " • " +
                           t(
-                            "alerts.filters.severity." +
-                              SEVERITY_KEYS[rule.severity],
+                            `alerts.filters.severity.${SEVERITY_KEYS[rule.severity]}`,
                           )}
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-1">
                       {rule.actions.map((action) => (
                         <Badge key={action} variant="neutral" size="sm">
-                          {t("alerts.rulesModal.form.actionOptions." + action)}
+                          {t(`alerts.rulesModal.form.actionOptions.${action}`)}
                         </Badge>
                       ))}
                     </div>
@@ -1971,7 +1966,7 @@ function AlertRulesModal({ isOpen, onClose }: AlertRulesModalProps) {
                 <Card key={type} variant="outlined" padding="md">
                   <div className="flex items-center gap-3 mb-3">
                     <Badge variant="neutral" icon={TYPE_ICONS[type]}>
-                      {t("alerts.filters.typeOptions." + TYPE_KEYS[type])}
+                      {t(`alerts.filters.typeOptions.${TYPE_KEYS[type]}`)}
                     </Badge>
                   </div>
                   <div className="space-y-2">

@@ -73,30 +73,30 @@ import type { QuarantineItem, QuarantineSeverity, NetworkConnection, FirewallRul
 /* Constants                                                          */
 /* ------------------------------------------------------------------ */
 
-const SEVERITY_CONFIG: Record<QuarantineSeverity, { label: string; variant: 'success' | 'warning' | 'danger' | 'info'; color: string }> = {
-  critical: { label: 'Critical', variant: 'danger', color: '#ef4444' },
-  high: { label: 'High', variant: 'warning', color: '#f59e0b' },
-  medium: { label: 'Medium', variant: 'warning', color: '#f59e0b' },
-  low: { label: 'Low', variant: 'success', color: '#22c55e' },
+const SEVERITY_CONFIG: Record<QuarantineSeverity, { variant: 'success' | 'warning' | 'danger' | 'info'; color: string }> = {
+  critical: { variant: 'danger', color: '#ef4444' },
+  high: { variant: 'warning', color: '#f59e0b' },
+  medium: { variant: 'warning', color: '#f59e0b' },
+  low: { variant: 'success', color: '#22c55e' },
 }
 
 const THREAT_TYPE_LABELS: Record<string, string> = {
-  virus: 'Virus',
-  trojan: 'Trojan',
-  worm: 'Worm',
-  ransomware: 'Ransomware',
-  spyware: 'Spyware',
-  adware: 'Adware',
-  rootkit: 'Rootkit',
-  keylogger: 'Keylogger',
-  exploit: 'Exploit',
-  suspicious: 'Suspicious',
+  virus: 'quarantine.header.types.virus',
+  trojan: 'quarantine.header.types.trojan',
+  worm: 'quarantine.header.types.worm',
+  ransomware: 'quarantine.header.types.ransomware',
+  spyware: 'quarantine.header.types.spyware',
+  adware: 'quarantine.header.types.adware',
+  rootkit: 'quarantine.header.types.rootkit',
+  keylogger: 'quarantine.header.types.keylogger',
+  exploit: 'quarantine.header.types.exploit',
+  suspicious: 'quarantine.header.types.suspicious',
 }
 
 const SECURE_DELETE_METHODS = [
-  { value: 'single-pass', label: 'Single pass (zeros)' },
-  { value: 'dod-5220', label: 'DoD 5220.22-M (3 passes)' },
-  { value: 'gutmann', label: 'Gutmann (35 passes)' },
+  { value: 'single-pass', labelKey: 'quarantine.settings.method.single' },
+  { value: 'dod-5220', labelKey: 'quarantine.settings.method.dod' },
+  { value: 'gutmann', labelKey: 'quarantine.settings.method.gutmann' },
 ]
 
 const EMPTY_EXTENSION_LABEL = 'Unknown'
@@ -163,8 +163,9 @@ function getFileIcon(fileName: string, className: string): ReactNode {
   }
 }
 
-function severityBadge(severity: QuarantineSeverity) {
+function severityBadge(severity: QuarantineSeverity, t: ReturnType<typeof useTranslation>['t']) {
   const cfg = SEVERITY_CONFIG[severity]
+  const label = t(`quarantine.header.severity.${severity}`)
   const descriptions: Record<QuarantineSeverity, string> = {
     critical: 'Sévérité critique : menace très dangereuse nécessitant une attention immédiate.',
     high: 'Sévérité élevée : menace sérieuse à traiter rapidement.',
@@ -172,9 +173,9 @@ function severityBadge(severity: QuarantineSeverity) {
     low: 'Sévérité faible : menace mineure, risque limité.',
   }
   return (
-    <Tooltip title={`Sévérité : ${cfg.label}`} description={descriptions[severity]}>
+    <Tooltip title={`${t('alerts.filters.severityLabel')} ${label}`} description={descriptions[severity]}>
       <Badge variant={cfg.variant} size="sm">
-        {cfg.label}
+        {label}
       </Badge>
     </Tooltip>
   )
@@ -243,6 +244,7 @@ interface FileRowProps {
 }
 
 function FileRow({ item, selected, onSelect, onAction, busyIds }: FileRowProps) {
+  const { t } = useTranslation()
   const severity = item.severity ?? 'low'
   const cfg = SEVERITY_CONFIG[severity]
   const hash = item.sha256 || item.fileHash
@@ -265,7 +267,7 @@ function FileRow({ item, selected, onSelect, onAction, busyIds }: FileRowProps) 
             checked={selected}
             onChange={() => onSelect(item.id)}
             className="w-4 h-4 rounded border-border-light bg-background-card text-shield-blue-500 focus:ring-shield-blue-500"
-            aria-label={`Select ${item.fileName}`}
+            aria-label={t('quarantine.table.selectFile', { filename: item.fileName })}
           />
         </Tooltip>
       </td>
@@ -280,9 +282,9 @@ function FileRow({ item, selected, onSelect, onAction, busyIds }: FileRowProps) 
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <span className="text-sm font-medium text-white truncate">{item.fileName}</span>
-              {severityBadge(severity)}
+              {severityBadge(severity, t)}
             </div>
-            <p className="text-xs text-gray-500 truncate">{THREAT_TYPE_LABELS[item.threatType] ?? item.threatType}</p>
+            <p className="text-xs text-gray-500 truncate">{THREAT_TYPE_LABELS[item.threatType] ? t(THREAT_TYPE_LABELS[item.threatType]) : item.threatType}</p>
           </div>
         </div>
       </td>
@@ -303,8 +305,8 @@ function FileRow({ item, selected, onSelect, onAction, busyIds }: FileRowProps) 
         )}
       </td>
       <td className="px-4 py-4">
-        <span className="text-sm text-gray-300 truncate" title={item.reason || 'Threat detected'}>
-          {item.reason || 'Threat detected'}
+        <span className="text-sm text-gray-300 truncate" title={item.reason || t('quarantine.table.threatDetected')}>
+          {item.reason || t('quarantine.table.threatDetected')}
         </span>
       </td>
       <td className="px-4 py-4 text-right">
@@ -321,9 +323,9 @@ function FileRow({ item, selected, onSelect, onAction, busyIds }: FileRowProps) 
                 variant="ghost"
                 size="icon"
                 onClick={() => onAction('restore', item)}
-                aria-label={`Restore ${item.fileName}`}
+                aria-label={t('quarantine.table.restoreFile', { filename: item.fileName })}
                 className="text-shield-blue-400 hover:text-shield-blue-300"
-                title="Restore to original location"
+                title={t('quarantine.table.actions.restore')}
               >
                 <RotateCcw className="w-4 h-4" />
               </Button>
@@ -334,10 +336,10 @@ function FileRow({ item, selected, onSelect, onAction, busyIds }: FileRowProps) 
               variant="ghost"
               size="icon"
               onClick={() => onAction('delete', item)}
-              aria-label={`Delete ${item.fileName}`}
+              aria-label={t('quarantine.table.deleteFile', { filename: item.fileName })}
               disabled={busyIds.has(item.id)}
               className="text-shield-red-400 hover:text-shield-red-300"
-              title="Permanent delete"
+              title={t('quarantine.table.actions.delete')}
             >
               <Trash2 className="w-4 h-4" />
             </Button>
@@ -347,9 +349,9 @@ function FileRow({ item, selected, onSelect, onAction, busyIds }: FileRowProps) 
               variant="ghost"
               size="icon"
               onClick={() => onAction('details', item)}
-              aria-label={`View details ${item.fileName}`}
+              aria-label={t('quarantine.table.viewDetailsFile', { filename: item.fileName })}
               className="text-gray-400 hover:text-white"
-              title="View details"
+              title={t('quarantine.table.actions.viewDetails')}
             >
               <Eye className="w-4 h-4" />
             </Button>
@@ -362,9 +364,9 @@ function FileRow({ item, selected, onSelect, onAction, busyIds }: FileRowProps) 
                 const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
                 onAction('more', item, { left: rect.left, top: rect.top, width: rect.width })
               }}
-              aria-label="More actions"
+              aria-label={t('quarantine.table.actions.more')}
               className="text-gray-500 hover:text-white"
-              title="More actions"
+              title={t('quarantine.table.actions.more')}
             >
               <MoreHorizontal className="w-4 h-4" />
             </Button>
@@ -380,21 +382,22 @@ interface EmptyStateProps {
 }
 
 function EmptyState({ onImport }: EmptyStateProps) {
+  const { t } = useTranslation()
   return (
     <Card variant="glass" padding="lg" className="animate-fade-in flex flex-col items-center justify-center text-center min-h-[300px]">
       <div className="w-24 h-24 rounded-2xl flex items-center justify-center mb-6 bg-shield-blue-500/10 border border-shield-blue-500/20 animate-breathe">
         <ShieldCheck className="w-10 h-10 text-shield-blue-400" />
       </div>
       <div className="space-y-2 mb-6">
-        <h3 className="text-lg font-semibold text-white">Quarantine is empty</h3>
+        <h3 className="text-lg font-semibold text-white">{t('quarantine.empty.title')}</h3>
         <p className="text-sm text-gray-400 max-w-xs">
-          No threats have been isolated yet. Drag files here or import them manually to place them in the vault.
+          {t('quarantine.empty.description')}
         </p>
       </div>
       <div className="border-2 border-dashed border-border-dark rounded-2xl p-8 w-full max-w-md bg-white/5 hover:bg-white/10 transition-colors" onClick={onImport}>
         <Upload className="w-8 h-8 text-shield-blue-400 mb-3" />
-        <p className="text-sm text-white font-medium">Import file to quarantine</p>
-        <p className="text-xs text-gray-500 mt-1">Drag & drop or click to browse</p>
+        <p className="text-sm text-white font-medium">{t('quarantine.empty.import')}</p>
+        <p className="text-xs text-gray-500 mt-1">{t('quarantine.empty.dropHint')}</p>
       </div>
     </Card>
   )
@@ -405,6 +408,7 @@ interface GlobalDropBannerProps {
 }
 
 function GlobalDropBanner({ visible }: GlobalDropBannerProps) {
+  const { t } = useTranslation()
   if (!visible) return null
   return (
     <motion.div
@@ -415,7 +419,7 @@ function GlobalDropBanner({ visible }: GlobalDropBannerProps) {
     >
       <div className="flex items-center gap-3">
         <Upload className="w-5 h-5 text-shield-blue-300 animate-bounce" />
-        <span className="font-medium">Drop files to quarantine them</span>
+        <span className="font-medium">{t('quarantine.dropBanner.text')}</span>
       </div>
     </motion.div>
   )
@@ -431,17 +435,18 @@ interface ActionMenuProps {
 }
 
 function ActionMenu({ open, onClose, anchor, item, onAction, canRestore }: ActionMenuProps) {
+  const { t } = useTranslation()
   if (!open || !anchor) return null
 
   const actions: { label: string; icon: ReactNode; action: string; danger?: boolean; disabled?: boolean }[] = [
-    { label: canRestore ? 'Restore to original location' : 'Already restored', icon: <RotateCcw className="w-4 h-4" />, action: 'restore', disabled: !canRestore },
-    { label: 'Restore to custom location', icon: <Folder className="w-4 h-4" />, action: 'restore-custom' },
-    { label: 'Permanent delete', icon: <Trash2 className="w-4 h-4" />, action: 'delete', danger: true },
-    { label: 'Secure delete (wipe)', icon: <HardDrive className="w-4 h-4" />, action: 'secure-delete', danger: true },
-    { label: 'Submit for analysis', icon: <Database className="w-4 h-4" />, action: 'submit-analysis' },
-    { label: 'View in Explorer', icon: <Link className="w-4 h-4" />, action: 'view-explorer' },
-    { label: 'Copy SHA256', icon: <Copy className="w-4 h-4" />, action: 'copy-hash' },
-    { label: 'Copy path', icon: <Copy className="w-4 h-4" />, action: 'copy-path' },
+    { label: canRestore ? t('quarantine.actionMenu.restore') : t('quarantine.actionMenu.alreadyRestored'), icon: <RotateCcw className="w-4 h-4" />, action: 'restore', disabled: !canRestore },
+    { label: t('quarantine.actionMenu.restoreCustom'), icon: <Folder className="w-4 h-4" />, action: 'restore-custom' },
+    { label: t('quarantine.actionMenu.delete'), icon: <Trash2 className="w-4 h-4" />, action: 'delete', danger: true },
+    { label: t('quarantine.actionMenu.secureDelete'), icon: <HardDrive className="w-4 h-4" />, action: 'secure-delete', danger: true },
+    { label: t('quarantine.actionMenu.submitAnalysis'), icon: <Database className="w-4 h-4" />, action: 'submit-analysis' },
+    { label: t('quarantine.actionMenu.viewExplorer'), icon: <Link className="w-4 h-4" />, action: 'view-explorer' },
+    { label: t('quarantine.actionMenu.copySha'), icon: <Copy className="w-4 h-4" />, action: 'copy-hash' },
+    { label: t('quarantine.actionMenu.copyPath'), icon: <Copy className="w-4 h-4" />, action: 'copy-path' },
   ]
 
   return (
@@ -487,6 +492,7 @@ interface DetailPanelProps {
 }
 
 function DetailPanel({ item, onClose, onRestore, onDelete, onSecureDelete }: DetailPanelProps) {
+  const { t } = useTranslation()
   const { success, error: toastError } = useToast()
   const [isRestoring, setIsRestoring] = useState(false)
   const [customPath, setCustomPath] = useState('')
@@ -521,10 +527,10 @@ function DetailPanel({ item, onClose, onRestore, onDelete, onSecureDelete }: Det
     setIsRestoring(true)
     try {
       await onRestore(item.id, useCustom ? customPath || undefined : undefined)
-      success('Item restored')
+      success(t('quarantine.toasts.restored'))
       onClose()
     } catch {
-      toastError('Failed to restore item')
+      toastError(t('quarantine.toasts.restoreFailed'))
     } finally {
       setIsRestoring(false)
     }
@@ -533,20 +539,20 @@ function DetailPanel({ item, onClose, onRestore, onDelete, onSecureDelete }: Det
   const handleDelete = async () => {
     try {
       await onDelete(item.id)
-      success('Item deleted permanently')
+      success(t('quarantine.toasts.deleted'))
       onClose()
     } catch {
-      toastError('Failed to delete item')
+      toastError(t('quarantine.toasts.deleteFailed'))
     }
   }
 
   const handleSecureDelete = async () => {
     try {
       await onSecureDelete([item.id], true)
-      success('Item securely wiped')
+      success(t('quarantine.toasts.wiped'))
       onClose()
     } catch {
-      toastError('Secure delete failed')
+      toastError(t('quarantine.toasts.wipeFailed'))
     }
   }
 
@@ -564,9 +570,9 @@ function DetailPanel({ item, onClose, onRestore, onDelete, onSecureDelete }: Det
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-lg font-bold text-white truncate max-w-[200px]">{item.fileName}</h3>
-                {severityBadge(item.severity ?? 'low')}
+                {severityBadge(item.severity ?? 'low', t)}
               </div>
-              <p className="text-xs text-gray-400 truncate">{THREAT_TYPE_LABELS[item.threatType] ?? item.threatType}</p>
+              <p className="text-xs text-gray-400 truncate">{THREAT_TYPE_LABELS[item.threatType] ? t(THREAT_TYPE_LABELS[item.threatType]) : item.threatType}</p>
             </div>
           </div>
           <div className="flex gap-2 ml-auto">
@@ -583,22 +589,22 @@ function DetailPanel({ item, onClose, onRestore, onDelete, onSecureDelete }: Det
           {/* Metadata */}
           <section>
             <h4 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2">
-              <Database className="w-4 h-4 text-shield-blue-400" /> File metadata
+              <Database className="w-4 h-4 text-shield-blue-400" /> {t('quarantine.detail.metadata.title')}
               <Tooltip title="Métadonnées du fichier" description="Informations détaillées sur le fichier isolé : chemin, taille, empreinte SHA256, dates de détection et de quarantaine, moteur et signature.">
                 <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
               </Tooltip>
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
               <div className="p-3 rounded-xl bg-white/5 border border-white/10">
-                <span className="text-[10px] text-gray-500 block mb-1">Full path</span>
+                <span className="text-[10px] text-gray-500 block mb-1">{t('quarantine.detail.metadata.fullPath')}</span>
                 <span className="text-gray-300 truncate" title={item.filePath}>{item.filePath}</span>
               </div>
               <div className="p-3 rounded-xl bg-white/5 border border-white/10">
-                <span className="text-[10px] text-gray-500 block mb-1">Original location</span>
+                <span className="text-[10px] text-gray-500 block mb-1">{t('quarantine.detail.metadata.originalLocation')}</span>
                 <span className="text-gray-300 truncate" title={item.originalLocation}>{item.originalLocation}</span>
               </div>
               <div className="p-3 rounded-xl bg-white/5 border border-white/10">
-                <span className="text-[10px] text-gray-500 block mb-1">Size</span>
+                <span className="text-[10px] text-gray-500 block mb-1">{t('quarantine.detail.metadata.size')}</span>
                 <span className="font-mono text-white">{formatBytes(item.fileSize)}</span>
               </div>
               <div className="p-3 rounded-xl bg-white/5 border border-white/10">
@@ -613,39 +619,39 @@ function DetailPanel({ item, onClose, onRestore, onDelete, onSecureDelete }: Det
                 </div>
               </div>
               <div className="p-3 rounded-xl bg-white/5 border border-white/10">
-                <span className="text-[10px] text-gray-500 block mb-1">Detected at</span>
+                <span className="text-[10px] text-gray-500 block mb-1">{t('quarantine.detail.metadata.detectedAt')}</span>
                 <span className="text-gray-300">{formatDate(item.detectedAt, 'MMM d, yyyy HH:mm')}</span>
               </div>
               <div className="p-3 rounded-xl bg-white/5 border border-white/10">
-                <span className="text-[10px] text-gray-500 block mb-1">Quarantined at</span>
+                <span className="text-[10px] text-gray-500 block mb-1">{t('quarantine.detail.metadata.quarantinedAt')}</span>
                 <span className="text-gray-300">{formatDate(item.quarantinedAt, 'MMM d, yyyy HH:mm')}</span>
               </div>
               <div className="p-3 rounded-xl bg-white/5 border border-white/10">
-                <span className="text-[10px] text-gray-500 block mb-1">Threat</span>
+                <span className="text-[10px] text-gray-500 block mb-1">{t('quarantine.detail.metadata.threat')}</span>
                 <span className="text-gray-300 truncate">{item.threatName}</span>
               </div>
               <div className="p-3 rounded-xl bg-white/5 border border-white/10">
-                <span className="text-[10px] text-gray-500 block mb-1">Process</span>
+                <span className="text-[10px] text-gray-500 block mb-1">{t('quarantine.detail.metadata.process')}</span>
                 <span className="text-gray-300 truncate">{item.processName || '—'}</span>
               </div>
               <div className="p-3 rounded-xl bg-white/5 border border-white/10">
-                <span className="text-[10px] text-gray-500 block mb-1">Engine</span>
+                <span className="text-[10px] text-gray-500 block mb-1">{t('quarantine.detail.metadata.engine')}</span>
                 <span className="text-gray-300">{item.engineVersion}</span>
               </div>
               <div className="p-3 rounded-xl bg-white/5 border border-white/10">
-                <span className="text-[10px] text-gray-500 block mb-1">Restorable</span>
+                <span className="text-[10px] text-gray-500 block mb-1">{t('quarantine.detail.metadata.restorable')}</span>
                 <span className={`text-xs font-medium ${item.canRestore ? 'text-shield-green-400' : 'text-gray-500'}`}>
-                  {item.canRestore ? 'Yes' : 'No'}
+                  {item.canRestore ? t('common.yes') : t('common.no')}
                 </span>
               </div>
               <div className="p-3 rounded-xl bg-white/5 border border-white/10">
-                <span className="text-[10px] text-gray-500 block mb-1">False positive</span>
+                <span className="text-[10px] text-gray-500 block mb-1">{t('quarantine.detail.metadata.falsePositive')}</span>
                 <span className={`text-xs font-medium ${item.isFalsePositive ? 'text-shield-amber-400' : 'text-gray-500'}`}>
-                  {item.isFalsePositive ? 'Yes' : 'No'}
+                  {item.isFalsePositive ? t('common.yes') : t('common.no')}
                 </span>
               </div>
               <div className="col-span-2 p-3 rounded-xl bg-white/5 border border-white/10">
-                <span className="text-[10px] text-gray-500 block mb-1">Signature</span>
+                <span className="text-[10px] text-gray-500 block mb-1">{t('quarantine.detail.metadata.signature')}</span>
                 <span className="text-xs font-mono text-gray-300 truncate">{item.signature}</span>
               </div>
             </div>
@@ -654,27 +660,27 @@ function DetailPanel({ item, onClose, onRestore, onDelete, onSecureDelete }: Det
           {/* Process info */}
           <section>
             <h4 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2">
-              <Shield className="w-4 h-4 text-shield-amber-400" /> Process info
+              <Shield className="w-4 h-4 text-shield-amber-400" /> {t('quarantine.detail.process.title')}
               <Tooltip title="Informations du processus" description="Processus à l'origine de la détection : nom, identifiant (PID) et sévérité associée.">
                 <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
               </Tooltip>
             </h4>
             <div className="p-3 rounded-xl bg-white/5 border border-white/10 space-y-2">
               <div className="flex justify-between text-sm">
-                <span className="text-gray-400">Process name</span>
+                <span className="text-gray-400">{t('quarantine.detail.process.name')}</span>
                 <span className="text-white">{item.processName || '—'}</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-gray-400">Process ID</span>
+                <span className="text-gray-400">{t('quarantine.detail.process.id')}</span>
                 <span className="font-mono text-gray-300">{item.processId?.toString() ?? '—'}</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-gray-400">Triggered quarantine</span>
-                <span className="text-shield-red-400">Yes</span>
+                <span className="text-gray-400">{t('quarantine.detail.process.triggered')}</span>
+                <span className="text-shield-red-400">{t('common.yes')}</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-gray-400">Severity</span>
-                {severityBadge(item.severity ?? 'low')}
+                <span className="text-gray-400">{t('quarantine.detail.process.severity')}</span>
+                {severityBadge(item.severity ?? 'low', t)}
               </div>
             </div>
           </section>
@@ -682,7 +688,7 @@ function DetailPanel({ item, onClose, onRestore, onDelete, onSecureDelete }: Det
           {/* Network activity */}
           <section>
             <h4 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2">
-              <Link className="w-4 h-4 text-shield-blue-400" /> Network activity at quarantine
+              <Link className="w-4 h-4 text-shield-blue-400" /> {t('quarantine.detail.network.title')}
               <Tooltip title="Activité réseau" description="Connexions réseau actives du processus au moment de la mise en quarantaine (adresses locales et distantes, état, octets échangés).">
                 <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
               </Tooltip>
@@ -692,10 +698,10 @@ function DetailPanel({ item, onClose, onRestore, onDelete, onSecureDelete }: Det
                 <table className="w-full text-sm text-left">
                   <thead>
                     <tr className="text-gray-500 uppercase text-[10px] border-b border-border-dark">
-                      <th className="pb-2 pr-4">Local</th>
-                      <th className="pb-2 pr-4">Remote</th>
-                      <th className="pb-2">State</th>
-                      <th className="pb-2 text-right">Bytes</th>
+                      <th className="pb-2 pr-4">{t('quarantine.detail.network.local')}</th>
+                      <th className="pb-2 pr-4">{t('quarantine.detail.network.remote')}</th>
+                      <th className="pb-2">{t('quarantine.detail.network.state')}</th>
+                      <th className="pb-2 text-right">{t('quarantine.detail.network.bytes')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -705,7 +711,7 @@ function DetailPanel({ item, onClose, onRestore, onDelete, onSecureDelete }: Det
                         <td className="py-2 pr-4 text-gray-300 font-mono text-xs">{c.remoteAddress}:{c.remotePort}</td>
                         <td className="py-2 text-gray-300 text-xs">
                           <Badge variant={c.threatLevel === 'malicious' ? 'danger' : c.threatLevel === 'suspicious' ? 'warning' : 'success'} size="sm">
-                            {c.state}
+                            {t(`network.states.${c.state}`, { defaultValue: c.state })}
                           </Badge>
                         </td>
                         <td className="py-2 text-right text-gray-300 font-mono text-xs">
@@ -718,7 +724,7 @@ function DetailPanel({ item, onClose, onRestore, onDelete, onSecureDelete }: Det
               </div>
             ) : (
               <div className="p-4 rounded-xl bg-white/5 border border-white/10 text-center text-gray-500 text-sm">
-                No network activity recorded at time of quarantine.
+                {t('quarantine.detail.network.empty')}
               </div>
             )}
           </section>
@@ -726,7 +732,7 @@ function DetailPanel({ item, onClose, onRestore, onDelete, onSecureDelete }: Det
           {/* Firewall rules */}
           <section>
             <h4 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3 flex items-center gap-2">
-              <Shield className="w-4 h-4 text-shield-blue-400" /> Firewall rules created
+              <Shield className="w-4 h-4 text-shield-blue-400" /> {t('quarantine.detail.firewall.title')}
               <Tooltip title="Règles de pare-feu" description="Règles de pare-feu créées automatiquement et liées à cet élément en quarantaine, avec leur statut activé/désactivé.">
                 <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
               </Tooltip>
@@ -737,17 +743,17 @@ function DetailPanel({ item, onClose, onRestore, onDelete, onSecureDelete }: Det
                   <div key={rule.id} className="p-3 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between">
                     <div>
                       <div className="text-sm text-white font-medium">{rule.name}</div>
-                      <div className="text-[10px] text-gray-500">{rule.action} · {rule.direction} · {rule.protocol}</div>
+                      <div className="text-[10px] text-gray-500">{t(`firewall.filters.actionOptions.${rule.action}`, { defaultValue: rule.action })} · {t(`network.connectionTable.direction.${rule.direction}`, { defaultValue: rule.direction })} · {rule.protocol}</div>
                     </div>
                     <Badge variant={rule.action === 'block' ? 'danger' : 'success'} size="sm">
-                      {rule.enabled ? 'Enabled' : 'Disabled'}
+                      {rule.enabled ? t('common.enabled') : t('common.disabled')}
                     </Badge>
                   </div>
                 ))}
               </div>
             ) : (
               <div className="p-4 rounded-xl bg-white/5 border border-white/10 text-center text-gray-500 text-sm">
-                No firewall rules linked to this quarantine item.
+                {t('quarantine.detail.firewall.empty')}
               </div>
             )}
           </section>
@@ -763,24 +769,24 @@ function DetailPanel({ item, onClose, onRestore, onDelete, onSecureDelete }: Det
               onClick={() => { setUseCustom(false); handleRestore() }}
               leftIcon={<RotateCcw className="w-4 h-4" />}
             >
-              Restore
+              {t('quarantine.detail.footer.restore')}
             </Button>
           </Tooltip>
           {item.canRestore && (
             <Tooltip title="Emplacement personnalisé" description="Choisissez un dossier de destination différent de l'emplacement d'origine pour la restauration.">
               <Button variant="outline" size="sm" onClick={() => setUseCustom(true)} disabled={isRestoring}>
-                Custom location
+                {t('quarantine.detail.footer.customLocation')}
               </Button>
             </Tooltip>
           )}
           <Tooltip title="Supprimer définitivement" description="Supprime définitivement ce fichier de la quarantaine. Action irréversible.">
             <Button variant="danger" onClick={handleDelete} disabled={isRestoring}>
-              Delete
+              {t('quarantine.detail.footer.delete')}
             </Button>
           </Tooltip>
           <Tooltip title="Effacement sécurisé" description="Écrase physiquement les données du fichier pour empêcher toute récupération, puis le supprime.">
             <Button variant="outline" onClick={handleSecureDelete} disabled={isRestoring} className="text-shield-red-400 hover:text-shield-red-300 hover:border-shield-red-500/50">
-              Secure wipe
+              {t('quarantine.detail.footer.secureWipe')}
             </Button>
           </Tooltip>
           <Tooltip title="Vérifier sur VirusTotal" description="Ouvre la page VirusTotal de l'empreinte SHA256 pour consulter les analyses antivirus externes.">
@@ -793,15 +799,15 @@ function DetailPanel({ item, onClose, onRestore, onDelete, onSecureDelete }: Det
       {useCustom && (
         <div className="p-4 border-t border-border-dark/50 bg-white/5">
           <Input
-            label="Restore to custom location"
+            label={t('quarantine.detail.customLocation.title')}
             value={customPath}
             onChange={(e) => setCustomPath(e.target.value)}
-            placeholder="e.g. C:\\Users\\Public\\Recovered"
+            placeholder={t('quarantine.detail.customLocation.placeholder')}
             leftIcon={<Folder className="w-4 h-4" />}
           />
           <div className="flex justify-end gap-3 mt-3">
-            <Button variant="secondary" size="sm" onClick={() => setUseCustom(false)}>Cancel</Button>
-            <Button variant="primary" size="sm" onClick={handleRestore} loading={isRestoring} disabled={isRestoring}>Restore</Button>
+            <Button variant="secondary" size="sm" onClick={() => setUseCustom(false)}>{t('quarantine.detail.customLocation.cancel')}</Button>
+            <Button variant="primary" size="sm" onClick={handleRestore} loading={isRestoring} disabled={isRestoring}>{t('quarantine.detail.customLocation.restore')}</Button>
           </div>
         </div>
       )}
@@ -816,6 +822,7 @@ interface SettingsPanelProps {
 }
 
 function SettingsPanel({ open, onClose, inline = false }: SettingsPanelProps) {
+  const { t } = useTranslation()
   const { config, updateConfig } = useConfig()
   const { success } = useToast()
   const [autoQuarantine, setAutoQuarantine] = useState<boolean>(config?.quarantine.autoQuarantine ?? true)
@@ -842,7 +849,7 @@ function SettingsPanel({ open, onClose, inline = false }: SettingsPanelProps) {
           },
         })
       }
-      success('Quarantine settings saved')
+      success(t('quarantine.toasts.settingsSaved'))
       onClose()
     } catch {
       onClose()
@@ -858,7 +865,7 @@ function SettingsPanel({ open, onClose, inline = false }: SettingsPanelProps) {
         {inline && (
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-white flex items-center gap-2">
-              <Shield className="w-4 h-4 text-shield-blue-400" /> Quarantine Settings
+              <Shield className="w-4 h-4 text-shield-blue-400" /> {t('quarantine.settings.title')}
             </h3>
             <Tooltip title="Fermer les paramètres" description="Masque le panneau de paramètres de quarantaine.">
               <Button variant="ghost" size="icon" onClick={onClose}>
@@ -873,14 +880,14 @@ function SettingsPanel({ open, onClose, inline = false }: SettingsPanelProps) {
               <Switch
                 checked={autoQuarantine}
                 onChange={(e) => setAutoQuarantine(e.target.checked)}
-                label="Auto-quarantine threats"
-                description="Automatically isolate detected threats"
+                label={t('quarantine.settings.autoQuarantine')}
+                description={t('quarantine.settings.autoQuarantineDesc')}
               />
             </Tooltip>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
             <div>
-              <label className="label">Max quarantine size (GB)</label>
+              <label className="label">{t('quarantine.settings.maxSize')}</label>
               <Input
                 type="number"
                 value={maxSizeGB}
@@ -889,7 +896,7 @@ function SettingsPanel({ open, onClose, inline = false }: SettingsPanelProps) {
               />
             </div>
             <div>
-              <label className="label">Max quarantine age (days)</label>
+              <label className="label">{t('quarantine.settings.maxAge')}</label>
               <Input
                 type="number"
                 value={maxAgeDays}
@@ -901,10 +908,10 @@ function SettingsPanel({ open, onClose, inline = false }: SettingsPanelProps) {
         </div>
         <div className="p-4 rounded-xl bg-white/5 border border-white/10">
           <div className="mb-3">
-            <label className="label">Secure delete method</label>
+            <label className="label">{t('quarantine.settings.secureDeleteMethod')}</label>
             <div className="flex gap-2 flex-wrap">
               {SECURE_DELETE_METHODS.map((m) => (
-                <Tooltip key={m.value} title={m.label} description="Méthode d'écriture utilisée lors de la suppression définitive : plus il y a de passes, plus l'effacement est sûr mais plus il est long.">
+                <Tooltip key={m.value} title={t(m.labelKey)} description="Méthode d'écriture utilisée lors de la suppression définitive : plus il y a de passes, plus l'effacement est sûr mais plus il est long.">
                   <button
                     onClick={() => setSecureMethod(m.value)}
                     className={clsx(
@@ -914,20 +921,20 @@ function SettingsPanel({ open, onClose, inline = false }: SettingsPanelProps) {
                         : 'bg-white/5 text-gray-400 border-border-dark hover:text-white',
                     )}
                   >
-                    {m.label}
+                    {t(m.labelKey)}
                   </button>
                 </Tooltip>
               ))}
             </div>
-            <p className="text-[10px] text-gray-500 mt-2">Overwrite method used for permanent deletion.</p>
+            <p className="text-[10px] text-gray-500 mt-2">{t('quarantine.settings.methodDesc')}</p>
           </div>
           <div className="flex items-center justify-between mb-2">
             <Tooltip title="Notifications de quarantaine" description="Affiche une notification lorsqu'un élément est mis en quarantaine ou restauré.">
               <Switch
                 checked={notifications}
                 onChange={(e) => setNotifications(e.target.checked)}
-                label="Quarantine notifications"
-                description="Notify when items are quarantined or restored"
+                label={t('quarantine.settings.notifications')}
+                description={t('quarantine.settings.notificationsDesc')}
               />
             </Tooltip>
           </div>
@@ -935,12 +942,12 @@ function SettingsPanel({ open, onClose, inline = false }: SettingsPanelProps) {
         <div className="flex justify-end gap-3 pt-4 border-t border-border-dark/50">
           <Tooltip title="Annuler" description="Ferme les paramètres sans enregistrer les modifications.">
             <Button variant="secondary" onClick={onClose} disabled={saving}>
-              Cancel
+              {t('quarantine.settings.cancel')}
             </Button>
           </Tooltip>
           <Tooltip title="Enregistrer" description="Applique et sauvegarde les paramètres de quarantaine.">
             <Button variant="primary" onClick={handleSave} loading={saving} disabled={saving}>
-              Save settings
+              {t('quarantine.settings.save')}
             </Button>
           </Tooltip>
         </div>
@@ -952,7 +959,7 @@ function SettingsPanel({ open, onClose, inline = false }: SettingsPanelProps) {
   }
 
   return (
-    <Modal isOpen={open} onClose={onClose} title="Quarantine Settings" size="lg">
+    <Modal isOpen={open} onClose={onClose} title={t('quarantine.settings.title')} size="lg">
       {content}
     </Modal>
   )
@@ -966,6 +973,7 @@ interface RestoreConfirmProps {
 }
 
 function RestoreConfirm({ open, item, onClose, onConfirm }: RestoreConfirmProps) {
+  const { t } = useTranslation()
   const [custom, setCustom] = useState(false)
   const [path, setPath] = useState('')
   const [loading, setLoading] = useState(false)
@@ -981,10 +989,10 @@ function RestoreConfirm({ open, item, onClose, onConfirm }: RestoreConfirmProps)
     <ConfirmModal
       isOpen={open}
       onClose={onClose}
-      title="Restore item"
-      message="Restore this item to its original location? This action requires administrator privileges."
-      confirmText="Restore"
-      cancelText="Cancel"
+      title={t('quarantine.restoreModal.title')}
+      message={t('quarantine.restoreModal.confirm')}
+      confirmText={t('quarantine.restoreModal.restore')}
+      cancelText={t('common.cancel')}
       variant="primary"
       isLoading={loading}
       onConfirm={handleConfirm}
@@ -999,14 +1007,14 @@ function RestoreConfirm({ open, item, onClose, onConfirm }: RestoreConfirmProps)
               className="w-4 h-4 rounded border-border-light bg-background-card text-shield-blue-500"
             />
           </Tooltip>
-          Restore to a custom location
+          {t('quarantine.restoreModal.customTitle')}
         </label>
         {custom && (
           <Input
-            label="Target path"
+            label={t('quarantine.restoreModal.targetPath')}
             value={path}
             onChange={(e) => setPath(e.target.value)}
-            placeholder="e.g. C:\\Users\\Public\\Recovered"
+            placeholder={t('quarantine.detail.customLocation.placeholder')}
             leftIcon={<Folder className="w-4 h-4" />}
           />
         )}
@@ -1050,13 +1058,13 @@ export default function Quarantine() {
       setItems(raw.map(convertBackendQuarantineItem))
       setError(null)
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to load quarantine items'
+      const message = err instanceof Error ? err.message : t('quarantine.toasts.loadFailed')
       setError(message)
       toastError(message)
     } finally {
       setLoading(false)
     }
-  }, [setItems, toastError])
+  }, [setItems, toastError, t])
 
   useEffect(() => {
     refresh()
@@ -1065,10 +1073,10 @@ export default function Quarantine() {
   // Real-time: toast when new items arrive via WebSocket (context handles ADD/UPDATE/REMOVE)
   useEffect(() => {
     if (items.length > prevCount.current) {
-      info(`${items.length - prevCount.current} new item(s) quarantined`, { icon: '🛡️' })
+      info(t('quarantine.toasts.quarantined', { count: items.length - prevCount.current }), { icon: '🛡️' })
     }
     prevCount.current = items.length
-  }, [items.length, info])
+  }, [items.length, info, t])
 
   // Global drag & drop banner
   useEffect(() => {
@@ -1080,7 +1088,7 @@ export default function Quarantine() {
       setIsDragging(false)
       const files = e.dataTransfer?.files
       if (!files || files.length === 0) return
-      info(`${files.length} file(s) queued for quarantine (server upload pending)`, { icon: '📥' })
+      info(t('quarantine.toasts.queued', { count: files.length }), { icon: '📥' })
     }
     window.addEventListener('dragenter', onDragEnter)
     window.addEventListener('dragover', onDragOver)
@@ -1092,7 +1100,7 @@ export default function Quarantine() {
       window.removeEventListener('dragleave', onDragLeave)
       window.removeEventListener('drop', onDrop)
     }
-  }, [info])
+  }, [info, t])
 
   // Close the action menu when clicking outside of it
   useEffect(() => {
@@ -1195,27 +1203,27 @@ export default function Quarantine() {
         setDeleteConfirm({ ids: [item.id], secureWipe: true })
         break
       case 'submit-analysis':
-        info('Submit for analysis — backend integration pending', { icon: '🔬' })
+        info(t('quarantine.toasts.submitAnalysisPending'), { icon: '🔬' })
         break
       case 'view-explorer': {
         copyToClipboard(item.filePath).then(() => {
-          success('Path copied to clipboard — open in Explorer manually')
+          success(t('quarantine.toasts.pathCopiedManual'))
         })
         break
       }
       case 'copy-hash': {
         const hash = item.sha256 || item.fileHash
-        if (hash) copyToClipboard(hash).then(() => success('SHA256 copied'))
+        if (hash) copyToClipboard(hash).then(() => success(t('quarantine.toasts.shaCopied')))
         break
       }
       case 'copy-path':
-        copyToClipboard(item.filePath).then(() => success('Path copied'))
+        copyToClipboard(item.filePath).then(() => success(t('quarantine.toasts.pathCopied')))
         break
       case 'details':
         setDetailItem(item)
         break
     }
-  }, [info, success])
+  }, [info, success, t])
 
   const handleMenuAction = useCallback((action: string) => {
     if (!menuItem) return
@@ -1229,7 +1237,7 @@ export default function Quarantine() {
     await post(API_ENDPOINTS.quarantineRestore, { id, targetPath })
     const item = items.find((i) => i.id === id)
     if (item) updateItem({ ...item, canRestore: false })
-    success('Item restored')
+    success(t('quarantine.toasts.restored'))
     setSelectedIds(new Set())
     setRestoreConfirm(null)
   }
@@ -1237,21 +1245,21 @@ export default function Quarantine() {
   const handleDeleteItem = async (id: string) => {
     await del(API_ENDPOINTS.quarantineItem(id))
     removeItem(id)
-    success('Item deleted permanently')
+    success(t('quarantine.toasts.deleted'))
     setSelectedIds(new Set())
   }
 
   const handleSecureDelete = async (ids: string[], secureWipe: boolean) => {
     await post(`${API_ENDPOINTS.quarantine}/secure-delete`, { ids, secureWipe })
     ids.forEach((id) => removeItem(id))
-    success(`Securely wiped ${ids.length} item(s)`)
+    success(t('quarantine.toasts.wipedCount', { count: ids.length }))
     setSelectedIds(new Set())
     setDeleteConfirm(null)
     setSecureDeleteAllOpen(false)
   }
 
   const handleBulkRestore = async () => {
-    if (!window.confirm(`Restore ${selectedIds.size} item(s) to their original location? Requires administrator privileges.`)) return
+    if (!window.confirm(t('quarantine.confirm.bulkRestoreMessage', { count: selectedIds.size }))) return
     for (const id of selectedIds) {
       try {
         await post(API_ENDPOINTS.quarantineRestore, { id })
@@ -1261,12 +1269,12 @@ export default function Quarantine() {
         // individual failure, continue
       }
     }
-    success(`Restored ${selectedIds.size} item(s)`)
+    success(t('quarantine.toasts.restoredCount', { count: selectedIds.size }))
     setSelectedIds(new Set())
   }
 
   const handleBulkDelete = async () => {
-    if (!window.confirm(`Permanently delete ${selectedIds.size} item(s)? This cannot be undone.`)) return
+    if (!window.confirm(t('quarantine.confirm.deleteMessage', { count: selectedIds.size }))) return
     for (const id of selectedIds) {
       try {
         await del(API_ENDPOINTS.quarantineItem(id))
@@ -1275,13 +1283,13 @@ export default function Quarantine() {
         // individual failure, continue
       }
     }
-    success(`Deleted ${selectedIds.size} item(s)`)
+    success(t('quarantine.toasts.deletedCount', { count: selectedIds.size }))
     setSelectedIds(new Set())
   }
 
   const handleBulkSecureDelete = async () => {
     const ids = [...selectedIds]
-    if (!window.confirm(`Securely wipe ${ids.length} item(s)? This cannot be undone.`)) return
+    if (!window.confirm(t('quarantine.confirm.secureWipeMessage', { count: ids.length }))) return
     await handleSecureDelete(ids, secureMethod !== 'single-pass')
   }
 
@@ -1294,7 +1302,7 @@ export default function Quarantine() {
         parsed = JSON.parse(text)
       } else if (file.name.endsWith('.csv')) {
         const lines = text.trim().split('\n')
-        if (lines.length < 2) throw new Error('CSV must have at least a header and one data row')
+        if (lines.length < 2) throw new Error(t('quarantine.toasts.csvInvalid'))
         const headers = lines[0].split(',').map((h) => h.trim().replace(/^"|"$/g, ''))
         parsed = lines.slice(1).map((line) => {
           const values = line.split(',').map((v) => v.trim().replace(/^"|"$/g, ''))
@@ -1303,27 +1311,27 @@ export default function Quarantine() {
           return obj
         })
       } else {
-        throw new Error('Unsupported file type. Use .json or .csv')
+        throw new Error(t('quarantine.toasts.unsupportedFile'))
       }
 
       const rawItems = Array.isArray(parsed) ? parsed : (parsed as Record<string, unknown>).items
-      if (!Array.isArray(rawItems)) throw new Error('Invalid format: expected array or {items: [...]}')
+      if (!Array.isArray(rawItems)) throw new Error(t('quarantine.toasts.invalidFormat'))
 
       const now = new Date()
       const newItems: QuarantineItem[] = rawItems.map((raw: Record<string, unknown>, idx: number) => ({
         id: `import-${Date.now()}-${idx}`,
         fileName: (raw.fileName as string) || (raw.name as string) || `imported-${idx}`,
-        originalLocation: (raw.originalLocation as string) || (raw.path as string) || 'Unknown',
-        filePath: (raw.filePath as string) || (raw.path as string) || 'Unknown',
+        originalLocation: (raw.originalLocation as string) || (raw.path as string) || t('common.unknown'),
+        filePath: (raw.filePath as string) || (raw.path as string) || t('common.unknown'),
         quarantinedAt: raw.quarantinedAt ? new Date(raw.quarantinedAt as string) : now,
         detectedAt: raw.detectedAt ? new Date(raw.detectedAt as string) : now,
         fileSize: Number(raw.fileSize ?? raw.size ?? 0),
         severity: (raw.severity as QuarantineSeverity) || 'low',
         threatType: (raw.threatType as QuarantineItem['threatType']) || 'suspicious',
-        threatName: (raw.threatName as string) || (raw.name as string) || 'Imported threat',
+        threatName: (raw.threatName as string) || (raw.name as string) || t('quarantine.toasts.importedThreat'),
         processName: (raw.processName as string) || undefined,
         processId: raw.processId ? Number(raw.processId) : undefined,
-        reason: (raw.reason as string) || 'Imported from file',
+        reason: (raw.reason as string) || t('quarantine.toasts.importedReason'),
         sha256: (raw.sha256 as string) || (raw.fileHash as string) || '',
         fileHash: (raw.fileHash as string) || (raw.sha256 as string) || '',
         engineVersion: (raw.engineVersion as string) || 'imported',
@@ -1334,15 +1342,15 @@ export default function Quarantine() {
       }))
 
       setItems([...items, ...newItems])
-      success(`Imported ${newItems.length} item(s) from ${file.name}`)
+      success(t('quarantine.toasts.importedCount', { count: newItems.length, filename: file.name }))
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to import file'
+      const msg = err instanceof Error ? err.message : t('quarantine.toasts.importFailed')
       toastError(msg)
       console.error('[Quarantine] Import failed:', err)
     } finally {
       if (fileInputRef.current) fileInputRef.current.value = ''
     }
-  }, [setItems, items, success, toastError])
+  }, [setItems, items, success, toastError, t])
 
   const openFilePicker = () => fileInputRef.current?.click()
 
@@ -1351,6 +1359,17 @@ export default function Quarantine() {
       .sort(([, a], [, b]) => b - a)
       .slice(0, 5)
   }, [stats.byType])
+
+  const sortLabels: Record<string, string> = {
+    fileName: t('quarantine.table.fileName'),
+    originalPath: t('quarantine.table.originalLocation'),
+    quarantinedAt: t('quarantine.table.quarantinedAt'),
+    processName: t('quarantine.table.processName'),
+    reason: t('quarantine.table.reason'),
+    fileSize: t('quarantine.table.size'),
+    sha256: 'SHA256',
+  }
+  const sortLabel = sort ? (sortLabels[sort.key] ?? sort.key) : t('quarantine.table.quarantinedAt')
 
   const loadingView = (
     <div className="space-y-6 animate-fade-in">
@@ -1370,7 +1389,7 @@ export default function Quarantine() {
         accept=".json,.csv"
         onChange={(e) => e.target.files?.[0] && handleImport(e.target.files[0])}
         className="hidden"
-        aria-label="Import quarantine items"
+        aria-label={t('quarantine.empty.import')}
       />
 
       <div className="relative z-10 max-w-7xl mx-auto px-4 py-6">
@@ -1403,7 +1422,7 @@ export default function Quarantine() {
                 >
                   <option value="">{t('quarantine.header.allSeverity')}</option>
                   {Object.entries(SEVERITY_CONFIG).map(([key, cfg]) => (
-                    <option key={key} value={key}>{cfg.label}</option>
+                    <option key={key} value={key}>{t(`quarantine.header.severity.${key}`)}</option>
                   ))}
                 </select>
               </Tooltip>
@@ -1415,7 +1434,7 @@ export default function Quarantine() {
                 >
                   <option value="">{t('quarantine.header.allTypes')}</option>
                   {Object.entries(THREAT_TYPE_LABELS).map(([key, label]) => (
-                    <option key={key} value={key}>{label}</option>
+                    <option key={key} value={key}>{t(label)}</option>
                   ))}
                 </select>
               </Tooltip>
@@ -1427,17 +1446,17 @@ export default function Quarantine() {
                 </Button>
               </Tooltip>
               <Tooltip title="Paramètres de quarantaine" description="Configure la quarantaine automatique, la taille et l'ancienneté maximales, la méthode d'effacement sécurisé et les notifications.">
-                <Button variant="ghost" size="icon" onClick={() => setSettingsOpen(true)} aria-label="Quarantine settings">
+                <Button variant="ghost" size="icon" onClick={() => setSettingsOpen(true)} aria-label={t('quarantine.header.settings')}>
                   <ShieldCheck className="w-5 h-5" />
                 </Button>
               </Tooltip>
-                <Tooltip title={isConnected ? 'Connecté (Live)' : 'Hors ligne'} description={isConnected ? 'La connexion temps réel au serveur est active : les nouvelles menaces apparaissent automatiquement.' : 'Connexion au serveur interrompue : les données affichées peuvent ne plus être à jour.'}>
+                <Tooltip title={isConnected ? t('alerts.filters.websocketConnected') : t('alerts.filters.websocketDisconnected')} description={isConnected ? 'La connexion temps réel au serveur est active : les nouvelles menaces apparaissent automatiquement.' : 'Connexion au serveur interrompue : les données affichées peuvent ne plus être à jour.'}>
                 <span className="w-1.5 h-1.5 rounded-full" style={{
                   background: isConnected ? '#22c55e' : '#ef4444',
                   boxShadow: isConnected ? '0 0 8px #22c55e' : '0 0 8px #ef4444',
                 }} />
               </Tooltip>
-              <span className="text-xs text-gray-400">{isConnected ? 'Live' : 'Offline'}</span>
+              <span className="text-xs text-gray-400">{isConnected ? t('common.live') : t('common.offline')}</span>
             </div>
           </div>
         </div>
@@ -1490,7 +1509,7 @@ export default function Quarantine() {
             icon={<Archive className="w-5 h-5 text-shield-amber-400" />}
             accent="from-shield-amber-500/20"
             hint={t('quarantine.stats.breakdown', { critical: stats.bySeverity.critical || 0, high: stats.bySeverity.high || 0, medium: stats.bySeverity.medium || 0, low: stats.bySeverity.low || 0 })}
-            trend={{ label: stats.bySeverity.critical > 0 ? 'threats isolated' : 'clean', up: stats.bySeverity.critical === 0 }}
+            trend={{ label: stats.bySeverity.critical > 0 ? t('quarantine.stats.threatsIsolated') : t('quarantine.stats.clean'), up: stats.bySeverity.critical === 0 }}
           />
           <StatCard
             title={t('quarantine.stats.totalSize')}
@@ -1504,15 +1523,15 @@ export default function Quarantine() {
             value={stats.thisWeek}
             icon={<Clock className="w-5 h-5 text-shield-green-400" />}
             accent="from-shield-green-500/20"
-            hint={t('quarantine.stats.thisWeek') + ' (7 jours)'}
-            trend={{ label: stats.thisMonth > 0 ? `· ${stats.thisMonth} ${t('quarantine.stats.thisMonth').toLowerCase()}` : 'none', up: true }}
+            hint={t('quarantine.stats.thisWeek') + ' ' + t('quarantine.stats.last7Days')}
+            trend={{ label: stats.thisMonth > 0 ? `· ${stats.thisMonth} ${t('quarantine.stats.thisMonth').toLowerCase()}` : t('quarantine.stats.none'), up: true }}
           />
           <StatCard
             title={t('quarantine.stats.thisMonth')}
             value={stats.thisMonth}
             icon={<Database className="w-5 h-5 text-shield-purple-400" />}
             accent="from-shield-purple-500/20"
-            hint={t('quarantine.stats.thisMonth') + ' (30 jours)'}
+            hint={t('quarantine.stats.thisMonth') + ' ' + t('quarantine.stats.last30Days')}
           />
         </motion.div>
 
@@ -1548,7 +1567,7 @@ export default function Quarantine() {
                               checked={selectedIds.size === filtered.length && filtered.length > 0}
                               onChange={handleSelectAll}
                               className="w-4 h-4 rounded border-border-light bg-background-card text-shield-blue-500 focus:ring-shield-blue-500"
-                              aria-label="Select all"
+                              aria-label={t('common.selectAll')}
                             />
                           </Tooltip>
                         </th>
@@ -1556,7 +1575,7 @@ export default function Quarantine() {
                           <div className="flex items-center gap-2">
                             <Tooltip title="Trier par nom de fichier" description="Cliquez pour trier les fichiers par nom, en ordre croissant puis décroissant.">
                               <span className="flex items-center gap-2">
-                                File Name
+                                {t('quarantine.table.fileName')}
                                 {sort?.key === 'fileName' ? (sort.dir === 'asc' ? <ChevronUp className="w-3 h-3 text-shield-blue-400" /> : <ChevronDown className="w-3 h-3 text-shield-blue-400" />) : <ChevronUp className="w-3 h-3 text-gray-600" />}
                               </span>
                             </Tooltip>
@@ -1566,7 +1585,7 @@ export default function Quarantine() {
                           <div className="flex items-center gap-2">
                             <Tooltip title="Trier par emplacement d'origine" description="Cliquez pour trier les fichiers selon leur emplacement d'origine, en ordre croissant puis décroissant.">
                               <span className="flex items-center gap-2">
-                                Original Path
+                                {t('quarantine.table.originalLocation')}
                                 {sort?.key === 'originalPath' ? (sort.dir === 'asc' ? <ChevronUp className="w-3 h-3 text-shield-blue-400" /> : <ChevronDown className="w-3 h-3 text-shield-blue-400" />) : <ChevronUp className="w-3 h-3 text-gray-600" />}
                               </span>
                             </Tooltip>
@@ -1576,7 +1595,7 @@ export default function Quarantine() {
                           <div className="flex items-center gap-2">
                             <Tooltip title="Trier par date de quarantaine" description="Cliquez pour trier les fichiers par date de mise en quarantaine, du plus récent au plus ancien.">
                               <span className="flex items-center gap-2">
-                                Quarantine Date
+                                {t('quarantine.table.quarantinedAt')}
                                 {sort?.key === 'quarantinedAt' ? (sort.dir === 'asc' ? <ChevronUp className="w-3 h-3 text-shield-blue-400" /> : <ChevronDown className="w-3 h-3 text-shield-blue-400" />) : <ChevronUp className="w-3 h-3 text-gray-600" />}
                               </span>
                             </Tooltip>
@@ -1586,7 +1605,7 @@ export default function Quarantine() {
                           <div className="flex items-center gap-2">
                             <Tooltip title="Trier par nom de processus" description="Cliquez pour trier les fichiers selon le processus à l'origine de la détection.">
                               <span className="flex items-center gap-2">
-                                Process Name
+                                {t('quarantine.table.processName')}
                                 {sort?.key === 'processName' ? (sort.dir === 'asc' ? <ChevronUp className="w-3 h-3 text-shield-blue-400" /> : <ChevronDown className="w-3 h-3 text-shield-blue-400" />) : <ChevronUp className="w-3 h-3 text-gray-600" />}
                               </span>
                             </Tooltip>
@@ -1596,7 +1615,7 @@ export default function Quarantine() {
                           <div className="flex items-center gap-2">
                             <Tooltip title="Trier par motif" description="Cliquez pour trier les fichiers selon le motif de détection (raison de la mise en quarantaine).">
                               <span className="flex items-center gap-2">
-                                Reason
+                                {t('quarantine.table.reason')}
                                 {sort?.key === 'reason' ? (sort.dir === 'asc' ? <ChevronUp className="w-3 h-3 text-shield-blue-400" /> : <ChevronDown className="w-3 h-3 text-shield-blue-400" />) : <ChevronUp className="w-3 h-3 text-gray-600" />}
                               </span>
                             </Tooltip>
@@ -1606,7 +1625,7 @@ export default function Quarantine() {
                           <div className="flex items-center gap-2 justify-end">
                             <Tooltip title="Trier par taille de fichier" description="Cliquez pour trier les fichiers par taille, du plus petit au plus grand.">
                               <span className="flex items-center gap-2 justify-end">
-                                File Size
+                                {t('quarantine.table.size')}
                                 {sort?.key === 'fileSize' ? (sort.dir === 'asc' ? <ChevronUp className="w-3 h-3 text-shield-blue-400" /> : <ChevronDown className="w-3 h-3 text-shield-blue-400" />) : <ChevronUp className="w-3 h-3 text-gray-600" />}
                               </span>
                             </Tooltip>
@@ -1622,7 +1641,7 @@ export default function Quarantine() {
                             </Tooltip>
                           </div>
                         </th>
-                        <th className="px-4 py-3 text-right">Actions</th>
+                        <th className="px-4 py-3 text-right">{t('quarantine.table.actionsHeader')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1640,8 +1659,8 @@ export default function Quarantine() {
                   </table>
                 </div>
                 <div className="px-4 py-3 border-t border-border-dark/50 flex items-center justify-between text-xs text-gray-500">
-                  <span>{filtered.length} of {items.length} item(s)</span>
-                  <span>Sorted by {sort?.key ?? 'quarantine date'} {sort?.dir === 'asc' ? '↑' : '↓'}</span>
+                  <span>{t('quarantine.table.countInfo', { filtered: filtered.length, total: items.length })}</span>
+                  <span>{t('quarantine.table.sortedBy', { key: sortLabel })} {sort?.dir === 'asc' ? '↑' : '↓'}</span>
                 </div>
               </Card>
             )}
@@ -1652,7 +1671,7 @@ export default function Quarantine() {
             {!detailItem && (
               <Card variant="glass" padding="md" className="animate-fade-in">
                 <h3 className="text-sm font-semibold text-white mb-4 flex items-center gap-2">
-                  <PieChart className="w-4 h-4 text-shield-blue-400" /> Threat breakdown
+                  <PieChart className="w-4 h-4 text-shield-blue-400" /> {t('quarantine.stats.breakdownTitle')}
                   <Tooltip title="Répartition des menaces" description="Répartition des fichiers en quarantaine par niveau de sévérité, avec le nombre et le pourcentage de chaque catégorie.">
                     <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
                   </Tooltip>
@@ -1675,7 +1694,7 @@ export default function Quarantine() {
                           }}>
                             <span className="text-[10px] font-bold" style={{ color: cfg.color }}>{key[0].toUpperCase()}</span>
                           </span>
-                          <span className="text-xs font-medium text-gray-300 truncate w-[70px]">{cfg.label}</span>
+                          <span className="text-xs font-medium text-gray-300 truncate w-[70px]">{t(`quarantine.header.severity.${key}`)}</span>
                         </div>
                         <div className="text-right">
                           <span className="font-mono text-white">{count}</span>
@@ -1685,7 +1704,7 @@ export default function Quarantine() {
                     )
                   })}
                   {items.length === 0 && (
-                    <div className="pt-4 text-center text-xs text-gray-500">No items to break down.</div>
+                    <div className="pt-4 text-center text-xs text-gray-500">{t('quarantine.stats.noItemsToBreakdown')}</div>
                   )}
                 </div>
               </Card>
@@ -1697,7 +1716,7 @@ export default function Quarantine() {
       {/* Detail panel (sidebar drawer) */}
       <AnimatePresence>
         {detailItem && (
-          <Drawer isOpen={!!detailItem} onClose={() => setDetailItem(null)} title="Item details" size="lg" position="right">
+          <Drawer isOpen={!!detailItem} onClose={() => setDetailItem(null)} title={t('quarantine.detail.panelTitle')} size="lg" position="right">
             <DetailPanel
               item={detailItem}
               onClose={() => setDetailItem(null)}
@@ -1739,14 +1758,14 @@ export default function Quarantine() {
         <ConfirmModal
           isOpen={true}
           onClose={() => setDeleteConfirm(null)}
-          title={deleteConfirm.secureWipe ? 'Secure delete' : 'Permanent delete'}
+          title={deleteConfirm.secureWipe ? t('quarantine.confirm.secureDeleteTitle') : t('quarantine.confirm.deleteTitle')}
           message={
             deleteConfirm.secureWipe
-              ? `Securely wipe ${deleteConfirm.ids.length} item(s)? Data will be overwritten and cannot be recovered.`
-              : `Permanently delete ${deleteConfirm.ids.length} item(s)? This cannot be undone.`
+              ? t('quarantine.confirm.secureWipeMessage', { count: deleteConfirm.ids.length })
+              : t('quarantine.confirm.deleteMessage', { count: deleteConfirm.ids.length })
           }
-          confirmText={deleteConfirm.secureWipe ? 'Secure wipe' : 'Delete'}
-          cancelText="Cancel"
+          confirmText={deleteConfirm.secureWipe ? t('quarantine.bulk.secureWipe') : t('quarantine.detail.footer.delete')}
+          cancelText={t('common.cancel')}
           variant="danger"
           isLoading={deleteConfirm.ids.some((id) =>
             (restoreConfirm?.id === id) || (deleteConfirm.ids.includes(id))
@@ -1767,10 +1786,10 @@ export default function Quarantine() {
         <ConfirmModal
           isOpen={secureDeleteAllOpen}
           onClose={() => setSecureDeleteAllOpen(false)}
-          title="Secure wipe selected"
-          message={`Securely wipe ${selectedIds.size} item(s)? Data will be overwritten and cannot be recovered.`}
-          confirmText="Secure wipe"
-          cancelText="Cancel"
+          title={t('quarantine.confirm.secureWipeSelectedTitle')}
+          message={t('quarantine.confirm.secureWipeMessage', { count: selectedIds.size })}
+          confirmText={t('quarantine.bulk.secureWipe')}
+          cancelText={t('common.cancel')}
           variant="danger"
           onConfirm={() => {
             handleBulkSecureDelete()
@@ -1779,7 +1798,7 @@ export default function Quarantine() {
         >
           <div className="mt-4 space-y-2">
             {SECURE_DELETE_METHODS.map((m) => (
-              <Tooltip key={m.value} title={m.label} description="Méthode d'écriture utilisée pour l'effacement sécurisé : plus il y a de passes, plus l'effacement est sûr mais plus il est long.">
+              <Tooltip key={m.value} title={t(m.labelKey)} description="Méthode d'écriture utilisée pour l'effacement sécurisé : plus il y a de passes, plus l'effacement est sûr mais plus il est long.">
                 <button
                   onClick={() => { setSecureMethod(m.value) }}
                   className={clsx(
@@ -1787,7 +1806,7 @@ export default function Quarantine() {
                     secureMethod === m.value ? 'bg-shield-blue-500/20 text-shield-blue-400 border-shield-blue-500/50' : 'bg-white/5 text-gray-400 border-border-dark',
                   )}
                 >
-                  {m.label}
+                  {t(m.labelKey)}
                 </button>
               </Tooltip>
             ))}
