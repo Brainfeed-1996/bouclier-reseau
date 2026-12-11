@@ -165,8 +165,13 @@ def create_app() -> FastAPI:
     app.include_router(api_router, prefix=settings.api_prefix)
 
     @app.get("/health", tags=["system"])
+    @app.get("/api/health", tags=["system"])
     async def health() -> dict:
         return {"status": "ok", "version": settings.app_version}
+
+    @app.get("/favicon.ico", include_in_schema=False)
+    async def favicon() -> Response:
+        return Response(status_code=204)
 
     return app
 
