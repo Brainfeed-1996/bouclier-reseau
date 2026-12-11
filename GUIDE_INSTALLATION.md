@@ -138,7 +138,15 @@ Si vous avez téléchargé `BouclierReseau.exe` (dans `dist/`) :
 
 1. Clic droit sur `BouclierReseau.exe` → « Exécuter en tant qu'administrateur ».
 2. L'application se lance (backend + frontend intégrés).
-3. Ouvrez http://127.0.0.1:5173 dans votre navigateur.
+3. Ouvrez http://127.0.0.1:8000 dans votre navigateur.
+
+Pour reconstruire l'exécutable depuis les sources :
+
+```powershell
+.\build_exe.ps1
+```
+
+Artefact : `dist\BouclierReseau.exe` (one-file, ~32 Mo). Il sert lui-même l'interface web sur `http://127.0.0.1:8000` (frontend/dist embarqué) et stocke les données (règles firewall, historique, quarantaine) dans `data\` à côté de l'exe (mode frozen).
 
 ---
 
@@ -170,7 +178,7 @@ Variables principales :
 Dans `frontend/.env` (optionnel) :
 
 ```
-VITE_WS_URL=ws://localhost:8000/api/ws
+VITE_WS_URL=ws://127.0.0.1:8000/api/ws
 VITE_API_URL=
 ```
 

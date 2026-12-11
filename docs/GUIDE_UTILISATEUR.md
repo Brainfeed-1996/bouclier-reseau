@@ -2,7 +2,7 @@
 
 ## 1. Prérequis
 - Windows 10 ou 11.
-- Python 3.10+ installé (cocher "Add Python to PATH").
+- Python 3.14+ installé (cocher "Add Python to PATH").
 - Node.js 18+ (pour le frontend).
 - Droits administrateur sur le PC.
 
@@ -12,17 +12,17 @@
 3. Se placer dans le dossier : `cd "C:\...\Bouclier_Reseau"`.
 4. Backend : `cd backend; pip install -r requirements.txt`.
 5. Frontend : `cd frontend; npm install`.
-6. Lancer : `.\scripts\launch.ps1`.
+6. Lancer : `.\scripts\run.ps1`.
 
 ## 3. Lancement en un clic
-- Double-cliquer sur `scripts\launch.ps1` (ou raccourci bureau).
+- Double-cliquer sur `scripts\run.ps1` (ou raccourci bureau).
 - Une fenêtre PowerShell s'ouvre brièvement, puis l'application web s'ouvre dans le navigateur.
 - L'icône apparaît dans la zone de notification.
 
 ## 4. Utilisation
-- **Dashboard** : vue d'ensemble trafic et statut.
+- **Dashboard** : vue d'ensemble trafic et statut, carte géographique mondiale des connexions.
 - **Connexions** : liste TCP/UDP actives, résolution DNS.
-- **Pare-feu** : règles Bouclier, bloquer/autoriser.
+- **Pare-feu** : règles Bouclier, bloquer/autoriser, compteur de hits par règle.
 - **Quarantaine** : fichiers mis en quarantaine, restauration.
 - **Logs** : historique.
 - **Paramètres** : intervalle, seuil, volume voix, direction pare-feu, modules.

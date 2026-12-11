@@ -247,7 +247,7 @@ npm run dev
 3. Vous arrivez sur le **Dashboard** 🎉
 
 > 🔗 **Liens utiles à garder sous le coude :**
-> - **Santé backend** : <http://127.0.0.1:8000/health> (retourne `{"status":"ok"}`)
+> - **Santé backend** : <http://127.0.0.1:8000/health> (retourne `{"status":"ok","version":"1.1.1"}`)
 > - **Documentation API interactive (Swagger)** : <http://127.0.0.1:8000/docs>
 
 ---

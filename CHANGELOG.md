@@ -3,7 +3,17 @@
 Toutes les modifications notables de Bouclier Réseau sont consignées dans ce fichier.
 Le format s'inspire de Keep a Changelog et du versionnage sémantique.
 
-## [1.1.1] - 2026-12-01
+## [1.1.1] - 2026-12-11
+### Corrigé
+- Endpoints santé `/health` et `/api/health` + racine `/` (JSON status/version/docs/health) ; fallback SPA pour l'exe.
+- Heartbeat WebSocket : le backend répond `pong` aux ping client.
+- Carte géographique mondiale réelle (GeoIP DB-IP lite, `backend/data/geo/dbip-country-lite.mmdb`) embarquée dans l'exe.
+- Compteur `hitCount` par règle firewall ; PUT règle + suppression sécurisée.
+- Correctifs 404 (double `/api`, assets, son d'alerte).
+- Audit i18n complet : 0 clé manquante FR/EN.
+- Dashboard : sélecteur d'intervalle fonctionnel (2s/5s/10s/30s, pilote le polling REST de repli), cards protocoles, statut Navbar aligné WS.
+- Exécutable `BouclierReseau.exe` 1.1.1 reconstruit servant l'UI sur `http://127.0.0.1:8000`.
+
 ### Ajouté
 - Aides au survol (tooltips riches et animés) sur l'ensemble des éléments interactifs de toutes les pages (Dashboard, Network Monitor, Firewall, Quarantine, Alerts, Reports, Settings) ainsi que la barre latérale, les tableaux et les graphiques.
 - Curseur de souris cyberpunk sci-fi repensé : réticule segmenté rotatif, halo lumineux, noyau néon et traînée de particules, avec états survol / clic / texte.
@@ -19,7 +29,7 @@ Le format s'inspire de Keep a Changelog et du versionnage sémantique.
 ### Corrigé
 - Curseur de souris remis au curseur natif du système (code cyberpunk complet conservé en commentaires) pour éviter tout bug.
 - Page Paramètres : affichage corrigé (l'en-tête et les onglets s'affichent toujours, contenu avec squelette si la config n'est pas encore chargée), accès config sécurisés.
-- Thème clair / sombre : ajout d'un thème clair complet (variables + utilitaires) et mode par défaut sombre ; le sélecteur de thème fonctionne.
+- Thème : mode sombre uniquement (suppression du thème clair et du sélecteur clair/sombre).
 - Rapports : l'aperçu réagit aux choix (type/modèle/dates/format) et les boutons de téléchargement produisent de vrais fichiers (CSV/JSON via Blob, PDF via impression).
 - Quarantaine : l'import de fichier (.json/.csv) fonctionne (FileReader, parsing, ajout au store, toast).
 - Sélecteurs / tris : les barres déroulantes sont correctement contrôlées (valeur réelle, remise à "tous") et le tri des colonnes fonctionne dans toute l'application.
