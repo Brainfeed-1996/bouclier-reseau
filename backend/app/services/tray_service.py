@@ -78,7 +78,11 @@ class TrayService:
     # Default callbacks (overridable by the caller / main.py)
     # ------------------------------------------------------------------ #
     def _default_show_dashboard(self) -> None:
-        webbrowser.open(self._settings.dashboard_url)
+        url = self._settings.dashboard_url
+        if getattr(sys, "frozen", False):
+            # Packaged exe serves the frontend itself on the API port.
+            url = f"http://{self._settings.host}:{self._settings.port}"
+        webbrowser.open(url)
 
     def _default_exit(self) -> None:
         self.exit_requested.set()

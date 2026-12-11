@@ -24,6 +24,8 @@ MANIFEST = os.path.join(PROJECT_ROOT, "assets", "app.manifest")
 datas = [
     (os.path.join(PROJECT_ROOT, "frontend", "dist"), "frontend/dist"),
     (os.path.join(PROJECT_ROOT, "assets", "icon.ico"), "assets"),
+    # Offline GeoIP country database (read at _MEIPASS/data/geo/... in frozen mode).
+    (os.path.join(PROJECT_ROOT, "backend", "data", "geo", "dbip-country-lite.mmdb"), "data/geo"),
 ]
 
 hiddenimports = [
@@ -45,6 +47,8 @@ hiddenimports = [
     "watchdog",
     "pyttsx3",
     "aiofiles",
+    "geoip2",
+    "geoip2.database",
 ]
 
 a = Analysis(

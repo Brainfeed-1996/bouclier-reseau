@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from functools import lru_cache
 from pathlib import Path
 from typing import List
@@ -9,8 +10,18 @@ from typing import List
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# Base directory is the backend/ folder (two levels up from this file).
-BASE_DIR = Path(__file__).resolve().parent.parent.parent
+
+def _resolve_base_dir() -> Path:
+    # Frozen (PyInstaller onefile): keep writable data (rules, history,
+    # quarantine, logs) next to the executable so it survives restarts --
+    # sys._MEIPASS is a fresh temp folder on every launch.
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent
+    # Dev: the backend/ folder (two levels up from this file).
+    return Path(__file__).resolve().parent.parent.parent
+
+
+BASE_DIR = _resolve_base_dir()
 
 
 class Settings(BaseSettings):
@@ -25,7 +36,7 @@ class Settings(BaseSettings):
 
     # --- Application ---
     app_name: str = "Bouclier Reseau"
-    app_version: str = "1.0.0"
+    app_version: str = "1.1.1"
     api_prefix: str = "/api"
     debug: bool = True
 

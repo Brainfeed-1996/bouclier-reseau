@@ -62,7 +62,7 @@ Write-Ok "Executable: $ExePath"
 
 # 4. Optional: create an Inno Setup installer
 $IssScript = Join-Path $ProjectRoot "assets\BouclierReseau.iss"
-$InstallerOut = Join-Path $ProjectRoot "BouclierReseau-Setup-1.0.0.exe"
+$InstallerOut = Join-Path $ProjectRoot "BouclierReseau-Setup-1.1.1.exe"
 
 $AppDir = Join-Path $DistDir "BouclierReseau"
 $DirFiles = ""
@@ -73,13 +73,13 @@ if (Test-Path -LiteralPath $AppDir) {
 $iss = @"
 [Setup]
 AppName=Bouclier Reseau
-AppVersion=1.0.0
+AppVersion=1.1.1
 AppPublisher=Xavier
 DefaultDirName={pf}\Bouclier Reseau
 DefaultGroupName=Bouclier Reseau
 AllowNoIcons=yes
 OutputDir=$ProjectRoot
-OutputBaseFilename=BouclierReseau-Setup-1.0.0
+OutputBaseFilename=BouclierReseau-Setup-1.1.1
 Compression=lzma
 SolidCompression=yes
 PrivilegesRequired=admin

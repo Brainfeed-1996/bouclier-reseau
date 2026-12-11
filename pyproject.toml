@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bouclier-reseau"
-version = "1.0.0"
+version = "1.1.1"
 description = "Network shield: monitoring, firewall, quarantine, and alerting backend with system tray integration."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -25,6 +25,7 @@ watchdog = "6.0.0"
 aiofiles = "24.1.0"
 pystray = "0.19.5"
 Pillow = "10.4.0"
+geoip2 = ">=4.8"
 
 [project.optional-dependencies]
 dev = [

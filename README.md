@@ -165,7 +165,7 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-`requirements.txt` épingle la pile, dont **pydantic 2.14.4** et **pywin32 308**. Après l'installation de `pywin32`, exécutez son étape post-installation afin que les modules `win32*` se chargent correctement :
+`requirements.txt` épingle la pile, dont **pydantic 2.10.4** et **pywin32 308**. Après l'installation de `pywin32`, exécutez son étape post-installation afin que les modules `win32*` se chargent correctement :
 
 ```powershell
 .\.venv\Scripts\python.exe .\.venv\Scripts\pywin32_postinstall.py -install
@@ -194,7 +194,7 @@ server: {
   host: '127.0.0.1',
   port: 5173,
   proxy: {
-    '/api': { target: 'http://localhost:8000', changeOrigin: true },
+    '/api': { target: 'http://127.0.0.1:8000', changeOrigin: true },
   },
 }
 ```
@@ -219,7 +219,7 @@ Démarrez le **frontend** (depuis `frontend/`, dans un second terminal) :
 npm run dev
 ```
 
-Ouvrez le tableau de bord à **http://127.0.0.1:5173**. Le contrôle de santé du backend est disponible à **http://127.0.0.1:8000/health** et la documentation interactive de l'API à **http://127.0.0.1:8000/docs**.
+Ouvrez le tableau de bord à **http://127.0.0.1:5173**. Le contrôle de santé du backend est disponible à **http://127.0.0.1:8000/health** ou **http://127.0.0.1:8000/api/health** ; la racine **http://127.0.0.1:8000/** renvoie un JSON (`status`, `version`, `docs`, `health`) et la documentation interactive de l'API est à **http://127.0.0.1:8000/docs**.
 
 Scripts pratiques :
 
@@ -291,22 +291,23 @@ La configuration à l'exécution peut aussi être lue/mise à jour en direct via
 
 | Domaine | Description |
 |---------|-------------|
-| **Tableau de bord** | Statistiques en un coup d'œil, graphiques de bande passante/connexions en direct, alertes récentes. |
+| **Tableau de bord** | Statistiques en un coup d'œil, graphiques de bande passante/connexions en direct, alertes récentes ; sélecteur d'intervalle d'auto-actualisation (2s/5s/10s/30s) dans la bannière. |
 | **Moniteur réseau** | Table de connexions en direct avec attribution de processus, état, direction, résolution DNS ; cartes et graphiques par connexion ; déclenchement manuel d'un scan ; colonnes triables. |
-| **Pare-feu** | Lister, créer et supprimer des règles de pare-feu (action, direction, protocole, port, chemin du programme). |
+| **Géographie** | Carte mondiale interactive : pays réels colorés par niveau de menace, marqueurs géolocalisés par volume de connexions ; résolution pays hors ligne via GeoIP DB-IP lite (`backend/data/geo/dbip-country-lite.mmdb`). |
+| **Pare-feu** | Lister, créer, modifier et supprimer des règles de pare-feu (action, direction, protocole, port, chemin du programme) ; compteur de déclenchements par règle (`hitCount`). |
 | **Quarantaine** | Lister les éléments mis en quarantaine, restaurer ou supprimer définitivement (suppression sécurisée optionnelle) ; import par glisser-déposer ; panneau de détail avec SHA256, contexte processus et réseau. |
 | **Alertes** | Flux d'alertes avec filtres de gravité/accusé et accusé de réception ; annonces vocales optionnelles. |
 | **Rapports** | Instantanés historiques de connexions et rapports de bande passante. |
 | **Paramètres** | Configuration modifiable en direct (intervalle de surveillance, voix, pare-feu, journalisation, CORS, langue). |
-| **Internationalisation** | Interface entièrement en français (par défaut, 1000+ clés) + anglais avec sélecteur de langue dans la barre latérale ; changement à l'exécution persisté. |
+| **Internationalisation** | Interface entièrement en français (par défaut, 1681 clés par langue ; audit complet : 0 clé manquante FR/EN) + anglais avec sélecteur de langue dans la barre latérale ; changement à l'exécution persisté. |
 | **Aide et infobulles** | Infobulles d'aide contextuelles et accessibles avec contenu riche (titre, description, raccourci, lien de documentation), activables globalement. |
 | **Curseur personnalisé** | Curseur de bureau lissé par ressort avec états `default` / `hover` / `click` / `text` ; désactivé automatiquement sur les appareils tactiles. |
 | **Animations** | Transitions de page, révélation au défilement, compteurs animés, chargeurs squelette, arrière-plan de particules, micro-interactions. |
 | **Accessibilité** | Respecte `prefers-reduced-motion` ; rôles/étiquettes ARIA, navigation au clavier, chargeurs réservés aux lecteurs d'écran. |
 | **Barre système** | Icône dans la barre (hors débogage) avec actions tableau de bord, scan immédiat, bascule de la surveillance, pare-feu, quarantaine et paramètres. |
-| **Thèmes** | Bascule de thème clair/sombre/système. |
+| **Thème** | Mode sombre uniquement (design glassmorphique), sans bascule clair/sombre. |
 
-Endpoints REST (tous sous `/api`) : `GET /connections`, `GET /connections/history`, `GET|POST /firewall/rules`, `DELETE /firewall/rules/{id}`, `GET /quarantine`, `POST /quarantine/restore`, `DELETE /quarantine/{id}`, `GET /alerts`, `POST /alerts/acknowledge`, `GET /stats`, `GET /stats/bandwidth`, `GET|PUT /config`, `POST /scan`.
+Endpoints REST (tous sous `/api`) : `GET /connections`, `GET /connections/history`, `GET|POST /firewall/rules`, `PUT|DELETE /firewall/rules/{id}`, `POST /firewall/block-ip`, `POST /firewall/unblock-ip`, `POST /firewall/auto-block-threats`, `GET /firewall/block-list`, `DELETE /firewall/block-list/{ip}`, `GET /quarantine`, `POST /quarantine/restore`, `POST /quarantine/secure-delete`, `POST /quarantine/scan-file`, `DELETE /quarantine/{id}`, `GET /alerts`, `GET /alerts/history`, `POST /alerts/acknowledge`, `GET /stats`, `GET /stats/bandwidth`, `GET /stats/summary`, `GET /stats/interfaces`, `GET|PUT /config`, `POST /scan`, `GET /system/health`, `GET /system/processes`, `GET /system/dns-cache`, `POST /reports/generate`, `GET /reports`, `GET /reports/export`, `GET|POST /system/settings/export|import`. Santé : `GET /health` et `GET /api/health` ; racine : `GET /`.
 
 ---
 
@@ -314,7 +315,7 @@ Endpoints REST (tous sous `/api`) : `GET /connections`, `GET /connections/histor
 
 L'interface est entièrement internationalisée avec **i18next** + **react-i18next**.
 
-- Langue par défaut : **français (`fr`)** — **1000+ clés** (`frontend/src/i18n/resources/fr.json`).
+- Langue par défaut : **français (`fr`)** — **1681 clés** (`frontend/src/i18n/resources/fr.json`) ; audit complet : **0 clé manquante FR/EN** (1167 clés littérales utilisées, namespaces normalisés).
 - Langue de repli : **anglais (`en`)** (`frontend/src/i18n/resources/en.json`).
 - Initialisation : `frontend/src/i18n/index.ts` (lit `localStorage.language`, par défaut `fr`).
 - **Sélecteur de langue** : `frontend/src/components/ui/LanguageSwitcher.tsx`, intégré dans la **barre latérale** (grille de drapeaux 🇬🇧 / 🇫🇷, `aria-pressed`, animé). Le choix persiste dans `localStorage`.
@@ -359,7 +360,7 @@ L'interface est une console de sécurité sombre et glassmorphique avec un syst�
 
 ## 11. API WebSocket
 
-**Endpoint :** `ws://<host>:8000/api/ws` (par défaut `ws://localhost:8000/api/ws`).
+**Endpoint :** `ws://<host>:8000/api/ws` (par défaut `ws://127.0.0.1:8000/api/ws` ; le frontend convertit `localhost` en `127.0.0.1`).
 
 Le serveur valide l'en-tête `Origin` par rapport aux origines CORS configurées (`localhost:5173`, `127.0.0.1:5173`, `localhost:3000`, `127.0.0.1:3000`) et ferme avec le code `4008` en cas d'inadéquation. À la connexion, il envoie immédiatement un instantané initial, puis diffuse des mises à jour à chaque tick du moniteur.
 
@@ -373,7 +374,7 @@ Le serveur valide l'en-tête `Origin` par rapport aux origines CORS configurées
 | `ping` / `pong` | client ↔ serveur | `{ timestamp }` | Keep-alive / battement de cœur. |
 | `config` | serveur → client | `{ payload: AppConfig }` | Notification de changement de configuration. |
 
-Les clients peuvent envoyer `pong` (et tout texte pour garder la socket active) ; le serveur ne requiert aucun message entrant. Le frontend se reconnecte automatiquement après 2 s.
+Le frontend envoie un `ping` toutes les 25 s et attend un `pong` sous 10 s ; le backend répond `pong` à tout `ping` client (keep-alive). Sans réponse, le frontend ferme la socket (code 4000) et se reconnecte automatiquement avec backoff.
 
 Exemple de client (navigateur) :
 
@@ -462,7 +463,7 @@ npm run format     # prettier
 .\build_exe.ps1
 ```
 
-Cela utilise PyInstaller (config dans `pyproject.toml` / `bouclier.spec`) pour produire un exécutable GUI one-file regroupant le backend et le `frontend/dist` compilé.
+Cela utilise PyInstaller (config dans `pyproject.toml` / `bouclier.spec`) pour produire un exécutable GUI one-file (`dist\BouclierReseau.exe`, ~28 Mo, sans console, icône de barre système) regroupant le backend, le `frontend/dist` compilé et la base GeoIP (`dbip-country-lite.mmdb`). L'exécutable sert lui-même l'interface web sur **http://127.0.0.1:8000** — aucun serveur Vite requis ; l'action « Tableau de bord » de la barre système ouvre cette URL. Les données modifiables (règles firewall, historique, quarantaine, journaux) sont stockées dans les dossiers `data/`, `logs/` et `quarantine/` **à côté de l'exe**. Si Inno Setup (`ISCC`) est présent, un installeur `BouclierReseau-Setup-<version>.exe` est aussi produit à la racine du projet.
 
 ---
 

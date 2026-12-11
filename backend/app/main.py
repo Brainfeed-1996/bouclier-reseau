@@ -5,14 +5,16 @@ from __future__ import annotations
 import asyncio
 import os
 import subprocess
+import sys
 import webbrowser
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Callable, Awaitable
 
 from fastapi import FastAPI
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
-from starlette.responses import JSONResponse, RedirectResponse, Response
+from starlette.responses import FileResponse, JSONResponse, RedirectResponse, Response
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.api.routes import add_alert, router as api_router
@@ -186,9 +188,29 @@ def create_app() -> FastAPI:
     async def chrome_devtools_probe() -> Response:
         return Response(status_code=204)
 
+    def _frontend_dist() -> Path | None:
+        candidates: list[Path] = []
+        if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+            candidates.append(Path(sys._MEIPASS) / "frontend" / "dist")  # type: ignore[attr-defined]
+        candidates.append(Path(__file__).resolve().parents[2] / "frontend" / "dist")
+        for candidate in candidates:
+            if (candidate / "index.html").is_file():
+                return candidate
+        return None
+
+    _dist = _frontend_dist()
+
     @app.get("/{full_path:path}", include_in_schema=False)
     async def spa_fallback(full_path: str, request: Request):
         if full_path == "api" or full_path.startswith(("api/", "docs", "redoc", "openapi.json")):
+            return JSONResponse(status_code=404, content={"detail": "Not Found"})
+        if _dist is not None:
+            if full_path:
+                _candidate = (_dist / full_path).resolve()
+                if _candidate.is_relative_to(_dist.resolve()) and _candidate.is_file():
+                    return FileResponse(_candidate)
+            if "text/html" in request.headers.get("accept", ""):
+                return FileResponse(_dist / "index.html")
             return JSONResponse(status_code=404, content={"detail": "Not Found"})
         if "text/html" in request.headers.get("accept", ""):
             return RedirectResponse(url=f"http://127.0.0.1:5173/{full_path}", status_code=307)
