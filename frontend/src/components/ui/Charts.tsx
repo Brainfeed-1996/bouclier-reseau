@@ -52,7 +52,7 @@ export const ChartContainer = forwardRef<HTMLDivElement, ChartContainerProps>(
       <motion.div
         ref={ref}
         className={twMerge('chart-container', className)}
-        style={{ height } as any}
+        style={{ minHeight: height } as any}
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         {...(props as any)}
