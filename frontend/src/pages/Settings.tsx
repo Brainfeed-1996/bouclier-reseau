@@ -13,6 +13,7 @@ import { useNotifications } from '@/hooks/useNotifications'
 import { useToast } from '@/hooks/useToast'
 import { useTranslation } from '@/hooks/useTranslation'
 import type { AppConfig } from '@/types'
+import i18n from '@/i18n'
 
 const TABS = [
   { id: 'general', icon: Bell },
@@ -224,7 +225,7 @@ export default function Settings() {
                         <HelpCircle className="w-4 h-4 text-gray-500 hover:text-shield-blue-400 transition-colors cursor-help" />
                       </Tooltip>
                     </div>
-                    <select value={cfg.general.language} onChange={(e) => patch('general', { language: e.target.value })} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white">
+                    <select value={cfg.general.language} onChange={(e) => { const val = e.target.value; patch('general', { language: val }); localStorage.setItem('language', val); i18n.changeLanguage(val) }} className="w-full bg-white/5 border border-white/10 rounded p-2 text-white">
                       {LANGS.map((l) => <option key={l} value={l}>{t(`settings.general.languages.${l}`)}</option>)}
                     </select>
                   </div>

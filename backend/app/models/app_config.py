@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 class AppConfig(BaseModel):
     """User-configurable settings exposed through the REST API."""
 
+    language: str = Field(default="fr")
     monitor_interval: float = Field(default=2.0, ge=0.5, le=60.0)
     bandwidth_window: int = Field(default=30, ge=5, le=600)
     port_scan_threshold: int = Field(default=50, ge=5, le=1000)

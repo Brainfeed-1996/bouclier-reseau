@@ -710,10 +710,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [fetchData])
 
   useEffect(() => {
+    // La langue est initialisée par i18n depuis localStorage (défaut 'fr').
+    // On ne propage la config backend vers i18n que si aucune préférence
+    // utilisateur n'est encore stockée (premier lancement), afin de ne
+    // JAMAIS écraser le choix de l'utilisateur par le backend.
+    const stored = typeof localStorage !== 'undefined' ? localStorage.getItem('language') : null
     const lang = state.config?.general?.language
-    if (lang && lang !== i18n.language) {
+    if (!stored && lang && lang !== i18n.language) {
       i18n.changeLanguage(lang)
-      localStorage.setItem('language', lang)
     }
   }, [state.config])
 

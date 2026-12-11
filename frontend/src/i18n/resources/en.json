@@ -103,7 +103,8 @@
     "light": "Light",
     "dark": "Dark",
     "system": "System",
-    "appearance": "Appearance"
+    "appearance": "Appearance",
+    "all": "All"
   },
   "navigation": {
     "dashboard": "Dashboard",
@@ -152,24 +153,32 @@
       "critical": "critical",
       "warnings": "warnings",
       "locked": "locked",
-      "threatsIsolated": "Threats isolated"
+      "threatsIsolated": "Threats isolated",
+      "activeBlocksDesc": "IP addresses currently blocked by the firewall",
+      "activeBlocks": "Active blocks"
     },
     "bandwidth": {
       "title": "Bandwidth Usage",
       "subtitle": "Real-time throughput — last 60 minutes",
       "peakDownload": "Peak Download",
       "peakUpload": "Peak Upload",
-      "updated": "Updated"
+      "updated": "Updated",
+      "noData": "No bandwidth data",
+      "noDataDesc": "Bandwidth will appear after the first measurement."
     },
     "protocol": {
       "title": "Protocol Distribution",
       "subtitle": "{{count}} active connections by protocol",
       "live": "Live",
-      "empty": "No connections recorded yet"
+      "empty": "No connections recorded yet",
+      "noData": "No protocol data",
+      "noDataDesc": "Protocol distribution will appear after the first measurement."
     },
     "topProcesses": {
       "title": "Top Processes by Bandwidth",
-      "empty": "No process data available"
+      "empty": "No process data available",
+      "noData": "No active processes",
+      "noDataDesc": "The most active processes will appear here."
     },
     "activityFeed": {
       "title": "Recent Activity",
@@ -180,7 +189,8 @@
       "scanNow": "Scan Now",
       "openFirewall": "Open Firewall",
       "viewQuarantine": "View Quarantine",
-      "settings": "Settings"
+      "settings": "Settings",
+      "refresh": "Refresh"
     },
     "themeToggle": {
       "lightMode": "Light mode",
@@ -217,6 +227,10 @@
     "activity": {
       "threatConnectionDetected": "Threat connection detected",
       "noRecentActivity": "No recent activity"
+    },
+    "autoRefresh": {
+      "desc": "Automatic data refresh interval",
+      "ariaLabel": "Choose automatic refresh interval"
     }
   },
   "network": {
@@ -418,7 +432,8 @@
         "allow": "Allow Connection",
         "quarantine": "Quarantine Process",
         "copyPath": "Copy Path",
-        "openLocation": "Open File Location"
+        "openLocation": "Open File Location",
+        "title": "Actions"
       },
       "activityTable": {
         "protocol": "Protocol",
@@ -427,7 +442,8 @@
         "state": "State",
         "direction": "Direction",
         "traffic": "Traffic",
-        "duration": "Duration"
+        "duration": "Duration",
+        "title": "Activity"
       },
       "dnsResolutions": {
         "title": "DNS Resolutions for Remote IPs",
@@ -522,7 +538,15 @@
         "peakUpload": "Peak Upload",
         "peakDownload": "Peak Download",
         "average": "Average: ↑ {{sent}} ↓ {{received}}",
-        "updated": "Updated: {{time}}"
+        "updated": "Updated: {{time}}",
+        "range": {
+          "1m": "1 Minute",
+          "5m": "5 Minutes",
+          "15m": "15 Minutes",
+          "1h": "1 Hour",
+          "6h": "6 Hours",
+          "24h": "24 Hours"
+        }
       },
       "protocol": {
         "title": "Protocol Distribution",
@@ -627,7 +651,8 @@
     },
     "cpuHelp": "CPU Usage",
     "memoryHelp": "Memory Usage",
-    "diskHelp": "Disk Usage"
+    "diskHelp": "Disk Usage",
+    "runningSince": "Running since"
   },
   "firewall": {
     "header": {
@@ -638,7 +663,8 @@
       "liveTooltip": "Real-time updates active",
       "offlineTooltip": "WebSocket disconnected — real-time updates unavailable",
       "refresh": "Refresh",
-      "newRule": "New rule"
+      "newRule": "New rule",
+      "autoBlockThreats": "Auto-block threats"
     },
     "stats": {
       "title": "Firewall statistics",
@@ -820,7 +846,9 @@
       "failedCount": "{{count}} failed",
       "imported": "Imported {{count}} rule(s){{failed}} from {{filename}}",
       "importFailed": "Failed to parse import file",
-      "exported": "Exported {{count}} rule(s) as {{format}}"
+      "exported": "Exported {{count}} rule(s) as {{format}}",
+      "autoBlocked": "Threats auto-blocked",
+      "autoBlockFailed": "Failed to auto-block threats"
     },
     "validation": {
       "nameRequired": "Rule name is required",
@@ -917,6 +945,19 @@
       "deleteConfirm": "Are you sure you want to delete the rule \"{{name}}\"? This action cannot be undone.",
       "cancel": "Cancel",
       "delete": "Delete"
+    },
+    "autoBlock": {
+      "title": "Automatic threat blocking",
+      "description": "This action analyzes all current network connections and creates firewall rules to block remote IP addresses associated with connections flagged as malicious or suspicious. Rules will be created for inbound traffic.",
+      "threatLevels": "Threat levels",
+      "direction": "Direction",
+      "dryRun": "Simulation (dry-run)",
+      "dryRunDesc": "No rules will be created, only the list of IPs that would be",
+      "lastResult": "Last result",
+      "blockedCount": "{{count}} blocked IP(s)",
+      "errors": "{{count}} error(s)",
+      "confirm": "Confirm and block",
+      "failed": "automatic blocking failed"
     }
   },
   "quarantine": {
@@ -1179,7 +1220,8 @@
         "breakdownByCategory": "Breakdown by alert category",
         "processesMostAlerts": "Processes generating the most alerts",
         "severityOverTime": "Severity distribution over time",
-        "alertCount": "Alert Count"
+        "alertCount": "Alert Count",
+        "noData": "No data"
       }
     },
     "detailModal": {
@@ -1287,7 +1329,8 @@
         "source": "Source"
       },
       "noAlerts": "No alerts found",
-      "noAlertsDescription": "Try adjusting your filters or wait for new alerts"
+      "noAlertsDescription": "Try adjusting your filters or wait for new alerts",
+      "viewSample": "View a sample"
     }
   },
   "reports": {
@@ -1516,7 +1559,9 @@
       "downloaded": "Downloaded {{format}} report",
       "printDialog": "Opening print dialog — choose \"Save as PDF\"",
       "deleted": "Report deleted",
-      "scheduleRemoved": "Schedule removed"
+      "scheduleRemoved": "Schedule removed",
+      "exportFailed": "Failed to export report",
+      "generateFailed": "Failed to generate report"
     }
   },
   "settings": {
@@ -1667,7 +1712,9 @@
       "debugModeDesc": "Enable debug logging",
       "developerTools": "Developer tools",
       "developerToolsDesc": "Enable developer tools",
-      "resetDefaults": "Reset to defaults"
+      "resetDefaults": "Reset to defaults",
+      "exporting": "Exporting…",
+      "importing": "Importing…"
     },
     "about": {
       "version": "Version: 1.0.0",
@@ -1679,6 +1726,12 @@
     "bottomBar": {
       "save": "Save",
       "unsavedChanges": "Unsaved changes"
+    },
+    "toasts": {
+      "exportFailed": "Failed to export configuration",
+      "exported": "Configuration exported",
+      "importFailed": "Failed to import configuration",
+      "imported": "{{count}} setting(s) imported"
     }
   },
   "errorBoundary": {
@@ -1711,7 +1764,9 @@
     "persistent": "Persistent notification",
     "soundEnabled": "Notification sounds enabled",
     "soundDisabled": "Notification sounds disabled",
-    "volume": "Notification volume"
+    "volume": "Notification volume",
+    "desktopNotificationDenied": "Notification permission denied",
+    "desktopNotificationEnabled": "Desktop notifications enabled"
   },
   "emptyState": {
     "default": {
@@ -1814,18 +1869,19 @@
         "configuration": "Configuration"
       },
       "appearance": "Appearance",
-        "light": "light",
-        "dark": "dark",
-        "system": "system",
-        "language": "Language",
-        "languages": {
-          "en": "English",
-          "fr": "French"
-        }
-      },
+      "light": "light",
+      "dark": "dark",
+      "system": "system",
+      "language": "Language",
+      "languages": {
+        "en": "English",
+        "fr": "French"
+      }
+    },
     "charts": {
-      "loading": "Loading chart...",
-      "error": "Failed to load chart"
+      "loading": "Loading…",
+      "error": "Failed to load chart",
+      "noData": "No data"
     },
     "dropdownMenu": {
       "viewDetails": "View Details",
@@ -1879,7 +1935,8 @@
       "clickToAcknowledge": "Click an alert to acknowledge it.",
       "noAlerts": "No recent alerts",
       "acknowledge": "Acknowledge",
-      "acknowledgeAll": "Acknowledge all"
+      "acknowledgeAll": "Acknowledge all",
+      "persistentDesc": "Important alerts awaiting acknowledgement"
     },
     "export": {
       "title": "Export connections",
@@ -1950,7 +2007,7 @@
       "pb": "PB"
     },
     "rateSuffix": "/s",
-    "invalidDate": "—",
+    "invalidDate": "Invalid date",
     "durationFallback": "0s",
     "duration": {
       "hours": "h",
@@ -1959,5 +2016,95 @@
     },
     "percent": "%",
     "ellipsis": "…"
+  },
+  "help": {
+    "sidebar": {
+      "dashboard": "Security overview",
+      "network": "Real-time network connections",
+      "interfaces": "Interface traffic and statistics",
+      "firewall": "Firewall rule management",
+      "alerts": "Security events and alerts",
+      "quarantine": "Isolated threatening files",
+      "reports": "Activity reports",
+      "settings": "Preferences and settings"
+    }
+  },
+  "ipBlockList": {
+    "title": "Blocked IPs list",
+    "subtitle": "IP addresses blocked by firewall rules, with reason, date and expiry.",
+    "placeholder": "192.168.1.100",
+    "reasonPlaceholder": "Reason for blocking...",
+    "block": "Block IP",
+    "blocking": "Blocking...",
+    "unblock": "Unblock",
+    "unblockAll": "Unblock all",
+    "never": "Never",
+    "noReason": "No reason",
+    "empty": "No blocked IPs yet",
+    "columns": {
+      "ip": "IP address",
+      "direction": "Direction",
+      "reason": "Reason",
+      "created": "Created on",
+      "expires": "Expires on",
+      "actions": "Actions"
+    },
+    "direction": {
+      "inbound": "Inbound",
+      "outbound": "Outbound"
+    },
+    "badge": {
+      "total": "Total blocked",
+      "expired": "Expired",
+      "inbound": "Inbound",
+      "outbound": "Outbound"
+    },
+    "toast": {
+      "blocked": "IP {{ip}} blocked successfully",
+      "unblocked": "IP {{ip}} unblocked successfully",
+      "unblockedAll": "{{count}} IP(s) unblocked",
+      "blockFailed": "Failed to block IP",
+      "unblockFailed": "Failed to unblock IP",
+      "deleted": "Rule deleted for {{ip}}"
+    },
+    "deleteModal": {
+      "title": "Delete blocking rule",
+      "confirm": "Delete the blocking rule for IP {{ip}}? This action is irreversible."
+    }
+  },
+  "processMonitor": {
+    "title": "Process monitor",
+    "subtitle": "Active processes with CPU usage, memory, connections and threat indicator.",
+    "searchPlaceholder": "Search a process by name or path...",
+    "empty": "No processes detected",
+    "noResults": "No process matches the search",
+    "refreshed": "Processes refreshed",
+    "refreshFailed": "Failed to refresh processes",
+    "columns": {
+      "pid": "PID",
+      "name": "Name",
+      "cpu": "CPU",
+      "memory": "Memory",
+      "connections": "Connections",
+      "status": "Status",
+      "threat": "Threat",
+      "actions": "Actions"
+    },
+    "threat": {
+      "safe": "Safe",
+      "suspicious": "Suspicious",
+      "malicious": "Malicious",
+      "unknown": "Unknown"
+    },
+    "badge": {
+      "total": "Processes",
+      "threats": "Threats",
+      "cpu": "Global CPU",
+      "connections": "Active connections"
+    },
+    "toast": {
+      "refreshed": "{{count}} processes refreshed",
+      "refreshFailed": "Failed to refresh processes"
+    }
   }
 }

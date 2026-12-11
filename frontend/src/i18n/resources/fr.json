@@ -103,7 +103,8 @@
     "light": "Clair",
     "dark": "Sombre",
     "system": "Système",
-    "appearance": "Apparence"
+    "appearance": "Apparence",
+    "all": "Tous"
   },
   "navigation": {
     "dashboard": "Tableau de bord",
@@ -153,24 +154,31 @@
       "warnings": "avertissements",
       "locked": "verrouillés",
       "threatsIsolated": "Menaces isolées",
-      "activeBlocks": "Blocages actifs"
+      "activeBlocks": "Blocages actifs",
+      "activeBlocksDesc": "Adresses IP actuellement bloquées par le pare-feu"
     },
     "bandwidth": {
       "title": "Utilisation de la bande passante",
-      "subtitle": "Débit en temps réel  dernières 60 minutes",
+      "subtitle": "Débit en temps réel — dernières 60 minutes",
       "peakDownload": "Pic de téléchargement",
       "peakUpload": "Pic d'envoi",
-      "updated": "Mis à jour"
+      "updated": "Mis à jour",
+      "noData": "Aucune donnée de bande passante",
+      "noDataDesc": "La bande passante apparaîtra dès la première mesure."
     },
     "protocol": {
       "title": "Répartition des protocoles",
       "subtitle": "{{count}} connexions actives par protocole",
       "live": "En direct",
-      "empty": "Aucune connexion enregistrée pour l'instant"
+      "empty": "Aucune connexion enregistrée pour l'instant",
+      "noData": "Aucune donnée de protocole",
+      "noDataDesc": "La répartition des protocoles apparaîtra dès la première mesure."
     },
     "topProcesses": {
       "title": "Principaux processus par bande passante",
-      "empty": "Aucune donnée de processus disponible"
+      "empty": "Aucune donnée de processus disponible",
+      "noData": "Aucun processus actif",
+      "noDataDesc": "Les processus les plus actifs apparaîtront ici."
     },
     "activityFeed": {
       "title": "Activité récente",
@@ -219,13 +227,17 @@
     "activity": {
       "threatConnectionDetected": "Connexion de menace détectée",
       "noRecentActivity": "Aucune activité récente"
+    },
+    "autoRefresh": {
+      "desc": "Intervalle d'actualisation automatique des données",
+      "ariaLabel": "Choisir l'intervalle d'actualisation automatique"
     }
   },
   "network": {
     "header": {
       "title": "Surveillance du réseau",
       "live": "{{count}} en direct",
-      "summary": "{{filtered}} filtrés ¢ {{established}} établis ¢ {{suspicious}} suspects"
+      "summary": "{{filtered}} filtrés • {{established}} établis • {{suspicious}} suspects"
     },
     "search": {
       "placeholder": "Rechercher processus, IP, port...",
@@ -268,15 +280,15 @@
         "6h": "6 Heures",
         "24h": "24 Heures"
       },
-      "upload": " {{speed}}/s",
-      "download": " {{speed}}/s",
+      "upload": "↑ {{speed}}/s",
+      "download": "↓ {{speed}}/s",
       "usage": "{{used}} / {{total}}"
     },
     "processes": {
       "title": "Principaux processus par bande passante",
       "detailTitle": "Détails des connexions du processus",
       "connectionCount": "{{count}} connexions",
-      "traffic": " {{sent}}  {{received}}"
+      "traffic": "↑ {{sent}} ↓ {{received}}"
     },
     "ports": {
       "title": "Scanner de ports",
@@ -420,7 +432,8 @@
         "allow": "Autoriser la connexion",
         "quarantine": "Mettre en quarantaine le processus",
         "copyPath": "Copier le chemin",
-        "openLocation": "Ouvrir l'emplacement"
+        "openLocation": "Ouvrir l'emplacement",
+        "title": "Actions"
       },
       "activityTable": {
         "protocol": "Protocole",
@@ -429,7 +442,8 @@
         "state": "État",
         "direction": "Direction",
         "traffic": "Trafic",
-        "duration": "Durée"
+        "duration": "Durée",
+        "title": "Activité"
       },
       "dnsResolutions": {
         "title": "Résolutions DNS pour les IPs distantes",
@@ -523,8 +537,16 @@
         "currentDownload": "Réception actuelle",
         "peakUpload": "Pic d'envoi",
         "peakDownload": "Pic de réception",
-        "average": "Moyenne :  {{sent}}  {{received}}",
-        "updated": "Mis à jour : {{time}}"
+        "average": "Moyenne : ↑ {{sent}} ↓ {{received}}",
+        "updated": "Mis à jour : {{time}}",
+        "range": {
+          "1m": "1 Minute",
+          "5m": "5 Minutes",
+          "15m": "15 Minutes",
+          "1h": "1 Heure",
+          "6h": "6 Heures",
+          "24h": "24 Heures"
+        }
       },
       "protocol": {
         "title": "Répartition des protocoles",
@@ -534,7 +556,7 @@
         "title": "Principaux processus",
         "subtitle": "Par nombre de connexions",
         "connectionCount": "{{count}} connexions",
-        "traffic": " {{sent}}  {{received}}"
+        "traffic": "↑ {{sent}} ↓ {{received}}"
       },
       "geo": {
         "title": "Distribution géographique",
@@ -707,7 +729,8 @@
     },
     "cpuHelp": "Utilisation CPU",
     "memoryHelp": "Utilisation Mémoire",
-    "diskHelp": "Utilisation Disque"
+    "diskHelp": "Utilisation Disque",
+    "runningSince": "En fonctionnement depuis"
   },
   "firewall": {
     "header": {
@@ -716,7 +739,7 @@
       "live": "En direct",
       "offline": "Hors ligne",
       "liveTooltip": "Mises à jour temps réel actives",
-      "offlineTooltip": "WebSocket déconnecté  mises à jour temps réel indisponibles",
+      "offlineTooltip": "WebSocket déconnecté — mises à jour temps réel indisponibles",
       "refresh": "Actualiser",
       "newRule": "Nouvelle règle",
       "autoBlockThreats": "Auto-bloquer les menaces"
@@ -769,7 +792,7 @@
       "clear": "Effacer"
     },
     "templates": {
-      "title": "Modèles de règles  application rapide",
+      "title": "Modèles de règles — application rapide",
       "panelTitle": "Modèles de règles",
       "subtitle": "Appliquer rapidement une règle prédéfinie",
       "use": "Utiliser le modèle",
@@ -901,7 +924,9 @@
       "failedCount": "{{count}} échec(s)",
       "imported": "{{count}} règle(s) importée(s){{failed}} depuis {{filename}}",
       "importFailed": "Échec de l'analyse du fichier d'import",
-      "exported": "{{count}} règle(s) exportée(s) en {{format}}"
+      "exported": "{{count}} règle(s) exportée(s) en {{format}}",
+      "autoBlocked": "Menaces auto-bloquées",
+      "autoBlockFailed": "Échec de l'auto-blocage des menaces"
     },
     "validation": {
       "nameRequired": "Le nom de la règle est requis",
@@ -1017,7 +1042,7 @@
     "header": {
       "title": "Coffre de quarantaine",
       "subtitle": "Menaces isolées et fichiers bloqués. {{count}} élément(s) dans le coffre.",
-      "searchPlaceholder": "Rechercher fichier, chemin, processus, raison, hash¦",
+      "searchPlaceholder": "Rechercher fichier, chemin, processus, raison, hash…",
       "allSeverity": "Toute gravité",
       "severity": {
         "critical": "Critique",
@@ -1185,7 +1210,7 @@
       "wipeFailed": "Échec de la suppression sécurisée",
       "shaCopied": "SHA256 copié",
       "pathCopied": "Chemin copié",
-      "pathCopiedManual": "Chemin copié dans le presse-papiers  ouvrir dans l'explorateur manuellement",
+      "pathCopiedManual": "Chemin copié dans le presse-papiers — ouvrir dans l'explorateur manuellement",
       "settingsSaved": "Paramètres de quarantaine enregistrés"
     }
   },
@@ -1273,12 +1298,13 @@
         "breakdownByCategory": "Répartition par catégorie d'alerte",
         "processesMostAlerts": "Processus générant le plus d'alertes",
         "severityOverTime": "Distribution gravité dans le temps",
-        "alertCount": "Nombre d'alertes"
+        "alertCount": "Nombre d'alertes",
+        "noData": "Aucune donnée"
       }
     },
     "detailModal": {
       "title": "Détail de l'alerte",
-      "subtitle": "{{severity}} ¢ {{type}} ¢ {{time}}",
+      "subtitle": "{{severity}} • {{type}} • {{time}}",
       "message": "Message",
       "metadata": "Métadonnées",
       "unacknowledged": "Non acquittée",
@@ -1292,7 +1318,7 @@
     },
     "bulkModal": {
       "title": "Actions en masse",
-      "subtitle": "{{count}} alertes sélectionnées ¢ {{unacknowledged}} non acquittées",
+      "subtitle": "{{count}} alertes sélectionnées • {{unacknowledged}} non acquittées",
       "acknowledgeBySeverity": "Acquitter par gravité",
       "severity": {
         "critical": "Critique ({{count}})",
@@ -1338,7 +1364,7 @@
         "cancel": "Annuler",
         "create": "Créer la règle"
       },
-      "existingRule": "{{name}} ¢ {{type}} ¢ {{condition}} {{threshold}} ¢ {{severity}}",
+      "existingRule": "{{name}} • {{type}} • {{condition}} {{threshold}} • {{severity}}",
       "notificationPreferences": "Préférences de notification",
       "deleteRule": "Supprimer la règle"
     },
@@ -1381,7 +1407,8 @@
         "source": "Source"
       },
       "noAlerts": "Aucune alerte trouvée",
-      "noAlertsDescription": "Essayez d'ajuster vos filtres ou attendez de nouvelles alertes"
+      "noAlertsDescription": "Essayez d'ajuster vos filtres ou attendez de nouvelles alertes",
+      "viewSample": "Voir un exemple"
     }
   },
   "reports": {
@@ -1556,7 +1583,7 @@
       "noRules": "Aucune règle",
       "noQuarantinedFiles": "Aucun fichier en quarantaine",
       "noInterfaces": "Aucune interface",
-      "noSections": "Aucune section sélectionnée  activer les sections dans le constructeur."
+      "noSections": "Aucune section sélectionnée — activer les sections dans le constructeur."
     },
     "meta": {
       "template": "modèle",
@@ -1581,18 +1608,18 @@
       "preview": "Aperçu",
       "download": "Télécharger",
       "delete": "Supprimer",
-      "meta": "{{type}} ¢ {{format}}",
-      "dateSize": "{{date}} ¢ {{size}}"
+      "meta": "{{type}} • {{format}}",
+      "dateSize": "{{date}} • {{size}}"
     },
     "schedules": {
       "title": "Planifications actives",
       "subtitle": "{{count}} récurrentes",
-      "scheduleMeta": "{{title}} ¢ {{frequency}} à {{time}} ¢ {{format}}",
+      "scheduleMeta": "{{title}} • {{frequency}} à {{time}} • {{format}}",
       "delete": "Supprimer la planification"
     },
     "previewModal": {
       "title": "Aperçu du rapport",
-      "subtitle": "{{type}} ¢ {{date}}",
+      "subtitle": "{{type}} • {{date}}",
       "close": "Fermer",
       "download": "Télécharger"
     },
@@ -1608,7 +1635,7 @@
       "generatedWithSchedule": "Rapport généré et planification sauvegardée",
       "generated": "Rapport généré",
       "downloaded": "Rapport {{format}} téléchargé",
-      "printDialog": "Ouverture de la boîte de dialogue d'impression  choisir \"Enregistrer sous PDF\"",
+      "printDialog": "Ouverture de la boîte de dialogue d'impression — choisir \"Enregistrer sous PDF\"",
       "deleted": "Rapport supprimé",
       "scheduleRemoved": "Planification supprimée",
       "generateFailed": "Échec de la génération du rapport",
@@ -1763,7 +1790,9 @@
       "debugModeDesc": "Activer logs debug",
       "developerTools": "Outils développeur",
       "developerToolsDesc": "Activer outils développeur",
-      "resetDefaults": "Réinitialiser aux défauts"
+      "resetDefaults": "Réinitialiser aux défauts",
+      "exporting": "Exportation…",
+      "importing": "Importation…"
     },
     "about": {
       "version": "Version : 1.0.0",
@@ -1930,8 +1959,9 @@
       }
     },
     "charts": {
-      "loading": "Chargement du graphique...",
-      "error": "Échec du chargement du graphique"
+      "loading": "Chargement…",
+      "error": "Échec du chargement du graphique",
+      "noData": "Aucune donnée"
     },
     "dropdownMenu": {
       "viewDetails": "Voir les détails",
@@ -1985,7 +2015,8 @@
       "clickToAcknowledge": "Cliquez sur une alerte pour l'accuser réception.",
       "noAlerts": "Aucune alerte récente",
       "acknowledge": "Accuser réception",
-      "acknowledgeAll": "Tout accuser réception"
+      "acknowledgeAll": "Tout accuser réception",
+      "persistentDesc": "Alertes importantes en attente d'acquittement"
     },
     "export": {
       "title": "Exporter les connexions",
@@ -2013,11 +2044,11 @@
     "navbar": {
       "statusLive": "En direct",
       "statusOffline": "Hors ligne",
-      "monitoringActive": "Surveillance réseau active  toutes les interfaces sont monitorées.",
-      "monitoringInactive": "Surveillance réseau inactive  aucune donnée en temps réel.",
+      "monitoringActive": "Surveillance réseau active — toutes les interfaces sont monitorées.",
+      "monitoringInactive": "Surveillance réseau inactive — aucune donnée en temps réel.",
       "scanNow": "Scanner maintenant",
       "scanNowTooltip": "Lance une analyse complète du réseau et rafraîchit toutes les connexions.",
-      "scanning": "Scan du réseau en cours¦",
+      "scanning": "Scan du réseau en cours…",
       "scanComplete": "{{count}} connexion(s) analysée(s)",
       "profile": "Compte utilisateur",
       "accountSettings": "Paramètres du compte",
@@ -2056,7 +2087,7 @@
       "pb": "Po"
     },
     "rateSuffix": "/s",
-    "invalidDate": "",
+    "invalidDate": "Date invalide",
     "durationFallback": "0s",
     "duration": {
       "hours": "h",
@@ -2064,6 +2095,18 @@
       "seconds": "s"
     },
     "percent": "%",
-    "ellipsis": ""
+    "ellipsis": "…"
+  },
+  "help": {
+    "sidebar": {
+      "dashboard": "Vue d'ensemble de la sécurité",
+      "network": "Connexions réseau en temps réel",
+      "interfaces": "Trafic et statistiques des interfaces",
+      "firewall": "Gestion des règles du pare-feu",
+      "alerts": "Événements et alertes de sécurité",
+      "quarantine": "Fichiers menaçants isolés",
+      "reports": "Rapports d'activité",
+      "settings": "Préférences et configuration"
+    }
   }
 }
